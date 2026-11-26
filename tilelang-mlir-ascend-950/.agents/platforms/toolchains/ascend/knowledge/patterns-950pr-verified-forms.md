@@ -284,6 +284,13 @@ dtype: [float32, float16]
 边界：结论限于 `target="ascend"` + SIMT VF + fp32/fp16 的 UB/GM 逐 lane 访问；不改写 SIMD（`T.simd.vld/vsts`，
 其寄存器宽度是 256 B）与 `T.copy` 描述符路径的结论。工具链升级后按 repro 重验。
 
+同一上限的第二个独立证据（不同任务，2026-11-26，MLA-dense-bwd 的 epilogue 加宽尝试）：
+`T.Parallel(_HN, _BM, coalesced_width=T.int32(8))` 可以编译（该参数须为 IntImm，写裸 `8` 报错），
+dk/dv/dq 与基线逐位相同，但生成的 `simt_vf_0` 与不加注解的基线**逐行相同**（仍是 `float2` × 12 次迭代）
+——`coalesced_width` 注解不改变 SIMT VF 的 codegen 向量宽度，8 B 是 codegen 常量
+（origin_task: mla_dense_bwd-MLADenseBwdOp-20261126T113742Z，该任务 `perf_opt/opt_log.md` §3.1 c1；
+登记为能力缺口 CG-950-simt-vf-width-fixed）。
+
 ---
 
 id: PL-950-window-bulk-copy
@@ -430,3 +437,49 @@ dtype: [float32, float16, bfloat16]
 - 几何不满足时（如 GPT-J 相邻对、`half % 64 != 0`）在**构建期**回落 per-lane 形态，不做运行期分派。
 - 边界：结论限于纯访存/逐元素 UB 遍 + 已用 `T.copy` 搬 GM 的形态；含归约或 Cube 的混合 kernel、
   以及需要 `T.simd` 掩码序列的尾块形态不在本条范围。
+
+---
+id: PL-950-quantised-scatter-staging
+kind: pattern
+status: verified
+origin_task: paged_cache_write-PagedKVCacheWriteFwdOp-20261126T122450Z (Stage 4 round 3)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-26
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/PL-950-quantised-scatter-staging.py
+provenance: 溯源见 origin_task；逐分支实测、PipeUtilization 分解与交错 A/B 记录在
+  `paged_cache_write_perf3/perf_opt/opt_log.md` §3/§4
+apis: [T.copy, T.SimtVF, T.Parallel, T.unroll, T.ascend_set_flag, T.ascend_wait_flag, T.ascend_pipe_barrier]
+dtype: [bfloat16, float16, fp8_e4m3]
+---
+
+# 量化 scatter 的三件事：两池 load 提前、slot 一个描述符、lane 数与整波 tile
+
+被测算子：paged KV cache 写（fp8 池，行 512 B，slot 随机，8192 次行级 UB→GM 描述符）。同一个
+`tl.enable_auto_schedule=False` 的手动同步骨架上逐项加（每项单独分支、逐字节等价）：
+
+| 改动 | 机制 | 4096x512 实测 |
+|---|---|---:|
+| 基线（round 2 结构：loadK→convK→storeK→loadV→convV→storeV） | — | 19.4 µs |
+| 两池 load 都先发，再各自转换 | V 的 MTE2 藏在 K 的转换下 | **15.8 µs** |
+| 转换 lane 数 1024 → 2048 | 转换遍是发射受限、不是带宽受限（每块向量时间 3.46→1.55 µs） | 11.4 µs（无 clamp 时；有 clamp 时两者打平） |
+| 每块 slot 用一条 DMA 预取（替代逐行 GM 标量读） | store 循环不再等标量 GM 读 | **−16.5%**（交错 A/B：14.42→12.04） |
+| tile 48x512x86 块 → 40x512x103 块 | 填满 56 核整波；行数 = 16k+8 的族避开 SIMT 分区退化 | 15.8→15.1（t=1024 时） |
+
+关键边界（三条都是实测，不是推理）：
+
+- **两池 load 提前**只要求两份行 tile 同时驻留 UB（`2 x rows x cols x (2+1) B`），且是纯重排，
+  无新 buffer、无新 flag；适用前提是两池的目的行互不相同（本算子契约）。
+- **slot DMA 的收益取决于瓶颈位置**：在 round 1（转换仍占 44% 每块时间）它是**打平**，round 2
+  把转换压下去之后才变成 −16.5%。同一改动在两个瓶颈下结论相反，必须按当前 profile 复测。
+- **lane 数 2048 的收益也绑定「无 clamp」形态**：一旦把逐元素 clamp（见 TRAP-950-fp8-clamp-semantics）
+  加回来，1024 与 2048 打平（14.75 vs 14.86）—— lane 数买到的是发射吞吐，不是算术吞吐。
+- **每行一条 512 B 描述符的代价是 ~1.7 µs/4096 行（56 核）**：把 80 条描述符砍到 2 条只省这么多，
+  所以「多行合并成一个描述符」只在目的行连续时才有意义（随机 slot 下相邻概率 ~6%）。
+- tile 行数若不是 `threads*4` 的整数倍会掉进部分分组路径：37x512（18944 元素 @1024 线程）
+  实测 39.3 µs，是相邻 tile 的 2.6 倍。
+
+边界：结论限于单卡 950PR、fp8 scatter、手动同步骨架（`tl.enable_auto_schedule=False`）的
+单缓冲形态；未覆盖 2 版本 ping-pong（该结构在本任务出现不确定的 store-in-flight 误差，见
+`paged_cache_write_perf3/perf_opt/opt_log.md` §4.3）。

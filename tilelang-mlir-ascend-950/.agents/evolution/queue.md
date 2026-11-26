@@ -36,6 +36,8 @@ decided_by: evolver / human / -   # 裁决者
 > **E-3 expiry 置顶提醒（2026-11-23 蒸馏）**：pending 中创建 ≥75 天者共 **33 条**（2026-09-07…09-09，距 90 天过期余 13–15 天）。高价值未决优先（被本批或近期任务再度实证/引用者）：
 > VP-2026-0019 / VP-2026-0020（gate lint 花括号与路径锚误报；本批 11 算子中 4 个 Stage 1 复盘再次记录同族误报）、VP-2026-0026 / VP-2026-0028（检视维度 8 公式验证与修订重审工作流）、VP-2026-0032（integrate 谱系告警；本批 5 次集成修复族）、VP-2026-0107（golden 内联 torch；本批 engram_decode 第三独立任务再次踩中）。
 > 其余 26 条同批老化条目见本文件各条目 `created_by` 日期；建议下一次审批简报按「gate/tooling 误报族」「检视纪律族」「集成工具族」三组批量勾选。
+>
+> **E-3 更新（2026-11-26 蒸馏，round-3 聚合）**：同一批 33 条仍为 pending，**距 90 天过期余 10–12 天（最早 2026-12-06）**；本轮 7 个 optimize 任务再次命中其中 2 条（VP-2026-0154 解释器、VP-2026-0159 T.copy 跨 dtype），另新增 15 条 pending（Tier 1 ×10、Tier 2 ×5）。**累计 pending R 类 = 89 条**（存量 84 + 本轮 5），审批简报节奏（每 2 次蒸馏）已严重滞后——建议下次 conductor 调度前先出一次批量审批简报，优先「测量协议族」（VP-2026-0001/0010 已 merged，本轮 0177 为其补强）、「gate/tooling 误报族」、「解释器/环境族」（VP-2026-0154）。
 
 ### Tier 1（P 类，2 次独立证据后合入）
 
@@ -1082,6 +1084,7 @@ decided_by: evolver / human / -   # 裁决者
   - task batch2-20261123（mla_dense_bwd / _dq_land_kernel Stage 1）：DESIGN §0.5 第 3 行记录报错原文；探针 m5/m6（`T.copy` f32→f16）均 COMPILE FAIL
   - 同批对照：`dual_copy` 的 L0C→UB 同样要求同 dtype（fp32 中转），跨 dtype 由前端硬拒（ssd_chunk_coupling / mla_dense_bwd Stage 3 记录）
   - 关联：VP-2026-0086（npuir Expert 路径同族报错但文本不同：`does not support element type casting`）——本条为 ascend 工具链的对应事实
+  - 〔追加证据，不同任务，2026-11-26〕task mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（Stage 4 round 3）`perf_opt/opt_log.md` §3.5：`T.copy(tail_u(f32), out_k(bf16))` 编译期被语义检查直接拒绝，报错原文 `[TileLang Semantic Check] T.copy() from dtype 'float32' to dtype 'bfloat16' outside a VF block is not allowed. DMA copies cannot perform type casting — perform the cast inside a VF block (T.SimdVF() or T.SimtVF()) instead.`——报错文本已自带绕法；该分支因此不可用作 tail 的向量化 cast 路径（日志 `logs/round2/c5_compile.log`）
 - repro: repro-missing（任务内探针 m5/m6 在 history_version；判据为最小 kernel：`T.copy` f32 源 → f16 目的，编译失败文本即证据）
 - toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 2026-11-23（编译级）
 - target_doc: .agents/platforms/toolchains/ascend/knowledge/traps-950pr-execution.md
@@ -1200,6 +1203,244 @@ decided_by: evolver / human / -   # 裁决者
 - created_by: task batch2-20261123 2026-11-23
 - decided_by: -
 - decided_note: 单条承载 11 算子基线（避免 11 条碎片条目）；缺自包含 repro 故降级 Tier 1，合入前若 Stage 4 已为同族算子建立 perf 基线，可与该基线合并去重。
+
+## VP-2026-0166
+- type: D
+- title: 子 tile 双版本 ping-pong 流水在 `nsub ≥ 4` 时非确定（33.5M 元素中 1007/1513/4047 个不同）；WAR 事件对与逐 sub-tile 排空 MTE3 均不消除
+- evidence:
+  - task paged_cache_write-PagedKVCacheWriteFwdOp-20261126T122450Z（Stage 4 round 3）`perf_opt/opt_log.md` §4.3：静态 2 版本 ping-pong（`MTE2_V` / `V_MTE3` / `MTE3_V` flag 对 + `tl.enable_auto_schedule=False`）在 `nsub = 1/2/3` 逐字节正确，`nsub ≥ 4` 时同一二进制同一输入三次运行分别 1007 / 1513 / 4047 个元素不同（`nsub = 8` 为 39613）
+  - 同任务：给 store→convert 的 WAR 加 `MTE3_V` 事件对、以及每个 sub-tile 后 drain `PIPE_MTE3`，两种修法都不消除；独立 diff harness 同数据 65536 行 0 差异（3 次）——失败窗口只在 benchmark 的 launch 形态下进入
+- repro: repro-missing（需完整 kernel 两版本对照；任务内 `perf_opt/experiments/diag_mismatch.py --via-runcase` 依赖工作区）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/traps-950pr-execution.md
+- delta: |
+    add 条目「子 tile 流水在 nsub≥4 非确定」（TRAP 类，负面条目）：
+    形态 = 手动同步骨架 + 静态双版本 ping-pong（sub-tile i+1 预取到另一版本，与 i 的转换/落盘重叠），`nsub ≥ 4`。
+    判据 = 同一编译产物、同一输入连跑 3 次做逐字节比较；出现「每次不同的一小撮元素」即判可见性/竞态失败，不按数值误差调。
+    实测代价 = 33.5M 元素中 1007 / 1513 / 4047 个（`nsub = 8`：39613）；WAR 事件对与逐 sub-tile drain MTE3 都不消除；
+    独立 diff harness 同数据 0 差异，说明失败窗口与 benchmark 的 launch 形态相关。
+    处置 = 保持在 `nsub ≤ 3`（逐字节正确）或不采用子 tile ping-pong；in-flight store 审计完成前该结构不入库。
+    预期上限 ≈1.3x（MTE2 3.9 µs + MTE3 2.3 µs 与 scalar 7.0 µs 重叠，但三者同由 scalar 单元发射）。
+- status: pending
+- confirmations: 1/2
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 VP-2026-0157（develop Phase 4「L0 至少两遍并比对全部输出」门槛）互补——本条是该门槛能拦住的一手形态；缺自包含 repro 故降级 Tier 1。
+
+## VP-2026-0167
+- type: D
+- title: 三条把向量 fold 变慢的实测形态：非整除 `parts` 守卫（fold ×1.7–2.7）、GM 逐元素 bounds select（×1.43）、同一 `T.Parallel` 内两个 `reducer_update`（×2.2）
+- evidence:
+  - task chain_speculative_sampling-ChainSpeculativeSamplingFwdOp-20261126T101256Z（Stage 4 round 3）`perf_opt/opt_log.md` §2：qwen3（V = 151936，ntile = 19 质数）fold 段 316 / 841 / 626 / 597 / 524 / 302 µs 对应 parts 1 / 2 / 3 / 4 / 8 / 19——非整除 `parts` 的每 tile `if t < ntile` 守卫使该 tile 非向量化；b16 的 parts 8→16 fold 88.5→110.6 µs
+  - 同任务：把 fold 的逐元素 vocab 守卫改成 runtime `t < full_tiles` 分支后，生成码仍有 per-element bounds select，fold 88.5→126.9 µs（只多一层分支）
+  - 同任务：persistent fold + 双 tile 在飞（两个 `reducer_update` 同 loop）fold b16 79.5→175.8 µs
+- repro: repro-missing（判据为生成码中 `0<=idx && idx<N` 形式的 select 与 fold 段时延；可由同族任务最小化为 40–60 行 vector fold 探针）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/traps-950pr-execution.md
+- delta: |
+    add 条目「向量 fold 的三条去向量化形态」（TRAP 类）：
+    ① 非整除分块 + 逐元素守卫：`parts * chunk ≠ ntile`（或 block 数不整除）时 per-element `if t < ntile` 落到每个元素，tile 失去向量化——fold 段 316→524–841 µs（parts 8/4/3/2）；a16 的 parts 8→16 类似 88.5→110.6。
+    ② GM 逐元素 load 的 bounds select 由编译器按 buffer 边界插入，源码去掉恒真的 `if_then_else`（改 runtime tile 级分支）不消除，只多一层分支：fold 88.5→126.9 µs。
+    ③ 同一 `T.Parallel` 循环内两个 `reducer_update`：fold 79.5→175.8 µs。
+    判据 = fold 段时延 + 生成码 `select` 计数；处置 = 分块整除（parts 整除 ntile，或 persistent 扁平任务轴）、单 loop 单 reducer、把宽度留给持久任务而非分块。
+- status: pending
+- confirmations: 1/2
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 CONST-950-simt-lane-vec-8b（宽度上限 8 B）分层：那条讲「宽度上不去」，本条讲「哪些写法会整体掉出向量路径」。
+
+## VP-2026-0168
+- type: P
+- title: 小 batch（块数 < vector 核数）用 persistent fold grid（扁平 (row,tile) 任务轴、≈56 块、strided 任务序）替代加 `parts`——qwen3/b16/b17 T_op −5.3%/−6.4%/−9.9%（生产口径 −4.9%/−5.4%/−10.4%）
+- evidence:
+  - task chain_speculative_sampling-ChainSpeculativeSamplingFwdOp-20261126T101256Z（Stage 4 round 3）`perf_opt/opt_log.md` §2 分支 C/E 与 §「Final Performance Test Data」：fold 段 qwen3 316.1→292.4 µs、b16 88.5→79.4、b17 94.8→79.8；T_op 375.6→355.7 / 141.6→132.5 / 154.3→139.0（26/26 bit-exact + L0 13/13 + L1 7/7）；生产报告 `20261126_104637_151538` 复核 qwen3 355.8 / b16 132.7 / b17 139.2
+  - 同任务反向边界：`batch > 40` 保持原 `parts` 路径，n1/n3/b64/b256 实测 |Δ| < 3%（逐字节相同代码）；「加 `parts`/加 block 数」在 b16 上 parts 16 → fold 110.6（更差）、qwen3 parts 19 → 608 块 fold 302 但每块启动开销抵掉收益
+- repro: repro-missing（分支是完整 kernel；最小形态见 delta 中的骨架，可自包含化为「扁平任务轴 + 固定 56 块 + strided 索引」的 40 行 vector fold）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/patterns-950pr-verified-forms.md
+- delta: |
+    add 条目 PL-950-small-batch-persistent-fold（结构优化点，含优化见解摘要 + 最小形态骨架）：
+    触发 = 纯 vector 的多行 × 多 tile kernel，行数（或 (行, tile) 任务数）在 16–40 量级，`parts` 分块后块数仍 < 56（vector 核数）。
+    形态 = 任务轴扁平化为 `(row, tile)`，grid 固定 `blocks = ceil(total_tasks / tpb)`（`tpb = ceil(total_tasks / 56)`），块内 `T.serial` 按 **strided** 序取任务（并发块读相邻 tile → 共享 HBM 页），每任务仍按原元素→lane 映射归约。
+    机制归因 = 小 batch 的缺口是「块数不足 + 每块固定启动 ~10–12 µs」；加 `parts` 同时增加块数与每 tile 的守卫（见 VP-2026-0167 ①），persistent 保持一波且不引入逐元素守卫。
+    见解 = 「想提并行度就加 block 数」在 vector 核上不成立；先把任务轴压到一波内，再谈块内加宽。
+    边界 = 逐位一致的算子仍受元素→lane 映射冻结（不能靠加宽向量提带宽）；`batch > 40` 时原路径更快（多波覆盖已足），故只对小 batch 分派。
+- status: pending
+- confirmations: 1/2
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 VP-2026-0003（纯 Vector 一维逐元素 persistent 模板）同族不同判据：0003 的触发是 N 极大需 grid-stride，本条是任务数 < 核数需「压进一波」，二者可合并成同一 BP 的两条触发分支（合入时互检）。
+
+## VP-2026-0169
+- type: D
+- title: 中等 shape 的受限量是波次覆盖能力而非带宽：288 面板 1.38 TB/s（10.3 波）vs 16 面板 0.69 TB/s（0.57 波）；G=1 面板读 55 GB/s/核 vs G=8 85 GB/s/核 来自邻块 L2 命中
+- evidence:
+  - task ssd_chunk_coupling-SSDChunkCouplingFwdOp-20261126T092342Z（Stage 4 round 3）`perf_opt/perf_feedback.md`「实测」与 `perf_opt/opt_log.md` §0：同一内核 grouped-prefill 288 面板 54.66 µs（roofline 94.0%，1.38 TB/s）vs 2p7b 32 面板 11.81 µs（48.4%，0.72 TB/s）vs 780m 16 面板 6.16 µs（46.4%，0.69 TB/s）
+  - 逐 block 分解（`profiles/baseline/`）：780m block wall 6.08 µs ≈ 载入 mte2 2.344 + AIV 掩码 vec 2.049 + 写回 mte3 1.192（部分重叠）；`aiv_vec_wait_ratio` 0.85；grouped-prefill 同样代码 mte2 仅 1.549 µs（85 GB/s/核）
+  - 机制核对：G=8 时 128 B/行、跨步 2048 B，邻块共享 2048 B cache line → L2 命中；G=1 时 256 B/行连续 32 KB → 55 GB/s/核。故大 shape 的「每核带宽」不可向中等 shape 外推
+- repro: repro-missing（需该 kernel 的 16/32/288 面板三档几何；判据为 aic_mte2_time 与聚合带宽）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/bottlenecks.md
+- delta: |
+    add 节「波次覆盖能力（中等 shape 的带宽假象）」：
+    判据量 = 独立输出单元数（面板数 `B·NC·G`）/ 物理 Cube 核数。波次 ≥ ~10 时同核相邻面板的载入覆盖前一面板的计算/写回，内存占空比 ≈100%（实测 1.38 TB/s ≈ 峰值 1.42）；波次 < 1.2（16–32 面板）时没有第二个面板可覆盖，占空比 ≈50%（0.69–0.72 TB/s），block wall ≈ 单面板串行链。
+    推论 = 该区间「聚合带宽」数字不代表带宽不足，不能用它反推需要更大 tile 或更多核；受限量是「每核面板数」。
+    另附每核读带宽的 G 依赖：同一块代码 G=1 256 B/行连续读 55 GB/s/核，G=8 128 B/行跨步读 85 GB/s/核（邻块 L2 命中），跨 G 外推不成立。
+- status: pending
+- confirmations: 1/2
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 VP-2026-0165（batch2 批次性能基线集）同文件但不同对象：0165 是延迟锚点，本条是受限机理；合入时若 bottlenecks.md 结构调整，两条应相邻。
+
+## VP-2026-0170
+- type: P
+- title: 负例：「面板数 < 核数就拆块提并行」在本族反向——行带拆分 −10%~−48%（读放大 1.25x + 每块前言暴露 + 波次反而变差）
+- evidence:
+  - task ssd_chunk_coupling-SSDChunkCouplingFwdOp-20261126T092342Z（Stage 4 round 3）`perf_opt/opt_log.md` §2 c-band：行带拆分（一块 = 一个 (b,c,g,128 行带)，块数 16→32 / 32→64）实测 780m 6.075→8.860（+46%）、2p7b 11.664→12.794（+10%）、grouped-prefill 55.428→82.158（+48%）
+  - 同任务：零块提前发射（不依赖 GEMM 的三角零块提到最前）交错 A/B 判平局（<1%）；零块切片 16/32 行使 wl3 回退 4–5%
+  - 根因核对：band1 需 C[128:256]+B[0:128]+B[128:256] = 96 KB、band0 需 64 KB，合计 160 KB/面板（原 128 KB）→ 读放大 1.25x；拆开后每块各自暴露载入前言（0.6–1.2 µs）且两块在不同核上无法互相覆盖
+- repro: repro-missing（判据为面板数与块的读放大核算 + 三档几何实测）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/skills/tilelang-op-optimize/references/iteration-diagnosis.md
+- delta: |
+    negate 条目（写进 Step 3 候选生成）：「面板数 < 28 核 ⇒ 拆块增加并行」这一候选在 per-chunk 独立 tile 结构上反向。
+    实测 = 行带拆分 −10%~−48%（三个 shape 同向）；零块调度类候选打平；零块切片回退 4–5%。
+    判据 = 拆块前先算两笔账：① 读放大（一行带要额外带相邻 band 的操作数，本例 128→160 KB/面板）；② 每核面板数降到 1 后，谁覆盖谁的载入/写回（跨核的两块同时启动，互相覆盖不了）。
+    结论 = 并行度不足的处置方向是「缩短单面板串行链或跨面板预取」，不是拆块；要真正加并行只能拆 chunk 内累加（split-K / 两阶段归约，属设计层）。
+- status: pending
+- confirmations: 1/2
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 VP-2026-0169（波次覆盖能力）成对：0169 给机理，本条给可执行的反向判据；与 PL-950-decode-one-wave 的「块数不越核数」互补（那条讲不要进第二波，本条讲进不了第一波时别拆）。
+
+## VP-2026-0171
+- type: D
+- title: RoPE 四区域的 `aiv_vec_ratio` 画像（0.51/0.59/0.83/0.73）与实测带宽边界（120.11 µs = 1.415 TB/s = 实测峰值 95–99%；90% 名义需 1.44 TB/s > 实测 1.424）
+- evidence:
+  - task rope-RoPEFwdOp-20261126T095649Z（round 3）`perf_opt/opt_log.md` §5.2 VP-14：fp32 b2-2k `vec 0.51`（DMA 边界）、prefill-4k 16-bit `vec 0.59`（16-bit SIMD 每 head 12 条指令 vs fp32 8 条）、gptj `vec 0.83`、phi-2 `vec 0.73`（后两者走 SIMT 回落——round-2 把 SIMD 限定在 `NeoX ∧ half%64==0`）
+  - task rope-RoPEFwdOp-20261126T080409Z（round 3）`perf_opt/opt_log.md` §4.3/§5.2 VP-12：主 case 120.1 µs = 1.415 TB/s；平台实测峰值 1.424（`mfu_baseline_v1.json` bf16 `copy_` 512 MiB）与纯 `T.copy` 探针 1.49；90% 名义 MBU（118 µs）需 1.44 TB/s，超出实测能力
+  - 同任务：phi-2 的「列 chunk 512 B 扇区对齐」对 1280 B 行段实测仅 0.05%（扇区错位不是该区域瓶颈）
+- repro: repro-missing（判据为逐区域 `aiv_vec_ratio` + 生产 report 时延；`profiles/diag/*` 依赖工作区）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/bottlenecks.md
+- delta: |
+    add 节「表驱动逐元素算子的区域画像（RoPE，950PR 实测）」：
+    | 区域 | vec 占比 | 时延 | 判读 |
+    |---|---|---|---|
+    | fp32 b2-2k | 0.51 | 120.11 µs = 1.415 TB/s | DMA 边界（实测峰值 1.42–1.49 的 95–99%），90% 名义需 1.44 → 物理受限 |
+    | prefill-4k 16-bit | 0.59 | 70.5% MBU | 16-bit SIMD 每 head 12 条指令 vs fp32 8 条 |
+    | gptj（非 NeoX） | 0.83 | 53.8% MBU | 几何不满足 SIMD 前提 → SIMT 回落（构建期取舍） |
+    | phi-2（half=16） | 0.73 | 51.4% MBU | 小 half 的指令开销；扇区对齐仅 0.05% |
+    用途 = 同族算子按区域决定「参数扫描 vs 换 SIMD 形态」；同时给出本机「90% 名义 MBU 不可达」的量化边界。
+- status: pending
+- confirmations: 1/2
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 CONST-950-gemm-mte2-burst 的 HBM 对照常数（1.42–1.48 TB/s）同源不同口径：本条给「逐元素算子能到 1.415」的上界实例；合入时互链。
+
+## VP-2026-0172
+- type: P
+- title: 自建 harness 对表驱动 kernel 的系统性高估（冷 cos/sin 表 +5.4%~+7%）：<5% 裁决须用生产 report，或先在生产路径注入 warm-up
+- evidence:
+  - task rope-RoPEFwdOp-20261126T080409Z（round 3）`perf_opt/opt_log.md` §5.1-1：同一内核 harness 126.6 µs vs 生产 report 120.1 µs（+5.4%），差异来自 cos/sin 表的 L2 驻留；「去表」诊断 113.3 µs（表代价 ≈11.5 µs / 9%，冷路径），warm 生产路径上被 L2 吸收
+  - task rope-RoPEFwdOp-20261126T095649Z（round 3）`perf_opt/opt_log.md` §5.1-3：fp32 harness 128.8 vs 生产 120.1（+7%）；宽列块候选（gather 次数 −60%）在冷 harness 上 −4.16%、生产 report 120.42 vs 120.11（无收益）
+  - 同族第三形态（不同任务，wall clock 口径）：task shared_expert_mlp-SharedExpertMLPFwdOp-20261126T105015Z `opt_log.md` §7.1-2——`perf_counter`+`synchronize` 45.95 µs vs msprof 43.81；改 bk 后 wall clock 报 34.70（−24%）而 msprof 44.21（+1%），方向翻转
+- repro: repro-missing（判据为同一内核「自建 harness / 生产 report」两口径对照；需生产报告链路，非自包含）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/skills/tilelang-op-optimize/references/bottleneck-patterns.md
+- delta: |
+    add 新 BP（目录行 + 正文）BP_harness_cold_state：自建 harness 的冷状态偏差。
+    触发信号 = ① 被测 kernel 依赖常驻表/权重（cos/sin、位置编码、小权重）；② 自建 harness 与生产 report 的同一内核差 ≥5%；③ 优化点减少的是「冷路径上才存在的往返」（如 gather 次数），而生产数值不动。
+    常见反证 = 差异随 kernel 时长增大而消失（搬运主导时表冷影响被摊薄）；两侧都用生产 report 时无差异。
+    推荐动作 = <5% 裁决一律以生产 report 为准（或先在生产链路注入 warm-up 再采）；harness 只用于粗筛与剖面定位。wall clock（`perf_counter` + `synchronize`）在 <100 µs kernel 上不可用于排序（实测方向可翻转）。
+    验证指标 = 两口径同内核时延差；warm/cold 对照（去表诊断）差值 = 表代价上限。
+- status: pending
+- confirmations: 1/2
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 BP_run_state_bimodality（跨窗口/跨 run 双态）同族不同机制：那条是进程态漂移，本条是冷缓存偏差；合入时两条互链并共用「漂移带/偏差带先量再裁决」的判据。
+
+## VP-2026-0173
+- type: D
+- title: MLA-dense-bwd 中/小 shape 的算术天花板与辅助内核带宽：删 exp/mul/sub 得 4k −15.5% / 3k −9.2% / 8k −17.6%（exp 占 40%）；`_dq_land` 纯 cast+scale 仅 1.46 TB/s
+- evidence:
+  - task mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（Stage 4 round 3）`perf_opt/opt_log.md` §2.3：诊断探针（保留全部 load/store 与两次 scatter，只删 exp/mul/sub）ds-v3-4k 13 152.7→11 116.4 µs（−15.5%）、ds-v2-lite-3k 3 700.9→3 360.2（−9.2%）、ds-v3-b2-8k 94 030.4→77 492.9（−17.6%）；p2（exp→copy）单独得 −6.7%，故 exp 占该算术 0.316 µs/it 的 40%
+  - 同任务 §1 逐 launch 拆分：辅助内核（ZerosLike + `_delta` + `_dq_land`）占比 3.55%（8k）/ 6.32%（4k）/ 7.58%（3k）；§3.6 `_dq_land` 有效带宽 1.46 TB/s（226 MB / 154.5 µs @3k），同算子 `ZerosLike` 2.7 TB/s、`_delta` 2.1 TB/s
+- repro: repro-missing（判据为「删算术探针 vs baseline」；任务内 `perf_opt/MLADenseBwdOp_round1_p1_probe_nomath.py` 依赖完整 kernel）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/bottlenecks.md
+- delta: |
+    add 节「算术天花板探针的可达区间（MLA-dense-bwd，950PR 实测）」：
+    探针形态 = 从被测 kernel 派生一份只删算术（保留全部 load/store 与 scatter）的诊断分支，用于回答「还值不值得优化 epilogue」。
+    实测 = 4k −15.5%（42.6% MFU）、3k −9.2%、8k −17.6%；exp 占被删算术的 40%，其余 60% 为 lse/delta 广播读 + mul/sub。
+    同一算子的辅助内核有效带宽分层：`ZerosLike` 2.7 TB/s、`_delta` 2.1 TB/s、`_dq_land`（纯 cast+scale）1.46 TB/s——纯逐元素 cast+scale 未必比零填充快，其带宽本身是可达区间的一部分。
+    用途 = 给定 shape 时先由探针锁定「算术归零后的地板」，再决定是否投入向量化重构（本例后续被 CG-950-simd-narrow-pack-bf16 阻塞）。
+- status: pending
+- confirmations: 1/2
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 VP-2026-0039（探针 kernel 测硬件上限）互补：那条测容量/带宽上限，本条测「算术归零」的 kernel 级地板。
+
+## VP-2026-0174
+- type: D
+- title: 短 K 的 GEMM 让一个 block 串行 4 个相邻 N tile（`nsub=4`，448→112 块 = 4 整波）单 launch −2.7%（372.7→362.7 µs，逐位相同），`nsub=7`（2.29 波）反而 +21%，k=18432 无效
+- evidence:
+  - task shared_expert_mlp-SharedExpertMLPFwdOp-20261126T105015Z（Stage 4 M-region round）`perf_opt/opt_log.md` §4.1.1 与 §8-1：m=4096/n=7168/k=2048 的 down launch 372.7→362.7 µs（三次重复 362.7/364.6/357.5，不重叠；cube ratio 0.877→0.892、mte2 0.679→0.789；输出逐位相同）；整算子 1123.5→1117.7（−0.5%，噪声带内，未采纳）；`nsub=7` → 64 块 = 2.29 波实测 452 µs；k=18432 的 down 无效（377.12 vs 377.57）
+  - 同任务对照：`nsub=2`（448→224 块，仍 8 整波）实测 368.0 vs 368.9（无变化）——与 CONST-950-gemm-per-tile-floor 的「不按 block 派发计」一致
+- repro: repro-missing（判据为单 launch 时延 + 波次是否整数 + 输出逐位；任务内 `SharedExpertMLPFwdOp_round1_probe_nsub.py`）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/constants.md
+- delta: |
+    update CONST-950-gemm-per-tile-floor：在「不可摊薄」段后补一条边界数据点——
+    短 K（K 步数 ≤ 32）的 down GEMM 上，按「一个 block 串行 4 个相邻 N tile」重组（`nsub = max{d | (n/bn)/d 且块数为 28 的整数倍且 ≥ 28}`）单 launch −2.7%（372.7→362.7 µs，逐位相同）；`nsub=2`（仍 8 整波）无变化、`nsub=7`（2.29 波）回退到 452 µs、k=18432 无效。
+    读法：每 tile 固定开销仍按 (tile, K 循环) 计（故 nsub=2 无变化），nsub=4 的收益来自波内填充/复用而非摊薄该开销；波次必须整数，非整数波把收益全部吃掉。
+    机制未完全分离（波次/填充/派发三者未拆），故只记实测边界，不改「不可摊薄」结论。
+- status: pending
+- confirmations: 1/2
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 同 op 谱系（shared_expert_mlp）内的证据不计独立确认，需不同任务第二证；合入时与 gemm-tiles.md 的 prefill 条目（「nsub 候选全在 ±1.5% 内」）互链以免误读。
+
+## VP-2026-0175
+- type: D
+- title: `T.simd.vexp` 与 SIMT `T.exp`（expf）在 4096 个样本上逐位相同（含 0/−0/±1e-30/±88/±87.9）→ epilogue 向量化在数值上合法
+- evidence:
+  - task mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（Stage 4 round 3）`perf_opt/opt_log.md` §3.2 与 §6.1：同一批 4096 个 fp32 分别走 `T.SimtVF` 的 `T.exp` 与 `T.simd.vexp`，逐位相同 4096/4096（`[VEXP_BITWISE_PASS]`），输入含 0 / −0 / ±1e-30 / ±88 / ±87.9 边界
+  - 该结论的作用域：dk/dv 与生产 kernel 的逐位契约因此不构成向量化障碍，阻塞点只在打包/宽度（见 CG-950-simd-narrow-pack-bf16、CG-950-simt-vf-width-fixed）
+- repro: repro-missing（判据为 CPU 侧逐位比较；任务内 `perf_opt/probe_vexp_bitwise.py` 74 行，可由同族任务机械拷入知识域）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/numerics-950pr-conversion.md
+- delta: |
+    add 条目 CONST-950-simd-vexp-bitwise：
+    结论 = `T.simd.vexp` 与 `T.SimtVF` 内的 `expf` 在 4096 个样本（0 / −0 / ±1e-30 / ±88 / ±87.9 / 常规值）上逐位相同。
+    判据 = CPU 侧逐位比较（不按 ulp 容差）；样本须含 ±88 附近的溢出边界与 ±0。
+    用途 = 「epilogue 里有 exp + 逐位输出契约」时，向量化不必先做数值等价论证，可直接转向打包/宽度问题。
+    边界 = 仅 vexp/expf 这一对；其他超越函数（div/sqrt/rsqrt）另有近似指令语义（见 CONST-950-vcvt-rs-disable-ieee、TRAP-vrsqrt-plain-precision 一脉），不由此条外推。
+- status: pending
+- confirmations: 1/2
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 CONST-950-silu-mul-a1-one-ulp（5 算符等价 0 ulp）同族：都是「数值上可向量化」的正面证据；本条缺知识域 repro 故降级 Tier 1，可由同族任务把 74 行探针转正后升 Tier 0。
 
 ### Tier 2（R 类，结构化 diff 提案，待人工批准后 mode=apply 执行）
 
@@ -3672,6 +3913,7 @@ decided_by: evolver / human / -   # 裁决者
   - 源码核对：`.agents/tools/toolchains/ascend.py#precision_command`（L168-169）返回 `[sys.executable, kernel, "--level", level]`；`statectl platform` 本机输出 `execution.precision_command[0] = /usr/local/python3.12.16/bin/python3`
   - 实测（2026-11-23）：`/usr/local/python3.12.16/bin/python3 -c "import torch"` → `ModuleNotFoundError: No module named 'torch'`；`import tilelang` → `ModuleNotFoundError: No module named 'tqdm'`；`/workspace/venv-ascend950/bin/python` 为 tilelang 0.1.15 / torch 2.13.0+cpu / torch_npu 2.13.0rc1
   - 本批 11 个 Stage 3 与 8 个 Stage 1 复盘均记录「必须先替换解释器」（paged_cache_write / rope / mla_dense_bwd / mla_varlen_bwd / moe_permute_align / shared_expert_mlp / ssd_chunk_choupling / chain_speculative_sampling / engram_gate_conv / engram_gate_conv_bwd / engram_decode），部分记录该解释器还会 shadow 到仓库 dev root 的 `tilelang/`
+  - 〔追加证据，不同任务，2026-11-26，第三轮 Stage 4〕task shared_expert_mlp-SharedExpertMLPFwdOp-20261126T105015Z `perf_opt/opt_log.md` §7.1-1：`statectl platform` 给的 `/usr/local/python3.12.16/bin/python3 <kernel> --level L0` 在 `source env-950pr.sh` 之后仍 `ModuleNotFoundError: No module named 'tilelang'`（先 `tqdm`），实际工具链 venv 为 `$TILEOPS_950PR_VENV`（= `/workspace/venv-ascend950`）；同批 7 个 round-3 任务目录的 opt_log/复现命令均写 `/workspace/venv-ascend950/bin/python`
 - repro: /usr/local/python3.12.16/bin/python3 -c "import torch, tilelang"（两条 ModuleNotFoundError 即复现；venv 解释器同命令成功）
 - toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 2026-11-23
 - target_doc: .agents/tools/toolchains/ascend.py
@@ -3782,6 +4024,127 @@ decided_by: evolver / human / -   # 裁决者
 - created_by: task batch2-20261123 2026-11-23
 - decided_by: -
 - decided_note: 与 VP-2026-0105（design-review 编译探针为决定性手段）互补：0105 把「可编译性」变成检视手段，本条把「可编译 ≠ 运行正确」落到 develop 门槛。
+
+## VP-2026-0176
+- type: R
+- title: Stage 4 分支若改动数值语义（删/改 clamp、饱和、舍入、归约顺序、cast 形态），先过 gate 再采性能——否则该分支的数字与同轮其它对比一起作废
+- evidence:
+  - task paged_cache_write-PagedKVCacheWriteFwdOp-20261126T122450Z（Stage 4 round 3）`perf_opt/opt_log.md` §6 与 §11「What cost time」第 1 条：候选 m1（去掉 e4m3 落盘前的 clamp）实测 −2.7% 且看似合理，但 L0-5（饱和用例）失败——`__ASC_SATFINITE` 与 `min/max` 都不复现 torch 的 clamp 语义；随后 m7（转换 lane 数）/m8（slot DMA）在「无 clamp」形态上采集，clamp 加回后其代价从 round-1 结构的约 0.5 µs 涨到最终结构的 2.56 µs，两个分支的对比需重测/重解释（本轮浪费的采集为主要成本）
+  - 同任务 §1/§4：该错误形态与「15–18% 跨窗口漂移」叠加，两轮才收敛到 14.78 µs
+- repro: 复现条件——任一删除数值保护的分支先测时延后跑 L0；paged 的 L0-5（±1000 / ±448 / ±inf / NaN 饱和）即拦截用例
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- target_doc: .agents/skills/tilelang-op-optimize/SKILL.md
+- delta: |
+    动作: update
+    定位锚: "6. 每个实验分支跑 L0 精度回归。"
+    old 文本: |
+      6. 每个实验分支跑 L0 精度回归。
+    new 文本: |
+      6. 每个实验分支跑 L0 精度回归。**改动数值语义的分支先过 gate 再采性能**：删/改 clamp、饱和、舍入、归约顺序或 cast 形态的分支，其平台采集只在 L0（含 boundary 与饱和/非有限输入用例）通过后进行；未过 gate 的分支不进入本轮对比表，也不作为其他分支的比较基准——数值形态改变后，即使算术量确实减少，其数字与同轮其他分支不可比（paged_cache_write round 3 实测：去 clamp 分支 −2.7% 但 L0-5 失败，且 clamp 在最终结构上的代价为 2.56 µs，使两个已采候选的对比作废重测）。
+    动机: 一个「看起来 −5%」的非法分支会污染整轮对比（错误形态 + 错误口径两轮才收敛）；gate 的成本是分钟级 L0，返工成本是整轮采集。
+
+- status: pending
+- confirmations: -/-
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 VP-2026-0159（T.copy 跨 dtype 硬拒）同族：那条是 API 事实，本条是「据此安排实验顺序」的流程规则。
+
+## VP-2026-0177
+- type: R
+- title: <5% 交错协议的触发判据补「漂移带」——候选差小于「同一二进制跨窗口漂移带」时必须交错 A/B，而非只在小 kernel/贴地板场景
+- evidence:
+  - task paged_cache_write-PagedKVCacheWriteFwdOp-20261126T122450Z（Stage 4 round 3）`perf_opt/opt_log.md` §1/§4.2：同一交付二进制在三个采集窗口测得 12.0–12.4 µs / 14.3–14.7 µs / 另一次 11.4 µs（14 µs 级 kernel），跨窗口漂移带 15–18%；基线在每个窗口稳定 19.3–19.4 µs。一次实测 −16.5% 的 slot DMA 分支在「跨窗口各取三次中位」比较下被读成 12.1 vs 12.4 的平局，交错 A/B/A/B 三对后稳定为 14.42→12.04 µs
+  - 同任务 §11「What cost time」第 2 条：现行 skill 的 <5% 门槛不足——漂移带可达门槛的 3–4 倍
+  - 对照（不同任务，跨 run 而非跨窗口）：task shared_expert_mlp-SharedExpertMLPFwdOp-20261126T105015Z `opt_log.md` §7.1-2/3——wall clock 45.95 vs msprof 43.81 µs；同文件跨会话漂移 1%（1109.4 vs 1120.4）
+- repro: 复现条件——同一二进制在同一 shape 上分两个采集窗口各取 3 次中位，比较两次中位差与「窗口内 min–max」；paged 的 fp8 case 为实例
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- target_doc: .agents/skills/tilelang-op-optimize/SKILL.md
+- delta: |
+    动作: update
+    定位锚: "未过协议的 <5% 增益不得记为 winner。"
+    old 文本: |
+      未过协议的 <5% 增益不得记为 winner。
+    new 文本: |
+      未过协议的 <5% 增益不得记为 winner。**漂移带判据**：裁决前先量同一候选二进制在不同窗口/不同 run 的跨窗口漂移带（min–max）；候选差小于该带时改用 `ab_test.py` 交错 A/B，与差值是否 <5% 无关——实测该带可远大于 5%（paged_cache_write round 3：14 µs 级 kernel 同一二进制跨窗口 12.0–12.4 / 14.3–14.7 / 11.4 µs，带 15–18%，一个实测 −16.5% 的分支在跨窗口中位比较下被读成平局，交错后为 14.42→12.04 µs）；两次独立采集的中位之差落在带内不构成裁决。
+    动机: 现行「<5% 才交错」的门槛在漂移带 15% 的形态上失效，且失效方向是「把真实收益读成平局」（漏采纳），比误采纳更难自查。
+
+- status: pending
+- confirmations: -/-
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与已 merged 的 VP-2026-0010（小 kernel <5% 前置交错）与 VP-2026-0001（BP_run_state_bimodality）同族：本条不重复其判据，只补「漂移带」这一更弱的触发条件（差 < 带即交错）；合入时三处互链。
+
+## VP-2026-0178
+- type: R
+- title: 优化目标先与实测地板核对（块级下限 / 双管平衡 / 实测峰值），达成率一律对实测峰值——避免为低于地板的数值目标排整轮实验
+- evidence:
+  - task shared_expert_mlp-SharedExpertMLPFwdOp-20261126T105015Z（round 3）`perf_opt/opt_log.md` §3.1/§3.2/§5.4：`4096×7168×2048` 的 ≤950 µs 目标低于双管地板（L0C 256 KiB → AI ≤ 128 FLOP/B → 2.87 TB/s × 128 FLOP/B = 367 TF/s ≈ 实测 366 TF/s ⇒ 986 µs）；8 个 tile/ns/bk 候选全部落在 ±1.5%（`docs/950pr-mfu-v3.md` §2 同述）
+  - task rope-RoPEFwdOp-20261126T080409Z（round 3）`perf_opt/opt_log.md` §4.3：主 case 120.11 µs = 1.415 TB/s = 实测峰值 1.424 的 99.4%；90% 名义 MBU（118 µs）需 1.44 TB/s，超出实测能力（名义 1.6 TB/s 在本机不可达）
+  - task ssd_chunk_coupling-SSDChunkCouplingFwdOp-20261126T092342Z（round 3）`perf_opt/perf_feedback.md`：中 shape 的 4.0 / 7.0 µs 目标需设计层 split-K，参数面已穷举（4 个方向实测回退或打平）
+- repro: 复现条件——对任一给定数值目标，先查 `CONST-950-gemm-per-tile-floor` / `PL-950-prefill-dual-bound` / 实测峰值常数；本例三个目标的核对式见各 opt_log
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- target_doc: .agents/skills/tilelang-op-optimize/SKILL.md
+- delta: |
+    动作: update（Phase 1 要求列表末尾追加一条）
+    定位锚: "- **设计估算 vs 实测偏差行（D-2 回填）**：`DESIGN.md` §1.6.0 含「设计期估算」行时，baseline 采集后在 `opt_log.md` Baseline 段追加**「设计估算 vs 实测」偏差行**（估算下界 vs baseline 实测时延；偏差 >2x 时注明失准项——流量/发射/容量）；该偏差行是 `[DESIGN_LIMIT]` 归因的量化证据（hardware-cost-model.md §3）。"
+    new 文本: |
+      - **设计估算 vs 实测偏差行（D-2 回填）**：`DESIGN.md` §1.6.0 含「设计期估算」行时，baseline 采集后在 `opt_log.md` Baseline 段追加**「设计估算 vs 实测」偏差行**（估算下界 vs baseline 实测时延；偏差 >2x 时注明失准项——流量/发射/容量）；该偏差行是 `[DESIGN_LIMIT]` 归因的量化证据（hardware-cost-model.md §3）。
+      - **目标值的地板核对（Phase 2 排实验之前）**：把调度/用户给定的性能目标先与已实测地板对齐——块级下限（`knowledge.constants` 的 per-tile floor）、双管平衡（prefill 的 AI = 128 FLOP/B）、实测峰值带宽/算力（本机 HBM 1.42–1.48 TB/s、bf16 Cube 356–366 TF/s）。目标低于地板时在 `opt_log.md` 记录推导式、地板值与差距，再决定是否排实验；达成率与验收一律对**实测**峰值（≥95% 实测峰值即视为已到边界），名义峰值只作参考。round 3 实例：`4096×7168×2048` 的 ≤950 µs 目标低于 986 µs 双管地板（8 个 tile 候选全在 ±1.5%）、RoPE 的 ≤118 µs 需 1.44 TB/s 超出实测 1.424、SSD 中 shape 的 4.0/7.0 µs 需设计层 split-K。
+    动机: 三个任务各花了一整轮实验去逼近低于地板的数值；把地板核对放到 Phase 2 之前，可把「搜索不够」与「目标不可达」在排实验前分开。
+
+- status: pending
+- confirmations: -/-
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 VP-2026-0042（[DESIGN_LIMIT] 结构不可达证据门槛）互补：0042 管「怎么证明不可达」，本条管「排实验之前先确认目标是否高于地板」。
+
+## VP-2026-0179
+- type: R
+- title: 实验批处理/筛选脚本必须整表透传 config dict 并打印解析后的编译参数——漏传一个键会把真实增益记成 ±0
+- evidence:
+  - task shared_expert_mlp-SharedExpertMLPFwdOp-20261126T105015Z（round 3）`perf_opt/opt_log.md` §4.1.1 与 §7.1-5：`harness/sweep.py --kind gemm` 分支只透传 5 个 config 键、静默丢掉 `nsub`，一个真实 −4.6% 的改动被记成「±0」，直到写 repro 时数字矛盾才发现；修正后单 launch −2.7%、整算子 −0.5%
+  - 同任务 `harness/identity_check.py` 已按「打印解析后的最终编译参数」形态实现，作为正例
+- repro: 复现条件——对任一筛选脚本，把候选声明里的键与脚本实际传给构造函数的键做集合比对；或读脚本输出的解析后 config 与候选声明 diff
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- target_doc: .agents/skills/tilelang-op-optimize/references/autotune.md
+- delta: |
+    动作: update（T-4 列表末尾追加一条）
+    定位锚: "5. 脚本输出与 perf_records.jsonl 对账（append-only 纪律不变），gate 4 机械校验照常生效。"
+    new 文本: |
+      5. 脚本输出与 perf_records.jsonl 对账（append-only 纪律不变），gate 4 机械校验照常生效；
+      6. **配置键整表透传**：筛选/批处理脚本把整个 config dict 直接传给被测构造函数，不在中间层按 key 重建；脚本输出打印**解析后**的编译参数（tile / num_stages / block_k / nsub 等）并与候选声明逐项对比。漏传一个键等价于「把同一配置测两遍」，会把真实增益记成 ±0（shared_expert_mlp round 3：`harness/sweep.py --kind gemm` 丢掉 `nsub`，单 launch −2.7% / 隔离实验 −4.6% 被记为 ±0，直到写 repro 时数字矛盾才被发现）。
+    动机: 该缺陷静默、且正好落在「候选无效」这一最常见结论上，靠数字自相矛盾才暴露；透传 + 打印解析参数是两个零成本防线。
+
+- status: pending
+- confirmations: -/-
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 VP-2026-0082（T-4 结构分支手工 diff 边界）相邻：那条管「哪些实验不该脚本化」，本条管「脚本化时不能丢参数」。
+
+## VP-2026-0180
+- type: R
+- title: 能力缺口在发现当轮写入 `knowledge.capability_gaps`，不推迟到终态蒸馏——只写进任务 opt_log 的缺口在知识库里不可见
+- evidence:
+  - task mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（Stage 4 round 3）`perf_opt/opt_log.md` §6.2：三条缺口（Python SIMD 缺 fp32→bf16 窄化打包 / SIMT VF 宽度固定 8 B 且注解无效 / cast 只能发生在 VF 块内）已在任务内以「供平台 knowledge.capability_gaps」形式完整记录（含层、证据、绕法、版本绑定），但 `knowledge/capability_gaps.md` 在终态蒸馏之前无对应条目——下一条同族任务在设计期读不到
+  - 同批对照：task rope-RoPEFwdOp-20261126T080409Z / -20261126T095649Z 的 `opt_log.md` §5.3 两处「本轮拟新增 CONST-… 未完成写入」——同类推迟形态；本轮由终态蒸馏补登（CG-950-simd-narrow-pack-bf16 / CG-950-simt-vf-width-fixed）
+  - AGENTS.md「Compiler capability gaps」第 2 条已要求登记，但未规定登记时机；平台 `knowledge.capability_gaps` 的 schema 也无「何时写」字段
+- repro: 复现条件——任一 Stage 1/3/4 任务产出「工具链做不到 X」的结论后，检查 `knowledge/capability_gaps.md` 是否在任务结束前出现该 gap_id
+- toolchain_stamp: 流程规则（无运行时依赖）；证据环境 2026-11-26，tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579
+- target_doc: AGENTS.md
+- delta: |
+    动作: update
+    定位锚: "2. Record or deduplicate the finding in the platform's `knowledge.capability_gaps` entry, following its schema."
+    old 文本: |
+      2. Record or deduplicate the finding in the platform's `knowledge.capability_gaps` entry, following its schema.
+    new 文本: |
+      2. Record or deduplicate the finding in the platform's `knowledge.capability_gaps` entry, following its schema — **at discovery time, in the discovering stage**. A gap found by a probe in Stage 1/3/4 is written when the probe fails; naming it only inside the task's `opt_log.md` leaves the knowledge base blind to it until a later distillation pass, so the next same-family task re-discovers it. Deduplicate by capability (not by task): an existing entry gets an extra evidence line, and the recurrence count decides whether a capability-fill proposal is due (item 4).
+    动机: 本轮三条缺口在任务内已记录齐备，但知识库直到终态蒸馏才可见（同批另有两条「拟新增未写入」）；发现即写的成本是一段条目，延迟写的成本是下一条同族任务的设计期探针预算。
+
+- status: pending
+- confirmations: -/-
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: -
+- decided_note: 与 VP-2026-0117（终态产物保全）互补：0117 管产物不丢，本条管知识在发现当轮可见；apply 时若 AGENTS.md 已改版，按当时原文重锚。
 
 ## Decided（merged / rejected / expired / conflict 归档）
 

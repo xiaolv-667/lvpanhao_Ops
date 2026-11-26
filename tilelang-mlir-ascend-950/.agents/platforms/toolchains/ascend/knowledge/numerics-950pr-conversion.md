@@ -131,3 +131,46 @@ dtype: [float16, bfloat16, float32]
 分类不符），说明「数学恒等」不等于 fp32 域等价。
 
 边界：结论限于逐元素 gated activation 与所列 dtype；不覆盖 tensor-wise 归约或 softmax 主力路径。
+
+---
+id: TRAP-950-fp8-clamp-semantics
+kind: trap
+status: verified
+origin_task: paged_cache_write-PagedKVCacheWriteFwdOp-20261126T122450Z (Stage 4 round 3)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-26
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/TRAP-950-fp8-clamp-semantics.py
+provenance: 溯源见 origin_task；探针 `paged_cache_write_perf3/perf_opt/experiments/probe_clamp.py` 的逐值字节表与
+  L0-5（饱和用例）失败记录在 `paged_cache_write_perf3/perf_opt/opt_log.md` §6
+apis: [T.clamp, T.min, T.max, T.isnan, T.cast, T.SimtVF]
+dtype: [float32, fp8_e4m3]
+---
+
+# f32 → e4m3 的三条「饱和」写法只有 torch 语义的 clamp 与参考逐字节一致
+
+算子契约是 `clamp(x/scale, -448, 448) -> e4m3`。真机上三种看似等价的写法实测（1x16 tile，
+输入含 ±1000 / ±448 / ±inf / NaN / 0 / -0 / 有限值）：
+
+| 写法 | 有限值 | ±448 | ±1000 / ±inf | NaN | 判定 |
+|---|---|---|---|---|---|
+| 无 clamp，直接 `T.cast(f32 -> e4m3)` | 一致 | 一致 | **NaN(0x7F)** | NaN(0x7F) | 错 |
+| `T.max(T.min(x, 448), -448)` | 一致 | 一致 | 一致(±448) | **+448(0x7E)** | 错 |
+| `T.min(T.max(x, -448), 448)` | 一致 | 一致 | 一致(±448) | **-448(0xFE)** | 错 |
+| `T.clamp(x, -448, 448)` | 一致 | 一致 | 一致(±448) | NaN(0x7F) | **对** |
+
+两个机制：
+
+1. `__asc_cvt_float2_to_fp8x2(..., __ASC_SATFINITE, __ASC_E4M3)` 的 SATFINITE 只处理「可表示范围」，
+   **有限溢出与 ±inf 都落成 NaN**，不做 ±448 饱和 —— 所以「cast 自带饱和、clamp 冗余」的直觉不成立。
+2. `vmin/vmax` 返回**非 NaN 操作数**（IEEE minNum/maxNum 语义），所以 min/max 链把 NaN 变成 ±448；
+   契约要求 NaN 进 NaN 出（`equal_nan` 比较 + NaN 符号位规范化，见 CONST-950-fp8-nan-sign）。
+
+代价与替代：在 4096x512 fp8 scatter 的真实转换遍上，`T.clamp` 比 min/max 链贵 2.56 µs
+（14.4 → 12.0 µs，交错 A/B），这是该 kernel 与 14 µs 目标之间的全部差距；`T.isnan` + select 数值
+正确但让整个循环失去向量化（28.5 µs vs 14.75 µs）。**结论：fp8 落盘前的 clamp 不能省，也不要换成
+min/max；只有在契约明确允许 NaN→饱和值时才可以。**
+
+边界：结论限于 `target="ascend"` + f32→e4m3 的 Dart/SimtVF 逐元素转换；不覆盖 e5m2、`T.simd.vcvt`
+的 sat 参数（见 CONST-950-vcvt-sat-false-overflow-inf）或 16-bit 落盘。工具链升级后按 repro 重验。

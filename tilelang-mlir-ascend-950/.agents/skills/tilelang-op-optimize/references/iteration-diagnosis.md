@@ -129,6 +129,32 @@ current best 是哪个版本
 本轮 profile 相比上一轮 profile 哪些指标发生变化
 ```
 
+### 分区域调优的诊断顺序（PL-950-region-roofline-triage）
+
+一次任务同时覆盖多个 shape 区域（大 / 中 / 小，或按 dtype 分区）时，第三轮 6 个任务的共同有效顺序是下面四步。
+每一步都先用**已有 profile**回答，再决定是否投实验预算。repro: repro-missing（方法条目，证据为各任务实测）。
+
+1. **按 roofline 达成率给区域排序**，而不是按 shape 大小。同一算子的大 shape 常已贴实测边界，空间在达成率最低的区域：
+   paged_cache_write 的 prefill 96.8% MBU（无空间）vs fp8 区 40.2%；rope 的 b2-2k 88.4% = 实测峰值 99.4%
+   vs prefill-4k 69.8% / gptj 53.8% / phi-2 51.4%；ssd_chunk_coupling 的 grouped-prefill 94.0% vs 2p7b 48.4% / 780m 46.4%；
+   shared_expert_mlp 的 prefill 91–93% vs decode 74.5%。
+2. **把「每迭代成本」与「每块固定成本」分离**：≥3 个 shape 回归 `wall_per_it = a + c·(blocks/iteration)`。
+   mla_dense_bwd 5 shape 拟合 a = 1.784 µs/it、c = 6.6 µs/block，得每块固定成本占 10.5%（4k）/ 5.8%（8k），
+   并证伪「drain 分支」假设（每块 1 次、总工作量占比 <1%）。同一形态在 ssd 上表现为「每核面板数」：
+   288 面板 1.38 TB/s vs 16 面板 0.69 TB/s（block wall ≈ 单面板串行链 6.08 µs = 载入 2.34 + 掩码 2.05 + 写回 2.4，部分重叠）。
+3. **先测天花板再选手段**，两个方向都成立：
+   - 「删算术」探针（保留全部 load/store 与 scatter，只删 exp/mul/sub）：mla_dense_bwd 实测 4k −15.5%、
+     3k −9.2%、8k −17.6%，据此判定目标是 epilogue 向量化而不是 tiling；随后 3 条工具链探针才用于判定该手段是否可用
+     （结论被 CG-950-simd-narrow-pack-bf16 堵住）。
+   - 「解析地板」推导：shared_expert_mlp 由 L0C 256 KiB → 每块 AI ≤ 128 FLOP/B → 2.87 TB/s × 128 FLOP/B = 367 TF/s
+     ≈ 实测 366 TF/s，先算出 prefill 地板，8 个 tile/ns/bk 候选全部落在 ±1.5% 才被正确解释为「已在地板」，
+     而不是「搜索空间还不够大」。
+4. **只在 `vec` 主导的区域换代码形态**：rope 四区域的 `aiv_vec_ratio`（fp32 0.51 / prefill-4k 0.59 / gptj 0.83 / phi-2 0.73）
+   先决定「参数级扫描 vs 新 SIMD 形态」——参数级候选在 vec 0.8 的区域全部 +0.3~+4%（更差），换形态才有量级空间。
+
+统计口径：达成率一律用**实测**峰值，不用名义峰值（本机 HBM 实测 1.42–1.48 TB/s vs 名义 1.6）；
+「无空间」的判据是 ≥95% 实测峰值。单区域任务不适用本顺序，直接进候选生成。
+
 ---
 
 ## Step 3：生成候选优化点

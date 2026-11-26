@@ -134,3 +134,38 @@ provenance: 溯源见 origin_task；两次 repro（fp8 标量 store、NaN 符号
 触发：分页 KV 写 / 稀疏行列 scatter / fp8 GM 直写路径；需要「原地写算子的精确验证套路」
 （`atol=rtol=0` + 原始字节比对 + 未命中行不变）时。反例价值：单循环双 fp8 store 与每线程 <2 元素
 都会退化为标量 e4m3 store 并写 0（见 TRAP-950-fp8-scalar-store）。
+
+---
+id: CASE-round3-region-optimisation
+kind: case
+status: verified
+origin_task: round3-region-opt 聚合蒸馏（paged_cache_write / chain_speculative_sampling / shared_expert_mlp / mla_dense_bwd / ssd_chunk_coupling / rope，2026-11-26）
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-26
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: none
+family: mixed
+mode: mixed
+dtype: [bfloat16, float16, fp8_e4m3]
+provenance: 溯源见 origin_task；逐任务 opt_log / perf_records 在各自 `examples/{op}_perf{3,4}/perf_opt/`，汇总见 docs/950pr-mfu-v3.md
+---
+
+# 第三轮「分区域优化」参考集：3 采纳 / 3 无收益 / 1 `[DESIGN_LIMIT]`
+
+同一轮里按 shape 区域（而非单 workload）分派的 7 个 Stage 4 任务，其**取舍结构**本身就是参考：
+大 shape 多已贴在 roofline 或实测硬件边界，收益只在达成率最低的区域。
+
+| 任务目录 | 区域 | 结果 | 可复用判据 |
+|---|---|---|---|
+| `examples/paged_cache_write_perf3`（工作区） | fp8 量化 | **采纳** 19.62→14.78 µs（MBU 40.2→53.3%） | 逐 block 管道分解把「fp8 慢」拆成三个有序问题（见 PL-950-quantised-scatter-staging） |
+| `examples/chain_speculative_sampling_perf3`（工作区） | 小 B / 质数 ntile | **采纳** qwen3 −4.9% / b16 −5.4% / b17 −10.4%（26/26 逐位） | 块数 < 核数时用 persistent fold grid，而不是加 `parts` |
+| `examples/shared_expert_mlp_perf3`（工作区） | decode（M≤32） | **部分采纳** 40.2→37.3 µs（MBU 80.3%） | 「一波填满 + 宽 K 步长」；prefill 8 候选全在 ±1.5% 因双管平衡 |
+| `examples/mla_dense_bwd_perf3`（工作区） | 4k / lite-3k | 无收益（0.15% 内） | `wall/it = a + c·blocks/it` 定位每块固定成本；删算术天花板 4k −15.5% 但被 SIMD 打包缺口堵死 |
+| `examples/ssd_chunk_coupling_perf3`（工作区） | 面板数 < 28 核 | 无收益，`[DESIGN_LIMIT]` 归档 | 受限量是波次覆盖能力而非带宽；拆块 −10~−48% |
+| `examples/rope_perf3` / `rope_perf4`（工作区） | 中 shape + 16-bit | 两轮无收益 | b2-2k 已到实测 HBM 99.4%；gptj 非 NeoX SIMT 路径、phi 16-bit 指令开销 |
+
+触发：一个算子的 workload 跨大/中/小 shape、需要决定「哪个区域值得投实验预算」时；或需要
+「区域差距的量化归因模板」（达成率排序 → `a + c·blocks/it` 回归 → 删算术/解析地板 → 按 `vec` 占比选形态，
+流程见 PL-950-region-roofline-triage）。反例价值：同轮 3 个无收益任务各自给出了结构层而非参数层的结论，
+可作为「何时停止参数扫描、转 DESIGN_LIMIT 或能力缺口」的先例。

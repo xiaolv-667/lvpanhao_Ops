@@ -384,7 +384,7 @@
 
 ## BP_run_state_bimodality：同配置跨 run 快/慢双态，小差异裁决需交错多 run 协议
 
-> 溯源：mish optimize 2026-08（首证，`examples/TileOPs/tileops/kernels/elementwise/mish/mish_kernel/perf_opt/opt_log.md`）+ lerp_tensor optimize 2026-09-07（第二证，`examples/TileOPs/tileops/kernels/elementwise/lerp_tensor/lerp_tensor_kernel/perf_opt/opt_log.md#iteration-4`；origin_task: lerp_tensor-_make_lerp_tensor_kernel-20260907T025419Z；tilelang 0.1.2+ed787bb / Ascend910B2C / CANN 8.5.0）。
+> 溯源：mish optimize 2026-08（首证，`examples/TileOPs/tileops/kernels/elementwise/mish/mish_kernel/perf_opt/opt_log.md`）+ lerp_tensor optimize 2026-09-07（第二证，`examples/TileOPs/tileops/kernels/elementwise/lerp_tensor/lerp_tensor_kernel/perf_opt/opt_log.md#iteration-4`；origin_task: lerp_tensor-_make_lerp_tensor_kernel-20260907T025419Z；tilelang 0.1.2+ed787bb / Ascend910B2C / CANN 8.5.0）。第三证（不同任务，2026-11-26，paged_cache_write Stage 4 round 3）：同一交付二进制在不同采集窗口测得 12.0–12.4 µs / 14.3–14.7 µs / 另有一次 11.4 µs（14 µs 级带宽型 kernel），跨窗口漂移带 **15–18%**，而基线内核在每个窗口都稳定在 19.3–19.4 µs——一个实测 −16.5% 的分支（slot DMA）在「跨窗口各取三次中位」的比较下被读成平局，交错 A/B/A/B 三对后稳定为 14.42→12.04 µs；origin_task: paged_cache_write-PagedKVCacheWriteFwdOp-20261126T122450Z（该任务 `perf_opt/opt_log.md` §1/§4.2），tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579。
 
 触发信号：
 
@@ -401,8 +401,11 @@
 
 - 首次出现 <5% 量级候选差异即前置启用交错 A/B/A/B 协议：≥3 次独立 `msprof op` run、候选与基线交替次序、合并中位数比较——勿等采纳后复核。
 - 过 3% 门槛的采纳判断必须基于合并中位；配对次序稳定（同一方向跨 run 成立）才判定真实差异。
+- 漂移带判据（第三证）：先量「同一二进制在不同窗口的漂移带」，候选差小于该带即改用交错 A/B——该带可以远大于 5%
+  （paged 实测 15–18%），此时「<5% 才需要交错」的门槛不足；两次独立采集的中位之差落在带内不构成裁决。
 
 验证指标：
 
 - opt_log 记录各 run 的次序与中位数。
 - A/B 配对结论次序一致（如两次 A 均慢于两次 B）才判定差异真实。
+- 漂移带以「同一二进制、同一配置、跨窗口」的 min–max 记录，与候选差同表比较。

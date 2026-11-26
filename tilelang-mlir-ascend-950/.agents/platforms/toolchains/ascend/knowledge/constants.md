@@ -282,3 +282,39 @@ repro: repro/PL-950-silu-sfu-epilogue.py
 - 消除手段（未在本任务实施）：尾波 split-K（多一次 fp32 部分和往返，约 +105 µs，净负）、
   persistent grid + 核内动态均衡、或把尾波 tile 拆成更细的 N 块单独 launch。
   本轮只记录代价常数，不作可用性结论。
+
+---
+id: CONST-950-gemm-per-tile-floor
+kind: constant
+status: verified
+origin_task: shared_expert_mlp-SharedExpertMLPFwdOp-20261126T105015Z (Stage 4, M-region round)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-26
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/CONST-950-gemm-per-tile-floor.py
+apis: [T.Pipelined, T.gemm, T.alloc_l1, T.alloc_l0c]
+dtype: [bfloat16]
+---
+
+# 每个输出 tile 的固定开销 ≈ 3.3 µs（与 K 步数无关，也不随 block 派发摊薄）
+
+被测算子：bf16 NT GEMM（`transpose_B=True`，`ascend_gemm_l1` 模板），
+`m=4096, n=7168, tile 256×256×128, num_stages=3`，448 块 = **16.00 波**（28 Cube 核，无尾波）。
+
+| k | K 步数 | 实测 | 由 `T = 16 波 ×(steps·s + c)` 反解 |
+|---:|---:|---:|---:|
+| 1024 | 8 | 210.4 µs | c = 3.23 µs（s = 1.256 µs） |
+| 2048 | 16 | 369.4 µs | c = 3.25 µs |
+| 4096 | 32 | 692.8 µs | c = 3.57 µs |
+
+- `c` 与 K 步数**无关**（3.2–3.6 µs），与 `CONST-950-kernel-launch-floor-48blk` 的
+  2.7–3.0 µs「块生命周期地板」同量级，另加 fixpipe 排空。
+- **不可摊薄**：让一个 block 串行做 2 个相邻 N tile（`nsub=2`，块数 448→224）实测
+  **368.0 vs 368.9 µs（无变化）**；`num_stages=2`（prologue 减半）368.3–370.0 vs 369.4（无变化）。
+  → 该开销按「(tile, K 循环)」计，**不按 block 派发计**，也不能靠缩短 prologue 消除。
+- 推论（可直接用于 roofline 修正）：短 K 的 prefill 会被它主导——
+  `ds-v3-t4096` 的 down（16 波）≈ 53 µs、gate/up（10 波）≈ 51 µs 属于结构性下限。
+
+边界：结论限于 bf16、256×256×128 / ns=3、448 块 = 整数波的形态；其它 tile/波次未扫。
+口径是 msopprof `Task Duration(us)`（repro 用 wall clock，kernel 时长 ≥210 µs 时偏差 <1%）。

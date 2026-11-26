@@ -20,8 +20,15 @@
 - [PL-950-attention：单头 dense attention 的 SIMT 正确性参考](operator-patterns.md)
 - [PL-950-gemm-tiles：GEMM 输入布局、K 分块与尾块](gemm-tiles.md)
 - [PL-950-gemm-l1-fill：L1 填充带宽判据（block_k burst + tile 顶 L0C 上限）](gemm-tiles.md)
+- [PL-950-prefill-dual-bound：L0C 把 prefill 的 AI 钉在 128 FLOP/B = 双管平衡点](gemm-tiles.md)
+- [PL-950-decode-one-wave：decode band 的 N 分块「填满一波、不越核数」准则](gemm-tiles.md)
 - [CONST-950-gemm-mte2-burst：MTE2/L2/HBM/Cube 实测常数](constants.md)
+- [CONST-950-gemm-per-tile-floor：每个输出 tile 固定开销 ≈3.3 µs（与 K 无关、不可摊薄）](constants.md)
+- [CONST-950-cube-queryloop-stages3-knee：Cube 查询块循环的 `num_stages` 拐点 = 3](constants.md)
+- [CONST-950-packed-unitprice-vs-request-length：packed 变长注意力每迭代单价按 request 长度分层](constants.md)
 - [CONST-950-grid-tail-wave：28 核尾波代价（+6%）](constants.md)
+- [CONST-950-simt-lane-vec-8b：SIMT VF per-lane 上限 8 B，`vectorized`/`coalesced_width` 注解均不改宽度](patterns-950pr-verified-forms.md)
+- [PL-950-region-roofline-triage：分区域调优的判据与顺序（达成率排序 → 每块成本回归 → 删算术天花板 → 按 vec 选形态）](../../../../skills/tilelang-op-optimize/references/iteration-diagnosis.md)
 - [PL-950-silu-sfu-epilogue：混合 epilogue 的超越函数选 SFU](execution-patterns.md)
 - [PL-950-mixed-epilogue：Cube GEMM 与 Vector ReLU 的混合 kernel](execution-patterns.md)
 - [PL-950-manual-sync：关闭自动调度后的单 tile Cube 管线同步](execution-patterns.md)
@@ -69,3 +76,17 @@
   `T.SimtVF`；两处编译失败消息 + 「msprof 无 CSV」的误判形态）
 - [案例索引](cases.md)：CASE-batch2-moe-permute-align / CASE-batch2-engram-gate-conv /
   CASE-batch2-shared-expert-mlp / CASE-batch2-mla-varlen-reuse / CASE-batch2-paged-cache-write
+
+## 第三轮「分区域优化」实测集群（2026-11-26，6 算子 / 7 任务）
+
+- [量化 scatter 形态](patterns-950pr-verified-forms.md)：**PL-950-quantised-scatter-staging（两池 load 提前 −18.8%、
+  转换 lane 1024→2048、slot 单描述符 −16.5%、整波 tile 族；19.4→14.7 µs）**；
+  配套陷阱 [TRAP-950-fp8-clamp-semantics](numerics-950pr-conversion.md)（`__ASC_SATFINITE` 把 ±inf 与有限溢出
+  都落 NaN、`min/max` 把 NaN 变 ±448；只有 torch 语义 `T.clamp` 逐字节正确，代价 2.56 µs）
+- [decode/prefill GEMM 分界](gemm-tiles.md)：PL-950-decode-one-wave（一波填满、不越核数）/
+  PL-950-prefill-dual-bound（L0C 把 AI 钉在 128 FLOP/B）；常数
+  [CONST-950-gemm-per-tile-floor](constants.md)（每输出 tile 固定开销 ≈3.3 µs，与 K 无关）
+- [能力缺口](capability-gaps.md)：CG-950-simd-narrow-pack-bf16（Python SIMD 缺 fp32→bf16 窄化打包，
+  堵死 MLADense epilogue 向量化的 4k −15.5% 上限）/ CG-950-simt-vf-width-fixed（SIMT VF 宽度在 codegen
+  固定 8 B，注解无效）
+- [案例索引](cases.md)：CASE-round3-region-optimisation（3 采纳 / 3 无收益 / 1 `[DESIGN_LIMIT]` 区域参考集）
