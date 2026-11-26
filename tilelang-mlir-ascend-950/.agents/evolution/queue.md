@@ -38,6 +38,8 @@ decided_by: evolver / human / -   # 裁决者
 > 其余 26 条同批老化条目见本文件各条目 `created_by` 日期；建议下一次审批简报按「gate/tooling 误报族」「检视纪律族」「集成工具族」三组批量勾选。
 >
 > **E-3 更新（2026-11-26 蒸馏，round-3 聚合）**：同一批 33 条仍为 pending，**距 90 天过期余 10–12 天（最早 2026-12-06）**；本轮 7 个 optimize 任务再次命中其中 2 条（VP-2026-0154 解释器、VP-2026-0159 T.copy 跨 dtype），另新增 15 条 pending（Tier 1 ×10、Tier 2 ×5）。**累计 pending R 类 = 89 条**（存量 84 + 本轮 5），审批简报节奏（每 2 次蒸馏）已严重滞后——建议下次 conductor 调度前先出一次批量审批简报，优先「测量协议族」（VP-2026-0001/0010 已 merged，本轮 0177 为其补强）、「gate/tooling 误报族」、「解释器/环境族」（VP-2026-0154）。
+>
+> **E-3 更新（2026-11-26 蒸馏，round-4 聚合）**：同一批 33 条老化条目**距 90 天过期仅余 10 天（最早 2026-12-06）**，本轮 4 个 optimize 任务仍未命中其中任一条（无新增引用），**已到必须批量审批的时点**。本轮新增 8 条 pending（Tier 1 ×6〔VP-2026-0181..0186〕、Tier 2 ×2〔VP-2026-0187/0188〕），累计 **pending 174 条 / 其中 R 类 97 条**（存量 166 / 95 + 本轮 8 / 2）。本轮 R 类两条同为「负面结论 / 新路径验证」纪律族，建议与 VP-2026-0180（能力缺口发现当轮登记）、VP-2026-0053（参数分支 L0 门禁）并入同一审批组——四条合起来才构成「能力缺口：何时写 → 写到什么程度 → 新路径怎么验」的闭环。
 
 ### Tier 1（P 类，2 次独立证据后合入）
 
@@ -1379,7 +1381,8 @@ decided_by: evolver / human / -   # 裁决者
 - title: MLA-dense-bwd 中/小 shape 的算术天花板与辅助内核带宽：删 exp/mul/sub 得 4k −15.5% / 3k −9.2% / 8k −17.6%（exp 占 40%）；`_dq_land` 纯 cast+scale 仅 1.46 TB/s
 - evidence:
   - task mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（Stage 4 round 3）`perf_opt/opt_log.md` §2.3：诊断探针（保留全部 load/store 与两次 scatter，只删 exp/mul/sub）ds-v3-4k 13 152.7→11 116.4 µs（−15.5%）、ds-v2-lite-3k 3 700.9→3 360.2（−9.2%）、ds-v3-b2-8k 94 030.4→77 492.9（−17.6%）；p2（exp→copy）单独得 −6.7%，故 exp 占该算术 0.316 µs/it 的 40%
-  - 同任务 §1 逐 launch 拆分：辅助内核（ZerosLike + `_delta` + `_dq_land`）占比 3.55%（8k）/ 6.32%（4k）/ 7.58%（3k）；§3.6 `_dq_land` 有效带宽 1.46 TB/s（226 MB / 154.5 µs @3k），同算子 `ZerosLike` 2.7 TB/s、`_delta` 2.1 TB/s
+  - 同任务 §1 逐 launch 拆分：辅助内核（ZerosLike + `_delta` + `_dq_land`）占比 3.55%（8k）/ 6.32%（4k）/ 7.58%（3k）；§3.6 `_dq_land` 有效带宽 1.46 TB/s（226 MB / 154.5 µs @3k），同算子 `ZerosLike` 为写-only 路径 2.7 TB/s
+  - 〔2026-11-26 第四轮实测更正，task mla_dense_bwd-MLADenseBwdOp-20261126T154131Z（`_dq_land` 专项）`perf_opt/opt_log.md` §2〕**`_delta_main` 实测 1.43 TB/s（`ds-v3-4k`，268.4 MB / 187.7 µs），原记的 2.1 TB/s 不成立**（该数字来自 round-3 任务书的引用值，非本机实测；`ZerosLike` 2.7 TB/s 是写-only 路径，不能当作 4B读+2B写 或读密集路径的对照）。同任务另测同流量形态的聚合地板：平坦连续 4B读+2B写 **1.51 TB/s**（604 MB / 399.7 µs，56 核；28 核 1.49 TB/s ⇒ 聚合受限）、纯读 **1.53 TB/s**（402.7 MB / 263.5 µs）
 - repro: repro-missing（判据为「删算术探针 vs baseline」；任务内 `perf_opt/MLADenseBwdOp_round1_p1_probe_nomath.py` 依赖完整 kernel）
 - toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
 - hardware_id: ascend-950pr-9579
@@ -1389,7 +1392,7 @@ decided_by: evolver / human / -   # 裁决者
     add 节「算术天花板探针的可达区间（MLA-dense-bwd，950PR 实测）」：
     探针形态 = 从被测 kernel 派生一份只删算术（保留全部 load/store 与 scatter）的诊断分支，用于回答「还值不值得优化 epilogue」。
     实测 = 4k −15.5%（42.6% MFU）、3k −9.2%、8k −17.6%；exp 占被删算术的 40%，其余 60% 为 lse/delta 广播读 + mul/sub。
-    同一算子的辅助内核有效带宽分层：`ZerosLike` 2.7 TB/s、`_delta` 2.1 TB/s、`_dq_land`（纯 cast+scale）1.46 TB/s——纯逐元素 cast+scale 未必比零填充快，其带宽本身是可达区间的一部分。
+    同一算子的辅助内核有效带宽分层：`ZerosLike` 2.7 TB/s（写-only）、`_delta` **1.43 TB/s（2026-11-26 实测更正，原 2.1 TB/s 为引用值）**、`_dq_land`（纯 cast+scale）1.46 TB/s——纯逐元素 cast+scale 未必比零填充快，其带宽本身是可达区间的一部分；同流量形态的聚合地板为 1.51 TB/s（4B读+2B写）/ 1.53 TB/s（纯读），28 核与 56 核同速。反面参考：2.1 TB/s 这类未在本机复测的引用值不进入条目正文。
     用途 = 给定 shape 时先由探针锁定「算术归零后的地板」，再决定是否投入向量化重构（本例后续被 CG-950-simd-narrow-pack-bf16 阻塞）。
 - status: pending
 - confirmations: 1/2
@@ -4145,6 +4148,216 @@ decided_by: evolver / human / -   # 裁决者
 - created_by: task round3-region-opt 2026-11-26
 - decided_by: -
 - decided_note: 与 VP-2026-0117（终态产物保全）互补：0117 管产物不丢，本条管知识在发现当轮可见；apply 时若 AGENTS.md 已改版，按当时原文重锚。
+
+## VP-2026-0181
+- type: D
+- title: 950PR 上「4 B 读 + 2 B 写」纯逐元素流的聚合上限 = 1.51 TB/s（纯读 1.53 TB/s）；28 核与 56 核同速 ⇒ 聚合受限而非每核受限
+- evidence:
+  - task mla_dense_bwd-MLADenseBwdOp-20261126T154131Z（`_dq_land` 专项）`perf_opt/opt_log.md` §2「天花板定标」：`probe_flat.py --width 16384 --rows 1 --versions 2`（604.0 MB，6 B/elem）399.7 µs = **1.512 TB/s**；`--read-only`（402.7 MB）263.5 µs = **1.528 TB/s**；`--cores 28` 405.1 µs = 1.49 TB/s（56 核 399.7 µs，差 1.3%）⇒ 限制在聚合访存带宽，不在每核 DMA 或分核数
+  - 同任务 §0/§1 baseline `_dq_land` 417.3 µs = 1.448 TB/s（head-strided 768 B run），§3 head 分组后 1.508 TB/s（AB 交错 −3.59%）、9 workload launch −2.2~−3.8%；实现仅差地板 0.2%
+  - 对照（同任务 §2）：同族读密集 `_delta_main` **1.43 TB/s**（268.4 MB / 187.7 µs）；`ZerosLike` 2.7 TB/s 为**写-only** 路径，不能当作 4B读+2B写 的对照
+- repro: repro-missing（探针 `probe_flat.py` 自包含〔argparse+tilelang+torch〕但位于任务工作区、119 行超 ED-B 100 行预算；待同族任务最小化后转正，出处见 evidence 首行 provenance）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/constants.md
+- delta: |
+    add 条目 CONST-950-elementwise-stream-ceiling（kind: constant），正文含：
+    ① 4B读+2B写 平坦连续流（`fp32→bf16/fp16` cast+scale 形态的无算术上界）56 核 **1.512 TB/s**、28 核 1.49 TB/s；
+    ② 纯读 4B 满幅 **1.528 TB/s**；
+    ③ 同算子族读密集参考 `_delta_main` 1.43 TB/s、写-only `ZerosLike` 2.7 TB/s（不同流量形态，不可互相代用）；
+    ④ 适用条件 = 平坦/连续 2-D tensor、每核走一条连续带、kernel 时长 ≥200 µs（msopprof Task Duration 口径）；
+    ⑤ 反面记法 = 引用值（如曾流传的 `_delta` 2.1 TB/s）未经本机复测时不入正文。
+    用途 = 逐元素/辅助 kernel（`_dq_land` / `_delta` / 清零类）的目标核对：达成率对 1.51 TB/s，不对名义 1.6 TB/s HBM。
+- status: pending
+- confirmations: 1/2
+- created_by: task round4-simd-epilogue 2026-11-26
+- decided_by: -
+- decided_note: 三件套缺 repro 故降级入队（ED-A）；provenance/版本戳齐备，同族任务补最小化 repro 后 Tier 0 直合。与 CONST-950-gemm-mte2-burst 的「HBM 有效带宽 1.42–1.48 TB/s」互补：那条是 L2→L1/读密集口径，本条是混合读写流的聚合地板。
+
+## VP-2026-0182
+- type: D
+- title: MLA-varlen-bwd 的 epilogue SIMD 移植只值 −4.5%：`aiv_vec_share` 0.83→0.17 而新墙 `aic_mte2` 0.90→0.94；运行期 `if fast:` 内放 `T.SimdVF` 合法
+- evidence:
+  - task mla_varlen_bwd-MLAVarlenBwdOp-20261126T182958Z（Stage 4）`perf_opt/opt_log.md` §5.1b / `perf_records.jsonl` 16 行：ds-v3-mixed-bf16 402 419→384 252 µs（**−4.51%**）、8x4k-bf16 −1.59%、8x4k-fp16 −1.55%、kimi −1.42%，四 case 全部改善无回退（重复 spread 0.03–0.19%）；同表管道份额 `aiv_vec` 0.834→0.170、`aic_mte2` 0.895→0.943、`aic_cube` 0.348→0.358
+  - 同任务 §1.3/§6.1：`fast` 在 varlen 是**运行期**标量条件（`len_q/len_kv/shift`），`if fast:` 内放 `T.SimdVF` 编译后设备码含 `vaxpy/vexp/vcvt/vsts` 各 3 份——SIMD 体不被消除（`logs/round1/src_simd.txt`，编译即得）
+  - 同任务 §6.1 覆盖率复算：fast 臂覆盖 97.7%（mixed）/ 94.0%（8x4k）/ 96.9%（kimi）⇒ masked 臂向量化的全量收益上限 <0.3%，不必做
+- repro: repro-missing（设备码计数由任务内 `dump_src.py` 编译即得；份额判据需完整 kernel + msopprof PipeUtilization，依赖工作区）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/patterns-950pr-verified-forms.md
+- delta: |
+    add 条目 CONST-950-simd-epilogue-port-share（kind: constant）：
+    同一 SIMD epilogue 配方（`vaxpy` 保 fma 契约 + `vexp` + `vcvt(part=0)` + `vsts(PK_B32)` + 生成码闸门）
+    在 dense MLA-dense-bwd（baseline `aiv_vec` 0.85 / `aic_mte2` 0.43）得 −16~−18%，
+    在 packed varlen MLA-varlen-bwd（`aiv_vec` 0.83 / `aic_mte2` 0.895）只得 −1.4~−4.5%——
+    削掉的 AIV 在后者本就不在临界路径上，收益转成 `aic_mte2` 0.895→0.943 的新墙。
+    附带两条可复用形态：① 运行期 `if fast:` 条件内放 `T.SimdVF` 合法（fast 依赖运行期标量，设备码仍含完整 SIMD 链）；
+    ② fast/masked 双臂的分支覆盖率可几何精确复算（mixed 97.7% / 8x4k 94.0% / kimi 96.9%），覆盖率决定非主臂向量化的收益上限。
+- status: pending
+- confirmations: 1/2
+- created_by: task round4-simd-epilogue 2026-11-26
+- decided_by: -
+- decided_note: 缺 repro 降级入队；与 VP-2026-0183（管道份额判据）互链——本条是数据面，0183 是判据面。
+
+## VP-2026-0183
+- type: P
+- title: 移植/复用类候选的收益上界 ≈ baseline 中该管道位于临界路径的份额；优化后的残余空间判据是 `aiv_vec_ratio < 1/3`
+- evidence:
+  - dense（task mla_dense_bwd-MLADenseBwdOp-20261126T170838Z，perf4）`perf_opt/opt_log.md` §0/§3.1/§3.2：baseline `aiv_vec_ratio` 84.9%、`aic_mte2` 0.43 → epilogue SIMD 化 −15.9~−18.1%；化后 `aiv_vec` 31.6%，round 2 两支各再削 ~9% 向量指令而 T_op ±0.08% ⇒ 残余空间按 `aiv_vec_ratio`（<1/3）判定，不用 T_op 差值探针
+  - varlen（task mla_varlen_bwd-MLAVarlenBwdOp-20261126T182958Z，perf5）`perf_opt/opt_log.md` §5.1b：baseline `aiv_vec` 0.834 但 `aic_mte2` 0.895 → 同配方只 −4.5%，`aic_mte2` 升到 0.943；§3.1 结论 3 与 §6.1 提出「收益上界 ≈ aiv_vec_share 中真正位于临界路径的部分；`aic_mte2 ≥ 0.88` 时预期 <2%」
+  - 反向对照（第三轮已合入 PL-950-region-roofline-triage 第 4 步）：rope 四区域 `aiv_vec_ratio` 0.51/0.59/0.83/0.73 中，参数级候选在 vec 0.8 的区域全部 +0.3~+4%，只有换形态才有量级空间
+- repro: none（判据型；测量链为各任务 `run_bench.py` + msopprof `PipeUtilization`，依赖工作区 kernel）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/skills/tilelang-op-optimize/references/iteration-diagnosis.md
+- delta: |
+    动作: update（在「分区域调优的诊断顺序（PL-950-region-roofline-triage）」四步之后追加第 5 步）
+    定位锚: "统计口径：达成率一律用**实测**峰值，不用名义峰值（本机 HBM 实测 1.42–1.48 TB/s vs 名义 1.6）；"
+    add 第 5 步「移植/复用前先做管道份额估算」：
+    同一配方在不同 baseline 上收益可差 4 倍，差别几乎全在「被削的那条管道是否在临界路径上」。
+    估算式 = 预期收益 ≲ baseline 中目标管道恰好位于临界路径的份额；配套读两个数：
+    ① 目标管道占比（如 `aiv_vec_share`/`aiv_vec_ratio`）；② 对侧第一忙 AIC 管道（`aic_mte2`/`aic_cube`）。
+    实例：dense MLA（`aiv_vec` 0.85 / `aic_mte2` 0.43）削 AIV 得 −16~−18%；packed varlen MLA（`aiv_vec` 0.83 /
+    `aic_mte2` 0.895）同配方只 −4.5%，且新墙变成 `aic_mte2` 0.94——`aic_mte2 ≥ 0.88` 时预期收益 <2%。
+    优化后的残余空间同法判定：`aiv_vec_ratio < 1/3` 即该侧收益上限已尽（dense round 2 再削 ~9% 向量指令 → T_op ±0.08%），
+    判据取管道占比而不是 T_op 差值探针（差值含对侧耦合与 run-to-run 漂移）。
+- status: pending
+- confirmations: 1/2
+- created_by: task round4-simd-epilogue 2026-11-26
+- decided_by: -
+- decided_note: dense perf4 与 varlen perf5 是同轮的一次配对对比（同一配方、两种 baseline 份额），按「独立证据来自不同任务」从严只计 1 次；第三轮跨算子族的第三个移植任务出现同向数据后转 2/2。与 VP-2026-0110（引擎临界性随对侧优化漂移）互补：那条说份额会漂，本条给漂移后的上界算法。
+
+## VP-2026-0184
+- type: P
+- title: SIMD 化的收益量纲是「每元素字节数/访存粒度」而不是指令条数——SIMT 固定 8 B/lane 时指令数接近但收益可 >15%
+- evidence:
+  - dense（perf4）`perf_opt/opt_log.md` §3.1 结论 2：SIMD 版 c2 甚至快于「删掉全部 epilogue 算术」的探针 p1，而两条路径每 64 元素指令数相近（~10–11 条）⇒ 收益来自访存粒度（SIMT 8 B/线程 vs SIMD 256 B/寄存器）与逐元素地址/谓词开销
+  - rope（task rope-RoPEFwdOp-20261126T203314Z，perf5）`opt_log.md` §1.2/§1.3：生成码 dump 显示 gptj/phi 走 SIMT 回落（per-pair 6 次 UB 标量读写 + 2×`asc_syncthreads()`），换寄存器形态后 gptj −23.1%、phi −16.9%；字节/指令计数与实测边界核对见同节
+  - 平台事实：SIMT VF per-lane 宽度在 codegen 固定 8 B（CONST-950-simt-lane-vec-8b，`vectorized`/`coalesced_width` 注解均不改宽度）
+- repro: none（判据型；证据为两任务的生成码 dump 与实测）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/skills/tilelang-op-optimize/references/iteration-diagnosis.md
+- delta: |
+    动作: add（Step 2 诊断方法小节内新增「收益量纲」一段，紧接管道分解口径）
+    正文要点 = ① SIMT→SIMD 的候选收益用「每元素字节数（8 B/lane vs 256 B/寄存器）+ 逐元素地址/谓词开销」建模，
+    不用指令条数建模——MLA-dense epilogue 两条路径每 64 元素指令数相近（~10–11 条），实测收益 −15.9~−18.1%；
+    ② 反过来，按指令数估算会把「指令数减少但调用次数增加」的候选误判为有效（rope phi-2 单独寄存器化 +14%，
+    因为 `SimdVF` 调用固定开销 0.3–0.6 µs 占主导，见 CONST-950-simdvf-call-floor）；
+    ③ 因此候选排序先看「每元素字节数 / 调用次数」，再看指令条数。
+- status: pending
+- confirmations: 1/2
+- created_by: task round4-simd-epilogue 2026-11-26
+- decided_by: -
+- decided_note: 与 VP-2026-0168（MLA 算术天花板与辅助内核带宽）主题相邻但不同层：那条给「删算术后的地板」，本条给「收益来自哪里」的量纲。与 CONST-950-simd-vs-simt-elementwise 互链。
+
+## VP-2026-0185
+- type: P
+- title: head-strided 逐元素 kernel 把相邻 `hp=16` 个 head 并入一个 tile（GM run 768 B→12 KB）有效带宽 1.448→1.508 TB/s；`hp=heads, rows=1`（48 KB run、每 tile 单描述符）反而回退
+- evidence:
+  - task mla_dense_bwd-MLADenseBwdOp-20261126T154131Z（`_dq_land` 专项）`perf_opt/opt_log.md` §3 Round 1 分支表 + §4.1 交错 A/B：`hp=16, rows=6, versions=2` → 1.508 TB/s（AB 交错 −3.59%）；`hp=heads, rows=1`（run 48 KB、每 tile 仅 1 条描述符）→ 1.453 TB/s（回退）；`versions=3` 无收益；9 workload launch −2.2~−3.8%
+  - 同任务 §0/§2：baseline 形态为「1 head × 64 行」（GM run 768 B、pitch `heads*dim_qk`），`aiv_mte2_ratio` 0.997、`aiv_mte3_ratio` 0.90、`aiv_vec_ratio` 0.15 ⇒ 纯 DMA-bound，run 长度而非算术是瓶颈
+  - `dq` 与 golden 逐位一致；整算子影响 −0.014~−0.139%（`_bwd_main` 抖动 ±54 µs 淹没单 launch 增益）
+- repro: repro-missing（候选构造器 `perf_opt/make_candidate.py` 与单 kernel driver `dq_land_case.py` 依赖集成包 kernel，未最小化）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/patterns-950pr-verified-forms.md
+- delta: |
+    add 条目 PL-950-head-grouped-elementwise（kind: pattern）：
+    现象 = 逐元素 kernel 按 (1 个 head, 64 行) 切 tile 时 GM run 只有 768 B、pitch 为 `heads*dim`，
+    `aiv_mte2_ratio` 接近 1 而带宽只有 1.448 TB/s（聚合地板 1.51 TB/s，见 VP-2026-0181）。
+    形态 = 把相邻 `hp` 个 head 并进一个 tile，使每个 tile 的 GM run = `hp*dim*itemsize`
+    （768 B→12 KB @ hp=16, dim=192, bf16），行数取 `rows` 使 `hp*rows*dim` 落在 UB 预算内；
+    关键代码形态 = 外层 head 组循环 + 组内 `T.Parallel(rows, hp*dim)` 一维连续段（run 长度即 tile 的列跨度），
+    `versions=2` 即可，`versions=3` 无收益。
+    边界 = `hp=heads, rows=1`（run 48 KB 但每 tile 仅 1 条描述符）回退到 1.453 TB/s——run 长度与描述符数需同时合适，
+    不是越宽越好；收益上界仍是 1.51 TB/s 聚合地板（实现已差 0.2%）。
+- status: pending
+- confirmations: 1/2
+- created_by: task round4-simd-epilogue 2026-11-26
+- decided_by: -
+- decided_note: 缺 repro 降级入队（结构优化点：delta 已含机制归因 + 关键代码形态，ED-B 的 repro-missing 标注）；与 PL-950-window-bulk-copy（整窗 2-D copy 取代逐行）同族不同层：那条改搬运原语，本条改 tile 的 head 分组。
+
+## VP-2026-0186
+- type: P
+- title: 不改 wrapper 的 op 级回归注入：patch **kernel wrapper 模块**的 kernel 属性，不是实现模块或 op 模块
+- evidence:
+  - task mla_dense_bwd-MLADenseBwdOp-20261126T154131Z `perf_opt/opt_log.md` §7.2 VP-dqland-4：`tileops.kernels.attention.mla_dense_bwd.mla_dense_bwd` 的 `_dq_land_kernel` 属性是有效注入点——`mla_dense_bwd/__init__.py` 会在任何晚到的 patch 之前 import wrapper，因此 patch 实现模块或 op 模块都不生效
+  - 同任务 `perf_opt/run_op_tests.py`：12 passed / 0 failed，计数 wrapper 证明确实跑的是候选（8 次调用），而非静默回落到原实现
+- repro: repro-missing（复现入口 `perf_opt/run_op_tests.py` 依赖 TileOPs 集成包与 op 测试集）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/skills/tilelang-op-optimize/references/profile-collection.md
+- delta: |
+    动作: add 小节「op 级回归的候选注入位置（不改 wrapper）」
+    正文要点 = ① 单 kernel 采集用 `--case` 直跑候选文件（本文件 §3 既有做法）；
+    ② 需要跑 op 级回归（多 launch 算子里的单 launch 候选）时，注入点是**kernel wrapper 模块里的 kernel 属性**
+    （`tileops.kernels.<area>.<op>.<op_kernel>.<kernel_attr> = candidate`），不是 kernel 实现模块、也不是 op 模块——
+    `{op}/__init__.py` 在 import 期已把 wrapper 绑定好，晚到的 patch 只有打在 wrapper 模块上才被调用；
+    ③ 注入必须配计数 wrapper（包一层计数器再转发），否则候选静默不生效时与「候选无收益」不可区分；
+    ④ 有效性的正证据 = op 测试 passed 数与计数 wrapper 的调用次数（本例 12 passed / calls=8）。
+- status: pending
+- confirmations: 1/2
+- created_by: task round4-simd-epilogue 2026-11-26
+- decided_by: -
+- decided_note: 与 VP-2026-0093（集成 config 衔接）、VP-2026-0154（execution 解释器）同属「测量链路可信度」族但机制不同：那条管口径一致，本条管注入点是否真被执行。
+
+## VP-2026-0187
+- type: R
+- title: 能力级负面结论须写成「已枚举路线 X/Y/Z 都失败 + 每条失败点」，并在同仓已采纳实现里检索同语义用法——一条 API 路线失败不等于能力不可表达
+- evidence:
+  - 证伪链：task mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（perf3）以 `vpack` 路线失败（`simd_inst.h:960 no matching function for call to 'asc_pack_to_low'`，bf16 不在 `pack_map`）判「Python SIMD 面不可表达 fp32→bf16 窄化」，把 −16% 上限记为不可达；而同一仓库的 `_dq_land_kernel` 早已用 `vcvt(part=0)+vsts(dist="PK_B32")+pset(32)` 稠密落盘（CONST-950-vcvt-narrow-store-pack-b32）
+  - 代价：task mla_dense_bwd-MLADenseBwdOp-20261126T170838Z（perf4）证伪后得 ds-v3-4k −15.9% / 8k −18.0% / kimi −18.1%，`dk/dv` 逐位（CG-950-simd-narrow-pack-bf16 已于 2026-11-26 撤销，条目保留 provenance）
+  - 现有规则覆盖不足：negative-claim-evidence.md §2 已要求「API 先枚举后检索」，但未要求（a）能力级否定必须列出**已尝试路线集**及各自失败点，（b）检索范围含**同仓已采纳实现**（pattern-library 条目 + examples/ 生产 `perf_opt/` + 邻近 kernel）
+- repro: repro/CONST-950-vcvt-narrow-store-pack-b32.py（知识域内已存在，证明等价路线可用且稠密）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/skills/_shared/standards/negative-claim-evidence.md
+- delta: |
+    动作: update（§2 规则要点第 5 条之后追加两条）
+    定位锚: "5. **代价类论断先查实测**：先查任务平台 knowledge.patterns 与 cost_measurements 中匹配型号、版本和 workload 的实测条目；已有匹配数字不得当作未实证假设，与匹配实测矛盾即 fail。其他组合的数字只作参考，不用于直接否决当前候选。"
+    new 文本: |
+      5. **代价类论断先查实测**：先查任务平台 knowledge.patterns 与 cost_measurements 中匹配型号、版本和 workload 的实测条目；已有匹配数字不得当作未实证假设，与匹配实测矛盾即 fail。其他组合的数字只作参考，不用于直接否决当前候选。
+      6. **能力级否定须写「已枚举路线集」**：断言「某能力在当前工具链不可表达」时，把尝试过的路线逐条列出（API 名 + 失败形态 + 失败层：签名缺失 / lowering 未实现 / 语义不等价），结论写成「已枚举的路线 X、Y、Z 都失败」，不写成「该能力不可表达」——一条 API 缺重载只否证该 API，不否证语义能力（2026-11-26 实证：`vpack` 无 bf16 重载 → 误判「SIMD 窄化不可表达」，实际同语义由 `vcvt(part=0)+vsts(PK_B32)` 实现，代价是一整轮 −16% 收益）。
+      7. **同仓同语义实现先检索**：下负面结论前，按能力语义（而非 API 名）在 ① pattern-library 条目、② `examples/` 下已生产采纳的 `perf_opt/` 实现、③ 本任务邻近 kernel 三处检索等价用法；检索结果与「不可表达」冲突时以实测实现为准，并把该实现作为等价路线证据引用。
+    动机: 本链路上「一条 API 失败 → 能力级否定 → 一个 −16% 方向被推迟一轮」，且同仓早已有可用实现；两条规则把「检索范围」与「结论措辞」同时约束住，成本是检查一遍仓库，收益是避免整轮无效设计。
+- status: pending
+- confirmations: -/-
+- created_by: task round4-simd-epilogue 2026-11-26
+- decided_by: -
+- decided_note: Tier 2 人工门。与 VP-2026-0180（能力缺口发现当轮登记）互补：那条管「何时写」，本条管「写之前要枚举到什么程度」；apply 时若 §2 已增条目，按当时原文重锚。
+
+## VP-2026-0188
+- type: R
+- title: 新增代码路径的 L0 用例矩阵按「触发条件」展开，而不是按 size——`vcvt(part=0/1)` 语义误判在 L0（half=32）漏检、L1 才暴露
+- evidence:
+  - task rope-RoPEFwdOp-20261126T203314Z（perf5）`perf_opt/opt_log.md` §2.1 与 §5.1-3：L0 全过、L1 报 3 例错（`logs/r0/all_levels_best.log`），修正 `vcvt(part)` 语义后 `all_levels_best3.log` 34/34
+  - 机制：`vcvt(part=0/1)` 只按 even/odd lane 拆分，不是低/高半区；L0 的 NeoX 16-bit 例 `half=32` 不触发该路径，因此 L0 的「13/13」是虚假安全感
+  - 同批另一形态：boundary 套件抓到向量访问的 32 B 对齐前置条件（507035，无编译期诊断），同为「条件门控路径未被最小用例覆盖」类
+- repro: 复现条件——新路径由 dtype/`half`/dim 条件门控时，逐条件列一份 L0 例（本轮条件集：`half∈{16,32,64}` × dtype{bf16,fp16} × 是否 NeoX）
+- toolchain_stamp: 流程规则（无运行时依赖）；证据环境 2026-11-26，tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/skills/tilelang-op-develop/SKILL.md
+- delta: |
+    动作: update（Phase 4 执行测试第 2 条之后追加第 3 条）
+    定位锚: "2. L0 通过后扩展 L1/L2/Boundary 并按任务平台规则跑全量。"
+    new 文本: |
+      2. L0 通过后扩展 L1/L2/Boundary 并按任务平台规则跑全量。
+      3. **新路径的 L0 用例按触发条件展开**：本轮新增了由 dtype / `half` / dim / 布局条件门控的代码路径时，逐条列举触发条件并为每个条件至少放一个 L0 例（例：`half∈{16,32,64}` × dtype{bf16,fp16} × 是否 NeoX）。L0 按 size 抽样时恰好不命中新路径，会给出虚假安全感——2026-11-26 rope 实测：`vcvt(part=0/1)` 的语义误判（按 even/odd lane 拆而非低/高半区）在 L0（half=32 不触发该路径）全过、L1 才报 3 例错。
+    动机: 该漏检形态的代价是一次「全绿后返工」，而按触发条件补 2–4 个 L0 例的成本很低；条件门控路径的正确性无法由同 shape 的其他 dtype 例覆盖。
+- status: pending
+- confirmations: -/-
+- created_by: task round4-simd-epilogue 2026-11-26
+- decided_by: -
+- decided_note: Tier 2 人工门。与 VP-2026-0053（参数分支 L0 等价门禁分层）相邻：那条管参数分支的等价性门禁，本条管新路径的**覆盖矩阵**。
 
 ## Decided（merged / rejected / expired / conflict 归档）
 

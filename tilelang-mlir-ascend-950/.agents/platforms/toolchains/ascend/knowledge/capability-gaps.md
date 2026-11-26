@@ -12,26 +12,32 @@
 
 完整证据与自包含反例为 [TRAP-950-simd-shared-reduce](numerical-boundaries.md)。已经验证的替代路径为同页 PL-950-simd-reduce 的显式寄存器归约，以及 [SIMT reducer](PL-950-row-primitives.md)。该结论限定于反例中的高层路径，不表示所有 SIMD 归约不支持。本次未修改工具链或主流程。
 
-## CG-950-simd-narrow-pack-bf16
+## CG-950-simd-narrow-pack-bf16 —— 已撤销（2026-11-26，task perf4 实测证伪）
 
-`tilelang.ascend.language.simd` 无法从 Python 侧表达「fp32 向量寄存器 → 连续 bf16 lane」的窄化打包：
-`vcvt` 的 `PART_EVEN` 结果落在偶 lane（`[x0,0,x1,0,…]`），后续 `vpack` 按 src dtype 推目标 dtype，
-`bfloat16` 不在 `pack_map` 里，编译报 `simd_inst.h:960 no matching function for call to 'asc_pack_to_low'`；
-`vsts(dist="PK_B16")` 会把 fp32 的字节原样写出（非窄化）。C++ 模板层已具备同一能力
-（`V::vpack<uint16_t>((V::vec_t<uint32_t>&)castReg, LOWER)` 与 `nd2nz_copy.h` 的
-`ascend_nd2nz_scatter<float, bfloat16_t>` 融合 cast+scatter），缺口只在 Python 前端的 dtype 推导。
+**结论（更正后）：这不是能力缺口。** `tilelang.ascend.language.simd` **可以**从 Python 侧表达
+「fp32 向量寄存器 → 连续 bf16/fp16 lane」的稠密窄化落盘，路线是
+`T.simd.vsts(dst, T.simd.vcvt(v, dtype, part=0, sat=False, mask=pset(16,"PAT_ALL")),
+mask=pset(32,"PAT_ALL"), dist="PK_B32", extent=lanes/2)`——`PK_B32` 的 dist 语义本身就是
+「把每个 32 位字的低半拼成稠密 16 位」，掩码必须是 **32 位 lane**（16 位掩码只写一半槽，可编译、可静默错）。
+逐位等于 C 侧的 `__float22bfloat162_rn` / `(half)x`：3072/3072（合成）与 786 432/786 432（`dsT`，真实分布）；
+sentinel 预填充检查确认 **无未写槽**（dense）。fp16 与 bf16 同一路径，只有 `vcvt<half>` / `vcvt<bfloat16_t>` 之差。
 
-- 层：TileLang ascend Python SIMD 前端（`vpack`/`vcvt` 的 dtype 推导与重载集）。
+- 历史（撤销前的主张，保留 provenance）：来源任务 mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（Stage 4 round 3）
+  曾据 `vpack` 路线失败（`simd_inst.h:960 no matching function for call to 'asc_pack_to_low'`，bf16 不在
+  `pack_map`）判定「Python SIMD 面不可表达」，并把 MLA-dense-bwd epilogue 的 4k −15.5% 上限记为不可达。
+- 证伪：任务 mla_dense_bwd-MLADenseBwdOp-20261126T170838Z（Stage 4 round 4）
+  `perf_opt/probe_simd_epilogue.py`（窄化可表达性 + sentinel + 逐位）与 `probe_stage_isolation.py`
+  （786 432 元素逐段隔离）。据此把 epilogue fast 臂改为 SIMD，实测 ds-v3-4k **−15.9%**、
+  ds-v2-lite-3k **−9.7%**、ds-v3-b2-8k **−18.0%**，`dk/dv` 五个 case 逐位相同、L0 33/33。
+- 复现：`repro/CONST-950-vcvt-narrow-store-pack-b32.py`（本域内已有，稠密性断言）；
+  同源任务的 session-local 探针 `examples/mla_dense_bwd_perf4/perf_opt/probe_simd_epilogue.py`（溯源用，不保证存活）。
 - 工具链戳：TileLang ascend 0.1.15 + CANN 9.2.1 / Ascend950PR_9579 /
-  `7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa`（2026-11-26）。
-- 证据：来源任务 mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（Stage 4 round 3）
-  `perf_opt/probe_cvt_bf16.py` 的 A/B/C 三变体（全部错位或编译失败），逐变体结果在该任务
-  `perf_opt/opt_log.md` §3.2。
-- 影响：MLA-dense-bwd 的 epilogue 与 block tail cast 无法向量化；同一任务的删算术上限探针显示
-  该路径可再得 ds-v3-4k −15.5% / ds-v2-lite-3k −9.2%，当前工具链版本上不可实现。
-- 绕法：SIMT VF 的 8 B 逐元素路径（现行实现）；或把窄化下放到 C++ 模板层（需前端先暴露入口）。
-- 边界：不表示所有 SIMD 窄化不支持——`PK_B32` + 32-bit 掩码的 16-bit/e4m3 落盘路径可用
-  （CONST-950-vcvt-narrow-store-pack-b32）。工具链变更后需重验。
+  `7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa`。
+- 边界：`vpack`（`asc_pack_to_low`）确实没有 bf16 重载——**这条是事实**，但它不是唯一路线；
+  `dist="PK_B16"` 仍会把 fp32 字节原样写出（非窄化）。`PK_B32` + 32 位掩码的形态已在 950PR 实测；
+  工具链变更后需重验。
+- 教训：负面能力结论必须写成「已枚举路线 X/Y/Z 都失败 + 每条的失败点」，并先在**同仓已采纳实现**里
+  检索等价用法，再下结论。
 
 ## CG-950-simt-vf-width-fixed
 
@@ -50,4 +56,4 @@ SIMT VF（`T.SimtVF` / `T.Parallel`）的 per-lane 向量宽度在 codegen 中�
   生效的 per-lane 向量宽度（≥16 B）或至少让 `coalesced_width` 参与 codegen；若宽度不可配置，
   则在文档与 `kb_lint` 侧显式声明「SIMT VF 恒 8 B/lane」，避免设计阶段把它当可调参数。
   预期收益：逐元素 epilogue 类区域的指令数按宽度线性下降（MLA-dense 4k 区域上限 −15.5% 的一部分
-  即来自此，与 CG-950-simd-narrow-pack-bf16 共同阻塞）。外部 issue 发布须用户批准。
+  即来自此）。外部 issue 发布须用户批准。

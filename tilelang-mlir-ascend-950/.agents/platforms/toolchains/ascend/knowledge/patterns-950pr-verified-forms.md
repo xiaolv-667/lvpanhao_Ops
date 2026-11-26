@@ -483,3 +483,54 @@ dtype: [bfloat16, float16, fp8_e4m3]
 边界：结论限于单卡 950PR、fp8 scatter、手动同步骨架（`tl.enable_auto_schedule=False`）的
 单缓冲形态；未覆盖 2 版本 ping-pong（该结构在本任务出现不确定的 store-in-flight 误差，见
 `paged_cache_write_perf3/perf_opt/opt_log.md` §4.3）。
+
+---
+id: PL-950-simd-rope-pair-rotate
+kind: pattern
+status: verified
+origin_task: rope-RoPEFwdOp-20261126T203314Z
+toolchain: TileLang ascend 0.1.15; CANN 9.2.1; 2026-11-26
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/PL-950-simd-rope-pair-rotate.py
+apis: [T.SimdVF, T.simd.vld, T.simd.vselr, T.simd.vmula, T.simd.vsts, T.simd.update_mask]
+dtype: [float16, bfloat16]
+---
+
+# 用 `vselr` 做 RoPE 的相邻对 / 小 half 旋转（每 head 7 条指令）
+
+**慢（before，SIMT 回落）**：GPT-J（相邻对）与 `half < 64` 的 NeoX 只能走 per-lane 遍 —— 每 pair
+2 次表标量读 + 2 次数据标量读 + 2 次标量写，且 in-place 读写 hazard 使编译器在循环体内插
+**两次 `asc_syncthreads()`**；实测 vec 占比 0.83（gptj）/ 0.75（phi-2），是两区域唯一的主瓶颈。
+
+**快（after，寄存器形态）**：一个 64-lane fp32 寄存器装下一个 head 的整个旋转块（`2*half ≤ 64` 列），
+`vselr` 提供「配对 lane」——GPT-J 是 `idx[j] = j^1`（相邻交换），NeoX 小 half 是
+`idx[j] = j+half / j-half`（移位 half）——于是两种约定都塌缩成同一条三指令旋转：
+
+```python
+idx = T.simd.vld(idx_ub[0])                    # 每块一次，行不变
+cs2 = T.simd.vcvt(T.simd.vld(cs2[i,0], dist="UNPK_B16"), "float32", part=0)  # [c0,c0,c1,c1,...]
+sn2 = T.simd.vcvt(T.simd.vld(sn2[i,0], dist="UNPK_B16"), "float32", part=0)  # [-s0,+s0,...]
+xv  = T.simd.vcvt(T.simd.vld(x_ub[i,h*dim], dist="UNPK_B16"), "float32", part=0)
+xs  = T.simd.vselr(xv, idx)
+acc[0] = T.simd.vmul(xv, cs2)
+T.simd.vmula(acc[0], xs, sn2)                  # acc = x*cs2 + swap(x)*sn2
+T.simd.vsts(x_ub[i,h*dim], T.simd.vcvt(acc[0], dt, part=0, sat=False),
+            T.simd.update_mask(2*half, 32), "PK_B32")
+```
+
+- 两个旋转式（`x*c - y*s` 与 `y*c + x*s`）由**同一条乘加**覆盖：`cs2` 复制余弦，`sn2` 带符号复制正弦，
+  所以比「教科书写法」少两次乘一次减。
+- `vcvt(part=0)` 每个 32 位字只留低半 → `vsts(dist="PK_B32")` 稠密打包 → 掩码必须用 **32 位 lane**
+  且限定 `2*half`（尾列保持装载值），见 `CONST-950-vcvt-narrow-store-pack-b32`。
+- **`vselr` 便宜**：微基准里它只加 0.2–0.3 ns/head-row（相对 8.1 ns 的整链），不是慢操作。
+- **前置条件（否则设备 507035，无编译诊断）**：`(dim*itemsize) % 32 == 0`（head 基址 32 B 对齐）、
+  `dim >= 64`（64 列窗口不越出 chunk）、`2*half <= 64`。
+- **负向边界**：单独的寄存器化在**小 tile 上可能是负收益**（phi-2 +14%），因为 `SimdVF` 调用有
+  0.3–0.6 µs 固定开销（`CONST-950-simdvf-call-floor`）；必须先合并子块（减少调用次数）再比算术。
+- `vcvt(part=0/1)` **不能**把一次 16-bit 整寄存器装载拆成低/高半区（part 选的是 even/odd 16-bit lane），
+  所以 16-bit 的 lo/hi 仍需两次 `vld(UNPK)+vcvt`——本轮实测否证了这条捷径。
+
+实测（生产 report 口径，950PR，任务 `rope_perf5`）：GPT-J 6b prefill **78.58 → 60.44 µs**、
+phi-2 query-only **12.65 → 10.52 µs**、llama prefill-4k bf16 **75.70 → 62.02 µs**；34/34 精度通过。

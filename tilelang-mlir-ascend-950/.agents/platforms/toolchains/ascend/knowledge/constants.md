@@ -318,3 +318,80 @@ dtype: [bfloat16]
 
 边界：结论限于 bf16、256×256×128 / ns=3、448 块 = 整数波的形态；其它 tile/波次未扫。
 口径是 msopprof `Task Duration(us)`（repro 用 wall clock，kernel 时长 ≥210 µs 时偏差 <1%）。
+
+---
+id: CONST-950-simdvf-call-floor
+kind: constant
+status: verified
+origin_task: rope-RoPEFwdOp-20261126T203314Z
+toolchain: TileLang ascend 0.1.15; CANN 9.2.1; 2026-11-26
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro-missing
+apis: [T.SimdVF, T.simd.vld, T.simd.vsts, T.simd.vselr]
+dtype: [float16, bfloat16]
+---
+
+# `T.SimdVF` 调用的固定开销 ≈ 0.3–0.6 µs（小 tile 时比算术本身贵）
+
+RoPE 的 16-bit 区域把逐元素旋转换成寄存器形式（见 `PL-950-simd-rope-pair-rotate`）后出现一个哑元：
+每 head-row（64 列 = 32 对）的 `vld+vcvt+vselr+vmul+vmula+vcvt+vsts` 实测 **8.1 ns**（≈2 cyc/指令，
+`perf_opt/experiments/probe_simd_cost.py` 单 launch 微基准），但整块 vec 时间远高于「head-row 数 × 8.1 ns」。
+用「每块 vec 时间 − 纯算术时间」按调用次数反解，得到每次 `SimdVF` 调用 **0.3–0.6 µs**：
+
+| 区域 | 每块调用数 | head-row/调用 | 实测 vec | 纯算术推算 | 反解固定开销 |
+|---|---:|---:|---:|---:|---:|
+| phi-2 (`half=16`, bt=6) | 6 | 48 | 4.06 µs | 0.39 µs | ≈0.61 µs |
+| phi-2 (bt=12) | 3 | 96 | 4.76 µs | 0.78 µs | ≈1.3 µs（含块结构变化） |
+| gptj (`half=32`, bt=4) | 4 | 16 | 2.30 µs | 0.52 µs | ≈0.45 µs |
+| llama prefill (`half=64`, bt=4) | 8 | 32 | 3.60 µs | 2.1 µs | ≈0.19 µs |
+
+- 直接后果：phi-2 的寄存器旋转**单独使用是负收益**（12.25 → 13.97 µs，+14%），把子块 6→3（`bt` 6→12/3）
+  后才变成 −15%。小 tile 的向量化候选必须先把「调用次数」压下来再比算术。
+- 同一机制解释了 prefill 的子块合并收益：`bt` 4→16（`nsub` 8→2）使 16-bit NeoX 从 79.2 → 72.1 µs，
+  其中一半来自 `SimdVF` 调用次数减半、一半来自 16 行 DMA 的 mte2 改善（3.64 → 2.48 µs/块）。
+
+边界：反解值由「块时间模型」得到，不是直接计数器；口径为 msopprof `Task Duration(us)`。
+不同 `SimdVF` 体内的寄存器数量会影响该常数（未逐形态扫描）。
+repro 缺失：该常数需要一次「单调用指令代价」计时（同任务 `perf_opt/experiments/probe_simd_cost.py`
++ `run_cost.py` 的 A/B ablation），尚未最小化到知识域；`repro/PL-950-simd-rope-pair-rotate.py`
+证明的是同一条指令链的数值正确性。
+
+---
+id: CONST-950-rope-table-gather-share
+kind: constant
+status: verified
+origin_task: rope-RoPEFwdOp-20261126T203314Z
+toolchain: TileLang ascend 0.1.15; CANN 9.2.1; 2026-11-26
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro-missing
+apis: [T.SimtVF, T.Parallel, T.vectorized]
+dtype: [float16, bfloat16]
+---
+
+# RoPE 的 cos/sin 表 gather 按「列 chunk」重复：gptj 单项占 26%
+
+RoPE 按 (row block, column chunk) 组织 grid，每个 block 都要按行号把 cos/sin 行取进 UB。
+表行由 `positions` 决定（数据相关行地址），所以只能走 lane 级 GM 读（每 lane 8 B = 4 个 fp16，
+`CONST-950-simt-lane-vec-8b`），无法用描述符化 DMA。代价因此 **按 (行, 列 chunk) 计**：
+
+| 形态 | 每行表读数 | gptj-6b-prefill 实测 |
+|---|---:|---:|
+| 4+4 列 chunk（round-2/4 形态） | 8 组 × 128 B | 78.7 µs（诊断：去掉 gather 后 **51.3 µs**） |
+| 2+2 列 chunk（8 head/chunk，行步长同步减半） | 4 组 × 128 B | **60.6 µs** |
+| 1+1 列 chunk | 2 组 | 未测（decode 会掉到 4 块，见下） |
+
+- **gather 单项 = 78.7 − 51.3 = 18–19 µs（26%）**（ablation：把 `COS[row]/SIN[row]` 换成常量，
+  非合法 kernel，仅定位）。去掉它之后 gptj 只剩 51.3 µs = 67.4 MB / 1.31 TB/s，即已到 HBM 边界。
+- 加宽 chunk 是唯一不改语义的削减手段：**每行只被更少的 block 读一遍**。加宽时必须同比例缩小
+  行步长（`step`），才能同时保持「每块字节数」与「块数」——否则 decode 会因块数不足而回退
+  （32 token 需要 ≥16 块；1+1 chunk 只剩 4 块）。
+- 该常数与 vector 形态无关：它也适用于仍走 SIMT 的区域（phi-2 的 4 个 chunk 同理）。
+
+边界：数字来自 gptj-6b-prefill fp16（2048 token、16+16 head、dim 256、rotary 64、表 2048×32）。
+repro 缺失：需要完整 RoPE kernel + msopprof 才能复现该份额，最小化未完成；
+复现入口是同任务 `examples/rope_perf5/perf_opt/experiments/factory_r1.py` 的 `_SKIP_TBL` ablation
+与 `bench_one.py --metrics BasicInfo,PipeUtilization`。

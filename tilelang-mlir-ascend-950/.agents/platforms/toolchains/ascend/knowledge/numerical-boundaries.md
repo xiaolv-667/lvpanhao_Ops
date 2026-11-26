@@ -100,3 +100,40 @@ repro: repro/TRAP-950-simd-shared-reduce.py
 范围限于上述二维 FP32 高层路径，不据此认定所有 SIMD 归约均不支持。可用参考为 PL-950-simd-reduce 的显式寄存器归约，或 PL-950-row-primitives 的 SIMT reducer 路径，二者分别经过精度验证。升级工具链后需重新检查，修复后本反例脚本的预期差异断言应失败。
 
 适用环境与启动方法见 [核验来源](../references/evidence.md)。此条目的正确性结论限定于所列用例，不包含真机性能。
+
+---
+id: TRAP-950-fma-contract-simt-ref
+kind: trap
+status: verified
+origin_task: mla_dense_bwd-MLADenseBwdOp-20261126T170838Z（复现复核 mla_varlen_bwd-MLAVarlenBwdOp-20261126T182958Z）
+toolchain: TileLang ascend 0.1.15; CANN 9.2.1; 2026-11-26
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/TRAP-950-fma-contract-simt-ref.py
+---
+
+# 逐位改写的标量参照会被 fma 收缩（`(a*s)-b` ≠ `vmuls`+`vsub`）
+
+在 `T.SimtVF` 内写 `T.exp(st * scale - lse)` 时，CCE 侧（clang `-ffp-contract=on`）把参数收缩成**融合乘加**。
+因此「把 epilogue 换成 SIMD、并要求 `dk/dv` 逐位不变」时，SIMD 参数必须同样用一条融合乘加复现：
+
+- 正确：`acc = -lse; vaxpy(acc, st, scale)`（`dst = src*scalar + dst`）→ 786 432/786 432 逐位相同
+- 错误：`vmuls(st, scale)` 再 `vsub(-lse)` → 786 432 元素里 **4 149 个差 1 ulp**；整算 S=4096 的
+  `dk`/`dv` 有 44 654 / 36 561 个单元越界（bf16 尾数只有 8 位，仍会在舍入边界翻位）
+
+同一批数据上 `T.simd.vexp` 与 `expf` **在喂相同参数时逐位相同**（786 432/786 432），所以这类分歧
+不是 exp 的问题，容易被误判。定位方法：把参数本身也稠密落盘（`vsts` + `dist="NORM_B32"` 到 fp32 暂存），
+分段比较「参数 / exp / 窄化」三段，而不是只比最终窄化结果（窄化会把 1 ulp 的差异掩盖到 ~1e-6 概率）。
+
+复现：`repro/TRAP-950-fma-contract-simt-ref.py`（自带断言：mul+sub 必须差、fma 必须逐位相同、
+`vexp` 必须逐位相同）。真机结果，非仿真。工具链变更后需重验（若默认 `-ffp-contract` 改变，结论反转）。
+
+**适用范围（泛化，2026-11-26 第四轮聚合蒸馏补记）**：机制与算子、与 `exp` 都无关——只要「逐位契约的参照侧」
+是标量 C 表达式（`T.SimtVF` / `T.Parallel` 内的普通算术）而重写侧是寄存器/SIMD 序列，参照表达式里
+`a*b + c` / `a*b - c` 形态的乘加都会被 `-ffp-contract=on` 融合，非融合拼法在舍入边界上差 1 ulp。
+同一形态的三处独立复现：本条 repro 的 393 216 元素合成用例（mul+sub 2 060 差 / fma 0 差）、
+mla_dense_bwd perf4 的 786 432 真实分布元素（4 149 差 / 0 差）、mla_varlen_bwd perf5 复用本条 repro
+得到同一结果（2060/0/0，该任务 `opt_log.md` §1.1 与 §6.2）——MLA epilogue 只是本轮遇到的第一个实例。
+含义：逐位契约改造时参照表达式的两种拼法（非融合 `vmuls`+`vsub` 与融合 `vaxpy`）都进入候选集，
+分歧只出现在前者；`vexp ≡ expf` 这类「同参数逐位已验」结论不外推到参数表达式本身。

@@ -24,6 +24,8 @@
 - [PL-950-decode-one-wave：decode band 的 N 分块「填满一波、不越核数」准则](gemm-tiles.md)
 - [CONST-950-gemm-mte2-burst：MTE2/L2/HBM/Cube 实测常数](constants.md)
 - [CONST-950-gemm-per-tile-floor：每个输出 tile 固定开销 ≈3.3 µs（与 K 无关、不可摊薄）](constants.md)
+- [CONST-950-simdvf-call-floor：`SimdVF` 调用固定开销 ≈0.3–0.6 µs（小 tile 时比算术贵）](constants.md)
+- [CONST-950-rope-table-gather-share：RoPE 表 gather 按列 chunk 重复，gptj 单项占 26%](constants.md)
 - [CONST-950-cube-queryloop-stages3-knee：Cube 查询块循环的 `num_stages` 拐点 = 3](constants.md)
 - [CONST-950-packed-unitprice-vs-request-length：packed 变长注意力每迭代单价按 request 长度分层](constants.md)
 - [CONST-950-grid-tail-wave：28 核尾波代价（+6%）](constants.md)
@@ -56,7 +58,7 @@
 - [转换/舍入语义](numerics-950pr-conversion.md)：CONST-950-vcvt-rs-disable-ieee（sat 无效且 IEEE）/
   CONST-950-vcvt-sat-false-overflow-inf（128/128 位等价）/ CONST-950-fp8-nan-sign（NaN 符号位规范化）/
   CONST-950-silu-mul-a1-one-ulp（5 算符等价 0 ulp）
-- [已实测可用形态](patterns-950pr-verified-forms.md)：**PL-950-window-bulk-copy（整窗 2-D copy 取代逐行装载，-19.9%）** /
+- [已实测可用形态](patterns-950pr-verified-forms.md)：**PL-950-simd-rope-pair-rotate（`vselr` 相邻对/移位 half 的 RoPE 寄存器旋转，每 head 7 条指令；gptj −23%、phi-2 −17%）** / **PL-950-window-bulk-copy（整窗 2-D copy 取代逐行装载，-19.9%）** /
   CONST-950-kernel-launch-floor-48blk（48 块 1-D grid 的 launch 地板 ≈2.7 µs）/ CONST-950-aiv-sid-capture /
   CONST-950-ub-value-as-gm-row-index / PL-950-simt-scalar-broadcast / PL-950-dynamic-pipeline-2versions /
   CONST-950-mmad-ktail-nonaligned / CONST-950-clear-pad-all-versions / CONST-950-tail-no-multibuffer /
@@ -86,7 +88,21 @@
 - [decode/prefill GEMM 分界](gemm-tiles.md)：PL-950-decode-one-wave（一波填满、不越核数）/
   PL-950-prefill-dual-bound（L0C 把 AI 钉在 128 FLOP/B）；常数
   [CONST-950-gemm-per-tile-floor](constants.md)（每输出 tile 固定开销 ≈3.3 µs，与 K 无关）
-- [能力缺口](capability-gaps.md)：CG-950-simd-narrow-pack-bf16（Python SIMD 缺 fp32→bf16 窄化打包，
-  堵死 MLADense epilogue 向量化的 4k −15.5% 上限）/ CG-950-simt-vf-width-fixed（SIMT VF 宽度在 codegen
-  固定 8 B，注解无效）
+- [能力缺口](capability-gaps.md)：CG-950-simd-narrow-pack-bf16（**已撤销 2026-11-26**：稠密窄化用
+  `vcvt(part=0)` + `vsts(dist="PK_B32")` + 32 位掩码即可，MLADense epilogue 向量化实测 −15.9%/−18.0%）/
+  CG-950-simt-vf-width-fixed（SIMT VF 宽度在 codegen 固定 8 B，注解无效）
+- [数值边界](numerical-boundaries.md)：TRAP-950-fma-contract-simt-ref（标量参照的 `(a*s)-b` 被 fma 收缩，
+  逐位改写须用 `vaxpy` 复现；`vexp`≡`expf` 同参数逐位）
 - [案例索引](cases.md)：CASE-round3-region-optimisation（3 采纳 / 3 无收益 / 1 `[DESIGN_LIMIT]` 区域参考集）
+
+## 第四轮「SIMD epilogue + 区域收尾」实测集群（2026-11-26，4 任务）
+
+- [已实测可用形态](patterns-950pr-verified-forms.md)：**PL-950-simd-rope-pair-rotate（`vselr` 相邻对/移位 half
+  的 RoPE 寄存器旋转；gptj −23.1%、phi −16.9%、prefill-4k bf16 −18.1%）**；常数
+  [CONST-950-simdvf-call-floor](constants.md)（`SimdVF` 调用固定开销 0.3–0.6 µs，小 tile 时比算术贵）/
+  [CONST-950-rope-table-gather-share](constants.md)（cos/sin gather 按列 chunk 重复，gptj 单项 26%）
+- [数值边界](numerical-boundaries.md)：**TRAP-950-fma-contract-simt-ref 已泛化**——任何「标量参照 vs
+  SIMD/寄存器重写」的逐位契约都会在 `a*b±c` 处被 fma 收缩，非融合拼法差 1 ulp（dense perf4 / varlen perf5 双复现）
+- [能力缺口](capability-gaps.md)：CG-950-simd-narrow-pack-bf16 撤销的通用教训——**一条 API 路线失败 ≠ 能力不可表达**
+  （`vpack` 缺 bf16 重载，而同语义的 `vcvt(part=0)+vsts(PK_B32)` 早已在 `_dq_land` 实现并逐位通过）
+- [案例索引](cases.md)：CASE-round4-simd-epilogue-region（4 任务全采纳，收益 4.5%–23%——差在 baseline 管道份额）

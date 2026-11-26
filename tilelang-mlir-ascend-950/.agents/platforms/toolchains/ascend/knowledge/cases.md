@@ -169,3 +169,36 @@ provenance: 溯源见 origin_task；逐任务 opt_log / perf_records 在各自 `
 「区域差距的量化归因模板」（达成率排序 → `a + c·blocks/it` 回归 → 删算术/解析地板 → 按 `vec` 占比选形态，
 流程见 PL-950-region-roofline-triage）。反例价值：同轮 3 个无收益任务各自给出了结构层而非参数层的结论，
 可作为「何时停止参数扫描、转 DESIGN_LIMIT 或能力缺口」的先例。
+
+---
+id: CASE-round4-simd-epilogue-region
+kind: case
+status: verified
+origin_task: round4-simd-epilogue 聚合蒸馏（mla_dense_bwd_perf4 / mla_varlen_bwd_perf5 / mla_dense_bwd_dqland_perf1 / rope_perf5，2026-11-26）
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-26
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: none
+family: mixed
+mode: mixed
+dtype: [bfloat16, float16]
+provenance: 溯源见 origin_task；逐任务 opt_log / perf_records 在各自 `examples/{op}_perf{n}/perf_opt/`，汇总见 docs/950pr-mfu-v4.md
+---
+
+# 第四轮「SIMD epilogue + 区域收尾」参考集：4 任务全采纳，收益 4.5%–23%
+
+同一轮的 4 个 Stage 4 任务都围绕「把逐元素段从 SIMT 回落到寄存器 SIMD」展开，**收益差 5 倍**的
+原因不在配方而在 baseline 的管道份额——这是本轮最可迁移的结构。
+
+| 任务目录 | 区域 | 结果 | 可复用判据 |
+|---|---|---|---|
+| `examples/mla_dense_bwd_perf4`（工作区） | cube GEMM 的向量 epilogue | **采纳** 8k 94.08→77.27 ms（−17.9%，MFU 40.32→49.10%）、4k −15.9%、kimi −18.1%；`aiv_vec_ratio` 84.9→31.6%；`dk/dv` 逐位 | 窄化落盘用 `vcvt(part=0)+vsts(PK_B32)`（`vpack` 不是唯一路线）；逐位契约先对齐 fma 拼法（TRAP-950-fma-contract-simt-ref） |
+| `examples/mla_varlen_bwd_perf5`（工作区） | packed 变长 A5 kernel 的同名 epilogue | **采纳** mixed 402.65→384.71 ms（−4.5%）、8x4k −1.6%、kimi −1.4%；`aiv_vec_share` 0.83→0.17，新墙 `aic_mte2` 0.90→0.94 | 同一配方的收益上界 ≈ baseline 中该管道位于临界路径的份额（dense `aic_mte2` 0.43 → −18%，varlen 0.89 → −4.5%）；运行期 `if fast:` 内放 `T.SimdVF` 合法 |
+| `examples/mla_dense_bwd_dqland_perf1`（工作区） | 纯 4B读+2B写 逐元素 `_dq_land` | **采纳** 9 workload launch −2.2~−3.8%（有效带宽 1.447→1.51 TB/s，纯读地板 1.53）；整算子 −0.014~−0.139% | 先定标聚合地板再改 tiling：head 分组 `hp=16`（GM run 768 B→12 KB）；多 launch 算子的 `T_op` 差分被未改 launch 抖动淹没时按解析计算给整算子影响 |
+| `examples/rope_perf5`（工作区） | 非 NeoX / 16-bit 旋转（SIMT 回落） | **采纳** gptj −23.1%、phi −16.9%、prefill-4k bf16 −18.1% / fp16 −15.0%、decode −18.3%；b2-2k 设备码逐字节不变 | 先 dump 生成码 + 单点 ablation 定位（表 gather 单项占 gptj 26%），再换形态（`vselr` 配对旋转）；小 tile 先付 `SimdVF` 调用固定开销 0.3–0.6 µs 的账 |
+
+触发：逐元素 / epilogue 段仍走 SIMT、`aiv_vec_ratio` 高而 `T_op` 不动时；或要把一个已验证的
+SIMD 配方移植到同族算子、需要先估收益上界时。反例价值：`mla_dense_bwd_perf3` 曾用一条失败 API
+路线（`vpack`）否证整个方向并把 −16% 推迟一轮（见 capability-gaps.md 的 CG-950-simd-narrow-pack-bf16
+撤销记录）；`rope_perf5` 的 b2-2k 已贴实测 HBM 边界，设备码逐字节相同、无可移植增益。
