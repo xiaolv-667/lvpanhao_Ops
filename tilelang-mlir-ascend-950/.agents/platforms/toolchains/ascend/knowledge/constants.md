@@ -395,3 +395,144 @@ RoPE 按 (row block, column chunk) 组织 grid，每个 block 都要按行号把
 repro 缺失：需要完整 RoPE kernel + msopprof 才能复现该份额，最小化未完成；
 复现入口是同任务 `examples/rope_perf5/perf_opt/experiments/factory_r1.py` 的 `_SKIP_TBL` ablation
 与 `bench_one.py --metrics BasicInfo,PipeUtilization`。
+
+---
+id: CONST-950-rope-stream-floor
+kind: constant
+status: verified
+origin_task: rope-RoPEFwdOp-20261127T032454Z (Stage 4 round 6)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-27
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/PL-950-rope-whole-row-chunk.py
+apis: [T.copy, T.Pipelined]
+dtype: [float32, float16, bfloat16]
+---
+
+# RoPE 形态（读一写一、行跨度 4–16 KB）的流式地板与 MBU 上限
+
+探针：同 shape / 同 tiling 的纯 `T.copy` GM→UB→GM（无表 gather、无算术），
+msopprof `--launch-count=10 --warm-up=5` 取中位（与生产 report 同协议）。
+
+| 形态 | 行宽 | tiling | 字节 | T_floor | 有效带宽 | MBU 上限 = BW/1.6 |
+|---|---|---:|---:|---:|---:|---:|
+| llama3-8b-b2-2k fp32（q 4096×4096 + k 4096×1024）| 16 KB | chunk 1024, bt4, nsub8, 3 ver | 167.8 MB | 112.43 µs | 1.492 TB/s | 93.3% |
+| 同上 | 16 KB | chunk 2048 | 167.8 MB | 111.54 µs | 1.504 TB/s | 94.0% |
+| 同上 | 16 KB | chunk 4096（整行，连续 tile）| 167.8 MB | 112.26 µs | 1.494 TB/s | 93.4% |
+| llama3-8b-prefill-4k 16-bit（4096×4096 + 4096×1024）| 8 KB | chunk 4096, bt8, nsub2 | 84.0 MB | 56.48 / 56.34 µs | 1.485 / 1.489 TB/s | 92.8 / 93.1% |
+| gptj-6b-prefill 16-bit（2048×4096 + 2048×4096）| 8 KB | chunk 4096, bt2, nsub2 | 67.1 MB | 49.07 µs | 1.368 TB/s | 85.5% |
+
+- 与同族历史常数一致：纯读 1.53 TB/s、读写平衡 1.512 TB/s（`_dq_land`，12 KB run）。
+  本表是 16 KB 行跨度的 fp32 / 8 KB 行跨度的 16-bit，因此略低（1.49）。
+- **判据用途**：给定 ideal bytes 与目标 MBU，可先算 T_target 是否 > T_floor。b2-2k 的 90%（118.0 µs）
+  > 112.3 µs ⇒ 物理可达；gptj 的 90%（46.8 µs）< 49.07 µs ⇒ **该形态不可达**（先算再动手）。
+- 反直觉点：纯拷贝下单条 burst 从 4 KB 变 16 KB 几乎不提速（1.492 vs 1.494）——**run 长度在 ≥4 KB 后已饱和**，
+  RoPE 的整行收益来自「表 gather 随列 chunk 数线性」（见 `CONST-950-rope-table-gather-share-r6`）。
+
+边界：单卡 950PR、bf16/fp16/fp32、行宽 8–16 KB、列宽 1024–4096 元素；更窄的行（<2 KB）会落回 dq_land 的
+「run 长度敏感」区（768 B→12 KB 有 +4.4%）。
+
+---
+id: CONST-950-rope-table-gather-share-r6
+kind: constant
+status: verified
+origin_task: rope-RoPEFwdOp-20261127T032454Z (Stage 4 round 6)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-27
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/PL-950-rope-whole-row-chunk.py
+apis: [T.SimtVF, T.Parallel, T.vectorized]
+dtype: [float32, float16, bfloat16]
+---
+
+# RoPE 表 gather 的字节份额 = f(列 chunk 数)：fp32 b2-2k 7.2%，gptj 16.7%
+
+表行由 `positions` 决定（数据相关行地址）⇒ 只能 lane 级 GM 读，代价按「(行, 列 chunk)」计；
+`Memory.csv` 的 `read_main_memory_datas` 减 `GM_to_UB_datas` 就是表读字节。
+
+| 形态 | 列 chunk | 表读/launch | payload | 份额 | 去表 ablation |
+|---|---|---:|---:|---:|---:|
+| b2-2k fp32（q 32 head + k 8 head，dim 128）| 4+1（8 head/chunk = 4 KB）| 10.1 MB | 160 MB | 6.3% | 121.30 → **112.57 µs（−7.2%）** |
+| 同上（整行 chunk）| 1+1 | **4.1 MB** | 160 MB | 2.6% | — |
+| gptj-6b-prefill fp16（16+16 head，dim 256）| 2+2（8 head = 4 KB）| — | 67.1 MB | — | 60.97 → **50.79 µs（−16.7%）** |
+
+- 字节差（10.1→4.1 MB）只解释一半收益，另一半来自表读的**指令/延迟**：它由一个独立 SIMT VF 承担，
+  每 lane 16 B（4 个 fp32），且与旋转有数据依赖（cs/sn 先进 UB）。
+- **反例（负向常数）**：把 gather 的每 lane 宽度从 16 B 提到 32 B（`_TAB_VEC` 4→8，fp32）
+  反而 **+10.1%**（121.3 → 133.5 µs）：gather 的合并/槽位比 lane 宽度更敏感，别加宽。
+- 期望值模型：`表字节 ≈ nblocks × step × half × itemsize × 2`，`nblocks = ceildiv(tokens, step) × (nch_q + nch_k)`，
+  因此**列 chunk 数是乘性因子**；把 chunk 加到整行是唯一不改语义的削减手段（需同比例缩小 step 以保块数）。
+
+边界：gptj 数字来自 round-6 当前形态（chunk 2048、行步长 8），与 `CONST-950-rope-table-gather-share`
+（round-5，78.7/51.3 的早期形态）同源不同 tiling，引用时注意形态。
+
+---
+id: CONST-950-rope-r7-tiling-and-mbu
+kind: constant
+status: verified
+origin_task: rope-RoPEFwdOp-20261127T062711Z (Stage 4 round 7)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-27
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/TRAP-950-row-step-ne-bt-times-nsub.py
+apis: [T.Kernel, T.Pipelined, T.SimdVF]
+dtype: [float32, float16, bfloat16]
+---
+
+# RoPE round-7 逐形态 tiling 与块内管道（950PR，生产 report 口径）
+
+生产 report（`tileops.reporting.cli run --op RoPEFwdOp --prof-mode msprof`，每 case 1 采样 ⇒ 每臂 2 次独立 report 取中位）：
+
+| 形态 | 生效 tiling | 块数 | T_op | 有效 TB/s | MBU@1.6 | 块内 vec / mte2 / mte3 | DMA 占空 |
+|---|---|---:|---:|---:|---:|---|---:|
+| llama3-8b-prefill-4k bf16 | bt8·nsub3（step 24）| 342 | 57.70 µs | 1.455 | **90.9%** | 5.91 (0.785) / 4.24 (0.535) / 1.58 (0.200) | 73.5% |
+| 同上 fp16 | 同上 | 342 | 58.03 | 1.446 | 90.4% | — | — |
+| gptj-6b-prefill fp16 | bt2·nsub3（step 6）| 684 | 51.49 | 1.304 | 81.5% | 2.76 (0.785) / 1.91 (0.551) / 0.48 (0.142) | 69.3% |
+| phi-2 q-only bf16 | bt4·nsub5（step 20）| **50**（0.89 波）| 8.21 | 1.249 | 78.0% | 4.06 (0.590) / 3.65 (0.521) / 1.18 (0.171) | 69.2% |
+| llama3-8b-b2-2k fp32 | 与 round-6 相同（bt4·step32·stages3）| 256 | 114.54 | 1.465 | 91.6% | —（设备码逐字节相同）| — |
+| llama3-8b-decode-b64 bf16 | 跟 prefill 共享 step 24 | 6 | 6.54 | 0.201 | 12.5% | — | — |
+| gptj-6b-decode-b32 fp16 | 跟 gptj 共享 step 6 | 12 | 3.69 | 0.285 | 17.8% | — | — |
+
+- 每 head-row 指令数（`.cce` 实测）：16-bit NeoX = **12**（2×(vlds_unpack+vcvt) + 2×(vmul+vmula) + 2×(vcvt+vsts_pack_b32)；
+  显式 fma 与 `vsub(vmul,vmul)` **生成同一设备码**，CCE 侧 `-ffp-contract=on` 已收缩）；交错对 / small-half = **6**。
+- 16-bit 路径是 **vec 主导**（0.785–0.79），fp32 b2-2k 是 mte2/mte3 主导。
+- 单向取舍常数：16-bit NeoX 的 `_STEP_PRE` 24 → prefill 90.9% / decode-b64 6.54；`_STEP_PRE` 16 → 86.8% / 5.78
+  （动态 `tokens` 一个二进制无法分派，块数由「最小 tokens 用例」与「主用例」互相拉扯）。
+- 波量化：块数 ≤ ~120 的小 shape，把块数压到 **≤1 波**（phi 112 → 50 块）比把块做宽更有效（−13%）。
+
+---
+id: CONST-950-zeroslike-write-bw
+kind: constant
+status: verified
+origin_task: mla_dense_bwd-MLADenseBwdOp-20261127T081604Z (Stage 4, aux launch region)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-27
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro-missing
+provenance: examples/mla_dense_bwd_aux_perf1/perf_opt/opt_log.md §1.1（msopprof Task Duration，3 次独立进程中位，spread ≤0.28%）
+---
+
+# `torch.zeros`（`ZerosLike`）写-only 有效带宽：1.67–1.89 TB/s（≥400 MB），2.61 TB/s（<1.2×L2）
+
+`MLA-dense-bwd` 的 fp32 `dq_acc = torch.zeros(B, S_q, H, D_qk, float32)`，`ZerosLike` 单项：
+
+| case | `dq_acc` 字节 | Task Duration | 有效带宽 |
+|---|---:|---:|---:|
+| ds-v3-b2-8k（B2 S8192 H128 D192）| 1 610.6 MB | 967.0 µs | **1.67 TB/s** |
+| kimi-k2-8k（B1 S8192 H64 D192）| 402.7 MB | 217.1 µs | **1.85 TB/s** |
+| ds-v3-4k（B1 S4096 H128 D192）| 402.7 MB | 219.0 / 213.3 µs（bf16/fp16 case）| **1.84 / 1.89 TB/s** |
+| ds-v2-lite-3k（B4 S3072 H16 D192）| 151.0 MB | 57.9 µs | **2.61 TB/s** |
+
+- 与标称 HBM 峰值 1.6 TB/s 的关系：1.67–1.89 TB/s 是**写-only**路径（无读方向），已 ≥ 标称峰值的 104–118%
+  ⇒ 大于 L2 的 `dq_acc` 上，`ZerosLike` **已在写地板，无法再快**。
+- **更正**：此前条目（VP-2026-0173 / VP-2026-0181 的引用值）记作 "ZerosLike 2.7 TB/s"。该数字只在小缓冲
+  成立——ds-v2-lite-3k 的 151.0 MB 仅 1.18× L2(128 MB)，大部分写命中 L2，实测 2.61 TB/s；1.6 GB 的 8k
+  只有 1.67 TB/s。**引用 ZerosLike 带宽必须带 shape/字节数**，否则会把写地板误当成 2.7 TB/s 的余量。
+- repro 待补说明：被测对象是 op 级调用序列（`ZerosLike` 由 wrapper 的 `torch.zeros` 产生），本任务的度量脚本
+  `perf_opt/collect.py` + `run_bench.py` 已给出逐 launch 的 Task Duration；独立 memset 探针待同族任务最小化。
+- 用途：判断"要不要花力气消掉一次清零"时，先用本表算出它已在地板（例：8k 的 967 µs 是 1.61 GB 的
+  不可压缩写），再决定是否投入"语义消除"（跨 CTA 顺序 / 改契约），而不是继续找更快的 memset。

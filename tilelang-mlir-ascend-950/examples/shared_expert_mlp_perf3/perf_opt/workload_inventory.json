@@ -1,0 +1,215 @@
+{
+  "operator": "SharedExpertMLPFwdOp",
+  "project": "shared_expert_mlp",
+  "task_id": "shared_expert_mlp-SharedExpertMLPFwdOp-20261126T105015Z",
+  "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+  "benchmark_entry": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+  "manifest_spec": "examples/TileOPs/src/tileops/manifest/spec/moe.yaml (SharedExpertMLPFwdOp.workloads)",
+  "classification_policy": "all six benchmark cases expand to pytest params without a smoke mark, so every case is kind=tune; the op-level pytest smoke cases of tests/ops/test_fused_moe_shared_expert.py are used as final precision regression only (precision_regression below), never as performance workloads",
+  "measurement": {
+    "metric": "T_op (us): sum of every kernel launch of one operator call",
+    "tool": "msopprof --aic-metrics=BasicInfo,PipeUtilization,... ; Task Duration(us) is the only duration read",
+    "protocol": "one operator call per capture (0 warm-up + 1 launch); repeats re-run the capture in fresh processes and the per-position median is reported",
+    "raw_evidence_field": "msprof_raw_path"
+  },
+  "kernel_id_note": "kernel_id=shared_expert_mlp denotes this operator's kernel set (gate/up GEMM [+ gated epilogue] -> down GEMM); the per-launch breakdown stays in profiles/<tag>/<workload>/summary.json and in opt_log.md, duration_us is the platform T_op of the set",
+  "regions": {
+    "tiny": "M <= 4 (kimi-k2-t1): weights streamed once, mt=1, HBM-bound",
+    "decode": "4 < M <= 64 (ds-v3-t32 both dtypes, glm45-t32): weights streamed once, block count below the 28 Cube cores",
+    "prefill": "M >= 128 (kimi-k2-t512, ds-v3-t4096): compute / L1-fill bound"
+  },
+  "workloads": [
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "kimi-k2-t512",
+      "label": "kimi-k2-t512",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {
+        "hidden_states": [
+          512,
+          7168
+        ],
+        "w_gate_up": [
+          36864,
+          7168
+        ],
+        "w_down": [
+          7168,
+          18432
+        ]
+      },
+      "dtype": "bfloat16",
+      "params": {
+        "T": 512,
+        "H": 7168,
+        "S": 18432
+      },
+      "kind": "tune",
+      "region": "prefill",
+      "reason": "prefill guard: baseline config kept; 5 tile/ns/bk variants measured within +-1.5% noise, and the case sits at the L1-fill/cube balance point (fill 2.11 GB at 2.61 TB/s, cube ratio 0.970). 1176.165 us vs baseline 1176.598 (-0.04%, identical compiled kernel); nominal MFU 91.30%",
+      "tuning_status": "no_gain"
+    },
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "ds-v3-t4096",
+      "label": "ds-v3-t4096",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {
+        "hidden_states": [
+          4096,
+          7168
+        ],
+        "w_gate_up": [
+          4096,
+          7168
+        ],
+        "w_down": [
+          7168,
+          2048
+        ]
+      },
+      "dtype": "bfloat16",
+      "params": {
+        "T": 4096,
+        "H": 7168,
+        "S": 2048
+      },
+      "kind": "tune",
+      "region": "prefill",
+      "reason": "prefill target of the round: 8 tile/ns/bk candidates measured, all inside the noise band (dual-pipe floor analysis in opt_log 3.1/3.2: compute 986 us at the measured 366 TF/s + fill 982 us = 2.82 GB / 2.87 TB/s, plus 100 us of per-tile fixed cost and 66 us of wave quantization gives a reachable band of 1066-1120 us). Final 1123.487 us (+0.28%, noise). Validated lead not merged this round: down-GEMM nsub=4 gives 372.7 -> 362.7 us on that launch (-2.7%, bit-identical) but only 1117.7 us end-to-end (-0.5%, inside noise)",
+      "tuning_status": "no_gain"
+    },
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "kimi-k2-t1",
+      "label": "kimi-k2-t1",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {
+        "hidden_states": [
+          1,
+          7168
+        ],
+        "w_gate_up": [
+          36864,
+          7168
+        ],
+        "w_down": [
+          7168,
+          18432
+        ]
+      },
+      "dtype": "bfloat16",
+      "params": {
+        "T": 1,
+        "H": 7168,
+        "S": 18432
+      },
+      "kind": "tune",
+      "region": "tiny",
+      "reason": "tiny guard: config untouched, 534.256 us vs 534.680 baseline (-0.08%, identical compiled kernel), MBU 93.32% = 99% of the HBM roofline",
+      "tuning_status": "no_gain"
+    },
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "ds-v3-t32-bf16",
+      "label": "ds-v3-t32 (bfloat16)",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {
+        "hidden_states": [
+          32,
+          7168
+        ],
+        "w_gate_up": [
+          4096,
+          7168
+        ],
+        "w_down": [
+          7168,
+          2048
+        ]
+      },
+      "dtype": "bfloat16",
+      "params": {
+        "T": 32,
+        "H": 7168,
+        "S": 2048
+      },
+      "kind": "tune",
+      "region": "decode",
+      "reason": "decode case whose config resolves to the baseline tiles (S=2048 needs bn 128 for a one-wave grid; bn 64 gives 32 blocks = 2 waves, measured +24%). Compiled kernel is byte-identical to the baseline (harness/identity_check.py); 65.189 us vs 64.344 (+1.31%) is cross-run drift - the same config measured 64.34/64.95/65.46/65.19 across four captures this session",
+      "tuning_status": "no_gain"
+    },
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "ds-v3-t32-fp16",
+      "label": "ds-v3-t32 (float16)",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {
+        "hidden_states": [
+          32,
+          7168
+        ],
+        "w_gate_up": [
+          4096,
+          7168
+        ],
+        "w_down": [
+          7168,
+          2048
+        ]
+      },
+      "dtype": "float16",
+      "params": {
+        "T": 32,
+        "H": 7168,
+        "S": 2048
+      },
+      "kind": "tune",
+      "region": "decode",
+      "reason": "same geometry as the bf16 row, same unchanged config: 65.110 vs 64.853 (+0.40%), inside the drift band",
+      "tuning_status": "no_gain"
+    },
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "glm45-t32",
+      "label": "glm45-t32",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {
+        "hidden_states": [
+          32,
+          5120
+        ],
+        "w_gate_up": [
+          3072,
+          5120
+        ],
+        "w_down": [
+          5120,
+          1536
+        ]
+      },
+      "dtype": "bfloat16",
+      "params": {
+        "T": 32,
+        "H": 5120,
+        "S": 1536
+      },
+      "kind": "tune",
+      "region": "decode",
+      "reason": "decode winner merged: gate/up N tile split to one Cube wave (12 -> 24 blocks) plus the widest K step that fits L1 (bk 128 -> 512, ns 3 -> 2). 40.204 -> 36.698 us (-8.72%), MBU 74.84% -> 81.99%; gate/up launch 26.973 -> 23.641 us, down unchanged. Bit-identical numerics (NSE 6.76e-08 in both)",
+      "tuning_status": "winner_merged"
+    }
+  ],
+  "skipped": [],
+  "precision_regression": {
+    "tests": "examples/TileOPs/tests/ops/test_fused_moe_shared_expert.py (smoke + full + manifest rows)",
+    "perf_opt_mirror": "perf_opt/harness/op_regression.py (same workloads, moe_close policy)",
+    "self_test": "perf_opt/SharedExpertMLPFwdOp.py --level L0 / L1 / all"
+  }
+}

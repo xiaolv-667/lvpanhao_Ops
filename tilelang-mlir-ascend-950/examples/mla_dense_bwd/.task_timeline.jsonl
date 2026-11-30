@@ -22,3 +22,27 @@
 {"action": "migration-phase", "phase_after": "INTEGRATE", "phase_before": "DEV_LOOP", "reason": null, "ts": "2026-11-26T04:00:47Z"}
 {"action": "migration-integrate", "phase_after": "INTEGRATE", "phase_before": null, "status": "pass", "ts": "2026-11-26T05:02:47Z"}
 {"action": "migration-phase", "phase_after": "DONE", "phase_before": "INTEGRATE", "reason": null, "ts": "2026-11-26T05:02:47Z"}
+{"action": "migration-init", "functions": ["_bwd_kernel", "_delta_kernel", "_dq_land_kernel"], "phase_after": "DEV_LOOP", "phase_before": null, "ts": "2026-11-29T12:57:50Z"}
+{"action": "migration-func", "func": "_delta_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "done", "ts": "2026-11-29T12:57:50Z"}
+{"action": "migration-func", "func": "_dq_land_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "done", "ts": "2026-11-29T12:57:50Z"}
+{"action": "migration-func", "func": "_bwd_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "in_progress", "ts": "2026-11-29T12:57:50Z"}
+{"action": "migration-func", "func": "_bwd_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "done", "ts": "2026-11-29T14:59:12Z"}
+{"action": "migration-phase", "phase_after": "INTEGRATE", "phase_before": "DEV_LOOP", "reason": null, "ts": "2026-11-29T14:59:16Z"}
+{"action": "migration-integrate", "phase_after": "INTEGRATE", "phase_before": null, "status": "pass", "ts": "2026-11-29T15:26:23Z"}
+{"action": "migration-phase", "phase_after": "DONE", "phase_before": "INTEGRATE", "reason": null, "ts": "2026-11-29T15:26:23Z"}
+{"action": "migration-init", "functions": ["_bwd_kernel", "_delta_kernel", "_dq_land_kernel"], "phase_after": "DEV_LOOP", "phase_before": null, "ts": "2026-11-29T17:02:07Z"}
+{"action": "migration-func", "func": "_delta_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "done", "ts": "2026-11-29T17:02:07Z"}
+{"action": "migration-func", "func": "_dq_land_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "done", "ts": "2026-11-29T17:02:07Z"}
+{"action": "migration-func", "func": "_bwd_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "in_progress", "ts": "2026-11-29T17:02:07Z"}
+{"action": "migration-func", "func": "_bwd_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "done", "ts": "2026-11-29T17:40:09Z"}
+{"action": "migration-phase", "phase_after": "INTEGRATE", "phase_before": "DEV_LOOP", "reason": null, "ts": "2026-11-29T17:40:13Z"}
+{"action": "migration-integrate", "phase_after": "INTEGRATE", "phase_before": null, "status": "pass", "ts": "2026-11-29T17:40:16Z"}
+{"action": "migration-phase", "phase_after": "DONE", "phase_before": "INTEGRATE", "reason": null, "ts": "2026-11-29T17:40:16Z"}
+{"action": "migration-init", "functions": ["_bwd_kernel", "_delta_kernel", "_dq_land_kernel"], "phase_after": "DEV_LOOP", "phase_before": null, "ts": "2026-11-30T03:42:53Z"}
+{"action": "migration-func", "func": "_delta_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "done", "ts": "2026-11-30T03:42:53Z"}
+{"action": "migration-func", "func": "_dq_land_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "done", "ts": "2026-11-30T03:42:53Z"}
+{"action": "migration-func", "func": "_bwd_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "in_progress", "ts": "2026-11-30T03:42:53Z"}
+{"action": "migration-func", "func": "_bwd_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "done", "ts": "2026-11-30T04:27:45Z"}
+{"action": "migration-phase", "phase_after": "INTEGRATE", "phase_before": "DEV_LOOP", "reason": null, "ts": "2026-11-30T04:27:49Z"}
+{"action": "migration-integrate", "phase_after": "INTEGRATE", "phase_before": null, "status": "pass", "ts": "2026-11-30T04:27:52Z"}
+{"action": "migration-phase", "phase_after": "DONE", "phase_before": "INTEGRATE", "reason": null, "ts": "2026-11-30T04:27:52Z"}

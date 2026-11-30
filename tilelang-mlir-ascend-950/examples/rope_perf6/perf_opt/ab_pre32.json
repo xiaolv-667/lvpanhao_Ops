@@ -1,0 +1,50 @@
+{
+  "protocol": "interleaved A/B multi-run (BP_run_state_bimodality)",
+  "pairs": 3,
+  "launch_count": 10,
+  "a_medians_us": [
+    64.65900049999999,
+    64.04249949999999,
+    63.977499
+  ],
+  "b_medians_us": [
+    58.2924995,
+    58.3240015,
+    58.650499499999995
+  ],
+  "a_merged_median_us": 64.042,
+  "b_merged_median_us": 58.324,
+  "b_rel_change": -0.0893,
+  "pair_diffs_us": [
+    -6.367,
+    -5.718,
+    -5.327
+  ],
+  "sign_test_p": 0.25,
+  "direction_consistent": true,
+  "noise_threshold": 0.03,
+  "verdict": "B_better",
+  "hardware_id": "ascend-950pr-9579",
+  "toolchain_id": "ascend",
+  "platform_config": {
+    "hardware": "0f2c8d59d2fce13995a3266d66e34d18dc2b602d7533779b6455af426b727f1c",
+    "toolchain": "02257b6fc82378310c1d827b0cb2ecddac03b18f2fdcd3c19072baf29cae0078"
+  },
+  "platform_runtime": {
+    "device": {
+      "name": "Ascend950PR_9579",
+      "cores": {
+        "cube": 28,
+        "vector": 56
+      }
+    },
+    "toolchain_stamp": {
+      "raw": "7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa",
+      "tilelang": "0.1.15",
+      "tilelang_commit": null,
+      "cann": "CANN9.2.1 /usr/local/Ascend/cann",
+      "runtime_opp": "CANN9.2.1 /usr/local/Ascend/cann/lib64",
+      "compiler": "12.3.0"
+    }
+  }
+}

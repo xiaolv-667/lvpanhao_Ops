@@ -1,0 +1,2 @@
+Op Name,Op Type,Task Duration(us),Block Dim,Mix Block Dim,Device Id,Pid,Current Freq,Rated Freq,
+_bwd_main_kernel,mix,86182.226562,32768,65536,0,283969,1650,1650,

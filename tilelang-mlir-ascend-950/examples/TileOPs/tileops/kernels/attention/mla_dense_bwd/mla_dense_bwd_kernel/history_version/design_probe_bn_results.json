@@ -1,0 +1,536 @@
+{
+ "baseline": {
+  "path": "../perf_opt/_bwd_kernel.py",
+  "sha256": "83f4be757e013b6fe9d36e82f027bb34020990a278aff45cb4e675720673480d"
+ },
+ "variants": {
+  "base": {
+   "path": "design_probe_bn_base.py",
+   "sha256": "9a7ac551d42e7b1c3ca9e248be3f2a8cf1cc955f427090f5d50901aaa9dabc6e",
+   "bn": 96,
+   "double": false
+  },
+  "b32": {
+   "path": "design_probe_bn_b32.py",
+   "sha256": "7e087551feb1a459dc7c6c80477368e4cba29c779b7abde387f0286c0f2a841e",
+   "bn": 32,
+   "double": false
+  },
+  "b32d": {
+   "path": "design_probe_bn_b32d.py",
+   "sha256": "500a151dc956dac7be57229a39c088b9f84c374f08183dd3b57128e57ec92aae",
+   "bn": 32,
+   "double": true
+  }
+ },
+ "capacity": {
+  "base": {
+   "compiled": true,
+   "offsets": [
+    18432
+   ]
+  },
+  "b64": {
+   "compiled": true,
+   "offsets": [
+    12288
+   ]
+  },
+  "b32": {
+   "compiled": true,
+   "offsets": [
+    12288
+   ]
+  },
+  "b96d": {
+   "compiled": false,
+   "error_kind": "Z3 loop scheduling failed: scope \"shared.l0b\" capacity 28672 is insufficient for minimum buffer usage 61440. Try using T.annotate_unlimit_memory(\"shared.l0b\") or reduce buffer sizes.",
+   "error": "Z3 loop scheduling failed: scope \"shared.l0b\" capacity 28672 is insufficient for minimum buffer usage 61440. Try using T.annotate_unlimit_memory(\"shared.l0b\") or reduce buffer sizes."
+  },
+  "b64d": {
+   "compiled": false,
+   "error_kind": "Z3 loop scheduling failed: scope \"shared.l0b\" capacity 40960 is insufficient for minimum buffer usage 49152. Try using T.annotate_unlimit_memory(\"shared.l0b\") or reduce buffer sizes.",
+   "error": "Z3 loop scheduling failed: scope \"shared.l0b\" capacity 40960 is insufficient for minimum buffer usage 49152. Try using T.annotate_unlimit_memory(\"shared.l0b\") or reduce buffer sizes."
+  },
+  "b80d": {
+   "compiled": false,
+   "error_kind": "Z3 loop scheduling failed: scope \"shared.l0b\" capacity 34816 is insufficient for minimum buffer usage 55296. Try using T.annotate_unlimit_memory(\"shared.l0b\") or reduce buffer sizes.",
+   "error": "Z3 loop scheduling failed: scope \"shared.l0b\" capacity 34816 is insufficient for minimum buffer usage 55296. Try using T.annotate_unlimit_memory(\"shared.l0b\") or reduce buffer sizes."
+  },
+  "b80": {
+   "compiled": false,
+   "error_kind": "/workspace/venv-ascend950/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/ascend/nd2nz_copy.h:59:5: error: static assertion failed due to requirement '40 % 16 == 0': ROWS must be a multiple of 16",
+   "error": "Ascend device compilation failed.\nCommand: /usr/local/Ascend/cann-9.2.1/bin/bisheng -O2 -fPIC -std=c++20 -mllvm -cce-aicore-dcpreload-args=false --npu-arch=dav-3510 -I/workspace/venv-ascend950/lib/python3.12/site-packages/tilelang/3rdparty/../src --cce-aicore-only /workspace/tmpzwro9odc/tl_kernel.asc -o /workspace/tmpzwro9odc/tl_kernel.rel.o\nCompiler output:\n/workspace/tmpzwro9odc/tl_kernel.asc:26:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 5) + (((((int32_t)sid_1) * 5) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 80) + (((int32_t)sid_1) * 40)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                       ^~~~~~~~~\n/workspace/tmpzwro9odc/tl_kernel.asc:26:119: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 5) + (((((int32_t)sid_1) * 5) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 80) + (((int32_t)sid_1) * 40)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                      ^~~~~~~~~\n/workspace/tmpzwro9odc/tl_kernel.asc:26:222: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 5) + (((((int32_t)sid_1) * 5) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 80) + (((int32_t)sid_1) * 40)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                                                                                                                             ^~~~~~~~~\n/workspace/tmpzwro9odc/tl_kernel.asc:33:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 5) + (((((int32_t)sid_1) * 5) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 80) + (((int32_t)sid_1) * 40)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                       ^~~~~~~~~\n/workspace/tmpzwro9odc/tl_kernel.asc:33:119: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 5) + (((((int32_t)sid_1) * 5) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 80) + (((int32_t)sid_1) * 40)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                      ^~~~~~~~~\n/workspace/tmpzwro9odc/tl_kernel.asc:33:222: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 5) + (((((int32_t)sid_1) * 5) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 80) + (((int32_t)sid_1) * 40)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                                                                                                                             ^~~~~~~~~\n/workspace/tmpzwro9odc/tl_kernel.asc:63:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 5) + (((((int32_t)sid_1) * 5) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 80) + (((int32_t)sid_1) * 40)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <="
+  },
+  "b88": {
+   "compiled": false,
+   "error_kind": "/workspace/venv-ascend950/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/ascend/nd2nz_copy.h:59:5: error: static assertion failed due to requirement '44 % 16 == 0': ROWS must be a multiple of 16",
+   "error": "Ascend device compilation failed.\nCommand: /usr/local/Ascend/cann-9.2.1/bin/bisheng -O2 -fPIC -std=c++20 -mllvm -cce-aicore-dcpreload-args=false --npu-arch=dav-3510 -I/workspace/venv-ascend950/lib/python3.12/site-packages/tilelang/3rdparty/../src --cce-aicore-only /workspace/tmpv2vnltol/tl_kernel.asc -o /workspace/tmpv2vnltol/tl_kernel.rel.o\nCompiler output:\n/workspace/tmpv2vnltol/tl_kernel.asc:26:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 11) + (((((int32_t)sid_1) * 11) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 88) + (((int32_t)sid_1) * 44)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                       ^~~~~~~~~\n/workspace/tmpv2vnltol/tl_kernel.asc:26:122: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 11) + (((((int32_t)sid_1) * 11) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 88) + (((int32_t)sid_1) * 44)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                         ^~~~~~~~~\n/workspace/tmpv2vnltol/tl_kernel.asc:26:225: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 11) + (((((int32_t)sid_1) * 11) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 88) + (((int32_t)sid_1) * 44)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                                                                                                                                ^~~~~~~~~\n/workspace/tmpv2vnltol/tl_kernel.asc:33:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 11) + (((((int32_t)sid_1) * 11) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 88) + (((int32_t)sid_1) * 44)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                       ^~~~~~~~~\n/workspace/tmpv2vnltol/tl_kernel.asc:33:122: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 11) + (((((int32_t)sid_1) * 11) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 88) + (((int32_t)sid_1) * 44)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                         ^~~~~~~~~\n/workspace/tmpv2vnltol/tl_kernel.asc:33:225: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 11) + (((((int32_t)sid_1) * 11) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 88) + (((int32_t)sid_1) * 44)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                                                                                                                                ^~~~~~~~~\n/workspace/tmpv2vnltol/tl_kernel.asc:63:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 11) + (((((int32_t)sid_1) * 11) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 88) + (((int32_t)sid_1) * 44)) + (i * 2)) + "
+  },
+  "b72": {
+   "compiled": false,
+   "error_kind": "/workspace/venv-ascend950/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/ascend/nd2nz_copy.h:59:5: error: static assertion failed due to requirement '36 % 16 == 0': ROWS must be a multiple of 16",
+   "error": "Ascend device compilation failed.\nCommand: /usr/local/Ascend/cann-9.2.1/bin/bisheng -O2 -fPIC -std=c++20 -mllvm -cce-aicore-dcpreload-args=false --npu-arch=dav-3510 -I/workspace/venv-ascend950/lib/python3.12/site-packages/tilelang/3rdparty/../src --cce-aicore-only /workspace/tmplv65oopw/tl_kernel.asc -o /workspace/tmplv65oopw/tl_kernel.rel.o\nCompiler output:\n/workspace/tmplv65oopw/tl_kernel.asc:26:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 9) + (((((int32_t)sid_1) * 9) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 72) + (((int32_t)sid_1) * 36)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                       ^~~~~~~~~\n/workspace/tmplv65oopw/tl_kernel.asc:26:120: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 9) + (((((int32_t)sid_1) * 9) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 72) + (((int32_t)sid_1) * 36)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                       ^~~~~~~~~\n/workspace/tmplv65oopw/tl_kernel.asc:26:223: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 9) + (((((int32_t)sid_1) * 9) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 72) + (((int32_t)sid_1) * 36)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                                                                                                                              ^~~~~~~~~\n/workspace/tmplv65oopw/tl_kernel.asc:33:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 9) + (((((int32_t)sid_1) * 9) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 72) + (((int32_t)sid_1) * 36)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                       ^~~~~~~~~\n/workspace/tmplv65oopw/tl_kernel.asc:33:120: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 9) + (((((int32_t)sid_1) * 9) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 72) + (((int32_t)sid_1) * 36)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                       ^~~~~~~~~\n/workspace/tmplv65oopw/tl_kernel.asc:33:223: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 9) + (((((int32_t)sid_1) * 9) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 72) + (((int32_t)sid_1) * 36)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((int32_t)block_idx) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                                                                                                                              ^~~~~~~~~\n/workspace/tmplv65oopw/tl_kernel.asc:63:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 9) + (((((int32_t)sid_1) * 9) + (i >> 1)) >> 1)) < 16) & (bool)1) & (((((((int32_t)block_idx) * 72) + (((int32_t)sid_1) * 36)) + (i * 2)) + (((int32_t)threadIdx.x"
+  },
+  "b48": {
+   "compiled": false,
+   "error_kind": "/workspace/venv-ascend950/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/ascend/nd2nz_copy.h:59:5: error: static assertion failed due to requirement '24 % 16 == 0': ROWS must be a multiple of 16",
+   "error": "Ascend device compilation failed.\nCommand: /usr/local/Ascend/cann-9.2.1/bin/bisheng -O2 -fPIC -std=c++20 -mllvm -cce-aicore-dcpreload-args=false --npu-arch=dav-3510 -I/workspace/venv-ascend950/lib/python3.12/site-packages/tilelang/3rdparty/../src --cce-aicore-only /workspace/tmp2w5ykgtl/tl_kernel.asc -o /workspace/tmp2w5ykgtl/tl_kernel.rel.o\nCompiler output:\n/workspace/tmp2w5ykgtl/tl_kernel.asc:26:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                       ^~~~~~~~~\n/workspace/tmp2w5ykgtl/tl_kernel.asc:26:119: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                      ^~~~~~~~~\n/workspace/tmp2w5ykgtl/tl_kernel.asc:26:224: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                                                                                                                               ^~~~~~~~~\n/workspace/tmp2w5ykgtl/tl_kernel.asc:33:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                       ^~~~~~~~~\n/workspace/tmp2w5ykgtl/tl_kernel.asc:33:119: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                      ^~~~~~~~~\n/workspace/tmp2w5ykgtl/tl_kernel.asc:33:224: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                                                                                                                               ^~~~~~~~~\n/workspace/tmp2w5ykgtl/tl_kernel.asc:63:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)bl"
+  },
+  "b48d": {
+   "compiled": false,
+   "error_kind": "/workspace/venv-ascend950/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/ascend/nd2nz_copy.h:59:5: error: static assertion failed due to requirement '24 % 16 == 0': ROWS must be a multiple of 16",
+   "error": "Ascend device compilation failed.\nCommand: /usr/local/Ascend/cann-9.2.1/bin/bisheng -O2 -fPIC -std=c++20 -mllvm -cce-aicore-dcpreload-args=false --npu-arch=dav-3510 -I/workspace/venv-ascend950/lib/python3.12/site-packages/tilelang/3rdparty/../src --cce-aicore-only /workspace/tmpa16yn9de/tl_kernel.asc -o /workspace/tmpa16yn9de/tl_kernel.rel.o\nCompiler output:\n/workspace/tmpa16yn9de/tl_kernel.asc:26:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                       ^~~~~~~~~\n/workspace/tmpa16yn9de/tl_kernel.asc:26:119: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                      ^~~~~~~~~\n/workspace/tmpa16yn9de/tl_kernel.asc:26:224: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                                                                                                                               ^~~~~~~~~\n/workspace/tmpa16yn9de/tl_kernel.asc:33:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                       ^~~~~~~~~\n/workspace/tmpa16yn9de/tl_kernel.asc:33:119: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                      ^~~~~~~~~\n/workspace/tmpa16yn9de/tl_kernel.asc:33:224: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)block_idx) * 48) + (((int32_t)sid_1) * 24)) + (i * 2)) + (((int32_t)threadIdx.x) >> 6)) <= ((((((int32_t)block_idx) * 48) >> 6) * 64) + (((int32_t)threadIdx.x) & 63))))) {\n                                                                                                                                                                                                                               ^~~~~~~~~\n/workspace/tmpa16yn9de/tl_kernel.asc:63:24: warning: 'block_idx' is deprecated in SIMT, use 'blockIdx.x' instead [-Wdeprecated-declarations]\n    if ((((((((int32_t)block_idx) * 3) + (((((int32_t)sid_1) * 3) + (i >> 2)) >> 1)) < 8) & (bool)1) & (((((((int32_t)bl"
+  }
+ },
+ "time8k": {
+  "H128": {
+   "base": {
+    "bn": 96,
+    "iters": 1420032,
+    "ntiles": 86,
+    "loop_ed": 128,
+    "samples": [
+     70496.73097208142,
+     69253.04606556892,
+     77047.86700196564,
+     76806.85492232442
+    ],
+    "median_us": 73651.79294720292,
+    "us_per_iter": 0.05186629100414844,
+    "vs_base_pct": 0.0,
+    "H": 128
+   },
+   "b64": {
+    "bn": 64,
+    "iters": 2113536,
+    "ntiles": 128,
+    "loop_ed": 128,
+    "samples": [
+     212012.7771049738,
+     87784.31091923267,
+     93589.19796068221,
+     93281.41703736037
+    ],
+    "median_us": 93435.30749902129,
+    "us_per_iter": 0.044208051104415204,
+    "vs_base_pct": 26.86087298105577,
+    "H": 128
+   }
+  },
+  "H64_run2_base_b32_b32d": {
+   "base": {
+    "bn": 96,
+    "iters": 710016,
+    "ntiles": 86,
+    "loop_ed": 128,
+    "samples": [
+     35355.260013602674,
+     34217.66497194767,
+     38047.528942115605,
+     37978.93598675728
+    ],
+    "median_us": 36667.098000179976,
+    "us_per_iter": 0.051642636222535794,
+    "vs_base_pct": 0.0,
+    "H": 64
+   },
+   "b32": {
+    "bn": 32,
+    "iters": 2113536,
+    "ntiles": 256,
+    "loop_ed": 128,
+    "samples": [
+     63600.41699372232,
+     70601.80802363902,
+     73891.29290822893,
+     73708.04797392339
+    ],
+    "median_us": 72154.9279987812,
+    "us_per_iter": 0.034139436469869076,
+    "vs_base_pct": 96.78385237475582,
+    "H": 64
+   },
+   "b32d": {
+    "bn": 32,
+    "iters": 2113536,
+    "ntiles": 256,
+    "loop_ed": 128,
+    "samples": [
+     192938.93594294786,
+     65507.867955602705,
+     73580.46702574939,
+     74052.21404042095
+    ],
+    "median_us": 73816.34053308517,
+    "us_per_iter": 0.03492551843596947,
+    "vs_base_pct": 101.31492416640894,
+    "H": 64
+   }
+  },
+  "H64_run1_base_b64_b32": {
+   "base": {
+    "bn": 96,
+    "iters": 710016,
+    "ntiles": 86,
+    "loop_ed": 128,
+    "H": 64,
+    "samples": [
+     163658,
+     34285,
+     38057,
+     38147
+    ],
+    "median_us": 38102.0,
+    "us_per_iter": 1.5026,
+    "vs_base_pct": 0.0
+   },
+   "b64": {
+    "bn": 64,
+    "iters": 1056768,
+    "ntiles": 128,
+    "loop_ed": 128,
+    "H": 64,
+    "samples": [
+     168462,
+     41340,
+     46571,
+     46634
+    ],
+    "median_us": 46603.0,
+    "us_per_iter": 1.2348,
+    "vs_base_pct": 22.31
+   },
+   "b32": {
+    "bn": 32,
+    "iters": 2113536,
+    "ntiles": 256,
+    "loop_ed": 128,
+    "H": 64,
+    "samples": [
+     189945,
+     64662,
+     73715,
+     73769
+    ],
+    "median_us": 73742.0,
+    "us_per_iter": 0.9769,
+    "vs_base_pct": 93.54
+   }
+  }
+ },
+ "small": {
+  "causal-1k|base": {
+   "tag": "causal-1k",
+   "bn": 96,
+   "double": false,
+   "is_ref": true,
+   "dk_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 1572864
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 1048576
+   },
+   "dq_max_abs": 0.0,
+   "dq_rel": 0.0,
+   "golden_ok": true,
+   "golden_info": {
+    "dk": 0.0078125,
+    "dv": 0.015625,
+    "dq": 0.06031990051269531
+   }
+  },
+  "causal-1k|b64": {
+   "tag": "causal-1k",
+   "bn": 64,
+   "double": false,
+   "dk_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 1572864
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 1048576
+   },
+   "dq_max_abs": 1.9073486328125e-06,
+   "dq_rel": 1.399999976158142,
+   "golden_ok": true,
+   "golden_info": {
+    "dk": 0.0078125,
+    "dv": 0.015625,
+    "dq": 0.06031990051269531
+   }
+  },
+  "causal-1k|b32": {
+   "tag": "causal-1k",
+   "bn": 32,
+   "double": false,
+   "dk_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 1572864
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 1048576
+   },
+   "dq_max_abs": 2.86102294921875e-06,
+   "dq_rel": 0.4000000059604645,
+   "golden_ok": true,
+   "golden_info": {
+    "dk": 0.0078125,
+    "dv": 0.015625,
+    "dq": 0.06031990051269531
+   }
+  },
+  "shift-noncausal|base": {
+   "tag": "shift-noncausal",
+   "bn": 96,
+   "double": false,
+   "is_ref": true,
+   "dk_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 1179648
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 786432
+   },
+   "dq_max_abs": 0.0,
+   "dq_rel": 0.0,
+   "golden_ok": true,
+   "golden_info": {
+    "dk": 0.001953125,
+    "dv": 0.0009765625,
+    "dq": 0.009794950485229492
+   }
+  },
+  "shift-noncausal|b64": {
+   "tag": "shift-noncausal",
+   "bn": 64,
+   "double": false,
+   "dk_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 1179648
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 786432
+   },
+   "dq_max_abs": 9.5367431640625e-07,
+   "dq_rel": 0.02380952425301075,
+   "golden_ok": true,
+   "golden_info": {
+    "dk": 0.001953125,
+    "dv": 0.0009765625,
+    "dq": 0.009794950485229492
+   }
+  },
+  "shift-noncausal|b32": {
+   "tag": "shift-noncausal",
+   "bn": 32,
+   "double": false,
+   "dk_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 1179648
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 786432
+   },
+   "dq_max_abs": 1.1920928955078125e-06,
+   "dq_rel": 0.014184396713972092,
+   "golden_ok": true,
+   "golden_info": {
+    "dk": 0.001953125,
+    "dv": 0.0009765625,
+    "dq": 0.009795188903808594
+   }
+  },
+  "tail-1k|base": {
+   "tag": "tail-1k",
+   "bn": 96,
+   "double": false,
+   "is_ref": true,
+   "dk_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 384000
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 256000
+   },
+   "dq_max_abs": 0.0,
+   "dq_rel": 0.0,
+   "golden_ok": false,
+   "golden_info": {
+    "dk": 0.0078125,
+    "dv": 0.015625,
+    "dq": 0.03783607482910156
+   }
+  },
+  "tail-1k|b64": {
+   "tag": "tail-1k",
+   "bn": 64,
+   "double": false,
+   "dk_ulp": {
+    "max": 52159,
+    "nonzero": 15360,
+    "gt1": 15360,
+    "cells": 384000
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 256000
+   },
+   "dq_max_abs": 9.5367431640625e-07,
+   "dq_rel": 0.005509641952812672,
+   "golden_ok": true,
+   "golden_info": {
+    "dk": 0.0078125,
+    "dv": 0.015625,
+    "dq": 0.03783607482910156
+   }
+  },
+  "tail-1k|b32": {
+   "tag": "tail-1k",
+   "bn": 32,
+   "double": false,
+   "dk_ulp": {
+    "max": 52159,
+    "nonzero": 15360,
+    "gt1": 15360,
+    "cells": 384000
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 256000
+   },
+   "dq_max_abs": 1.430511474609375e-06,
+   "dq_rel": 0.004651162773370743,
+   "golden_ok": true,
+   "golden_info": {
+    "dk": 0.0078125,
+    "dv": 0.015625,
+    "dq": 0.03783607482910156
+   }
+  },
+  "tiny|base": {
+   "tag": "tiny",
+   "bn": 96,
+   "double": false,
+   "is_ref": true,
+   "dk_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 221184
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 147456
+   },
+   "dq_max_abs": 0.0,
+   "dq_rel": 0.0,
+   "golden_ok": true,
+   "golden_info": {
+    "dk": 0.0078125,
+    "dv": 0.015625,
+    "dq": 0.053852081298828125
+   }
+  },
+  "tiny|b64": {
+   "tag": "tiny",
+   "bn": 64,
+   "double": false,
+   "dk_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 221184
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 147456
+   },
+   "dq_max_abs": 9.5367431640625e-07,
+   "dq_rel": 0.001459853956475854,
+   "golden_ok": true,
+   "golden_info": {
+    "dk": 0.0078125,
+    "dv": 0.015625,
+    "dq": 0.053852081298828125
+   }
+  },
+  "tiny|b32": {
+   "tag": "tiny",
+   "bn": 32,
+   "double": false,
+   "dk_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 221184
+   },
+   "dv_ulp": {
+    "max": 0,
+    "nonzero": 0,
+    "gt1": 0,
+    "cells": 147456
+   },
+   "dq_max_abs": 1.9073486328125e-06,
+   "dq_rel": 0.0026785715017467737,
+   "golden_ok": true,
+   "golden_info": {
+    "dk": 0.0078125,
+    "dv": 0.015625,
+    "dq": 0.053852081298828125
+   }
+  }
+ },
+ "notes": {
+  "sample_protocol": "alternating A/B/B/A, 2 rounds, 2 launches per cell; the FIRST sample of each variant is a cold start (binary/module load) and must be dropped; judgement uses msprof Task Duration and same-round pairs.",
+  "msprof": {
+   "base_H128": "69521/69697 us, cube 0.5343, mte1 0.5083, mte1_bw 282.4 GB/s, tw(cube+mte1)=1.0941",
+   "b64_H128": "86182/86468 us, cube 0.4452, mte1 0.5475, mte1_bw 259.6 GB/s, tw(cube+mte1)=1.0097"
+  },
+  "small_tail_1k": "the reference (base) writes NaN dk at S=1000 (see DESIGN 16.7); the dk ulp columns of the tail-1k case are therefore meaningless - use causal-1k / shift-noncausal / tiny and design_probe_bn_ulp992.log instead."
+ }
+}

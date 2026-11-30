@@ -1,0 +1,5 @@
+SWEEP variant=m5_hoist_noclamp wl=qwen3-235b-fp8-fp16-float16-float8_e4m3fn rows=8 rc=0  "samples": [9.535, 9.27], "median_us": 9.535
+SWEEP variant=m5_hoist_noclamp wl=qwen3-235b-fp8-fp16-float16-float8_e4m3fn rows=16 rc=0  "samples": [6.727, 6.907], "median_us": 6.907
+SWEEP variant=m5_hoist_noclamp wl=qwen3-235b-fp8-fp16-float16-float8_e4m3fn rows=24 rc=0  "samples": [5.331, 5.268], "median_us": 5.331
+SWEEP variant=m5_hoist_noclamp wl=qwen3-235b-fp8-fp16-float16-float8_e4m3fn rows=32 rc=0  "samples": [5.911, 5.866], "median_us": 5.911
+SWEEP_DONE variant=m5_hoist_noclamp

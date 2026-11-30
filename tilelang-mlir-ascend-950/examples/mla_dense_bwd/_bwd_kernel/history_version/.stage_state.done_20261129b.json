@@ -1,0 +1,83 @@
+{
+  "artifact_hashes": {
+    "examples/mla_dense_bwd/_bwd_kernel/DESIGN.md": "93c870254ab828e4ae7174d0771af52799f43cfbc672de7c12cf262d28d3a6ff",
+    "examples/mla_dense_bwd/_bwd_kernel/REVIEW.md": "ee68eb717ffebcdcad69120150d554d89f61840c8e9347ee18a67b5289789056",
+    "examples/mla_dense_bwd/_bwd_kernel/_bwd_kernel.py": "839dc89c7679684326b9df4fc93e1e2a53a5b55c5fd6b85eb7275c318597fbb8"
+  },
+  "budget": {
+    "max_stage4_experiments": null,
+    "max_subagent_dispatches": null,
+    "max_wallclock_s": null
+  },
+  "current_stage": 3,
+  "design_md_path": "examples/mla_dense_bwd/_bwd_kernel/DESIGN.md",
+  "env_check_passed": false,
+  "failure_reason": null,
+  "final_artifact": "examples/mla_dense_bwd/_bwd_kernel/_bwd_kernel.py",
+  "hardware_id": "ascend-950pr-9579",
+  "kernel_opt_py_path": "examples/mla_dense_bwd/_bwd_kernel/perf_opt/_bwd_kernel.py",
+  "kernel_py_path": "examples/mla_dense_bwd/_bwd_kernel/_bwd_kernel.py",
+  "last_failure_reason": null,
+  "last_updated": "2026-11-29T14:59:12Z",
+  "max_retry": 3,
+  "migration_mode": "harness",
+  "operator_name": "_bwd_kernel",
+  "perf_feedback": null,
+  "perf_iteration": {
+    "consecutive_no_improvement": 0,
+    "count": 0,
+    "last_improvement": 0.0
+  },
+  "perf_tuning_requested": null,
+  "phase": "DONE",
+  "platform_config": {
+    "hardware": "0f2c8d59d2fce13995a3266d66e34d18dc2b602d7533779b6455af426b727f1c",
+    "toolchain": "02257b6fc82378310c1d827b0cb2ecddac03b18f2fdcd3c19072baf29cae0078"
+  },
+  "platform_runtime": {
+    "device": {
+      "cores": {
+        "cube": 28,
+        "vector": 56
+      },
+      "name": "Ascend950PR_9579"
+    },
+    "toolchain_stamp": {
+      "cann": "CANN9.2.1 /usr/local/Ascend/cann",
+      "compiler": "12.3.0",
+      "raw": "7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa",
+      "runtime_opp": "CANN9.2.1 /usr/local/Ascend/cann/lib64",
+      "tilelang": "0.1.15",
+      "tilelang_commit": null
+    }
+  },
+  "project_name": "mla_dense_bwd",
+  "retry_count": 0,
+  "review_md_path": "examples/mla_dense_bwd/_bwd_kernel/REVIEW.md",
+  "scenario": "migration",
+  "stage3_failure_breakdown": {
+    "precision_fail": 0,
+    "runtime_fail": 0
+  },
+  "stage_plan": [
+    1,
+    2,
+    3
+  ],
+  "stage_retry_count": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+  },
+  "stage_status": {
+    "1": "completed",
+    "2": "completed",
+    "3": "completed"
+  },
+  "task_id": "mla_dense_bwd-_bwd_kernel-20261129T125750Z",
+  "toolchain_id": "ascend",
+  "user_requirement": "设计修订：打破 L0B 单版本容量墙。Stage 4 已量化：AIC 地板 1.317 us/迭代（cube <=0.595，8k ~70.0 ms）来自 B 操作数 118784 B/284 GB/s + 不可隐藏 A 36864 B，而 L0B 单版本 36864 B 使双缓冲（73728 B > 65536 B）不可行。目标：cube >=0.62，8k <=66 ms（MFU >=57%），4k <=9.6 ms；保持 A5 旋转/SIMD epilogue/4-D per-request/grid。数值口径由 dk/dv 逐位改为 k_ulp<=1（tile 改动必然改变累加边界）。"
+}

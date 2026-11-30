@@ -31,8 +31,8 @@
     "default_dtype": "int32"
   },
   "SSDChunkCouplingFwdOp": {
-    "unit": "vector",
-    "evidence": "aic_cube_ratio 12.2% vs aiv_vec_ratio 52.4% (vector-dominant)"
+    "unit": "cube",
+    "evidence": "achieved 56.35 TFLOP/s > Vector peak 47 => FLOPs run on Cube (T.gemm->asc_mmad); same rule applied to MLADense/MLAVarlen. aiv_vec_ratio only reflects the epilogue. Prior 'vector' label was a denominator mismatch (it produced 94.03% then 119.88% at 42.88 us)."
   },
   "EngramDecodeFwdOp": {
     "unit": "vector",

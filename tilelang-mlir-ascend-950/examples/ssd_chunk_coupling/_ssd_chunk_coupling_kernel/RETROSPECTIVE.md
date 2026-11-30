@@ -83,3 +83,35 @@
 - kernel 计时必须先 warm-up 再逐次取中位：新编译 kernel 的首次发射含二进制加载与该尺寸首次输出分配，量级可达 100 ms，与稳态（数十至数百 µs）差 3 个数量级。
 - Cube+Vector 混合尾部做因果/三角掩码时，E 侧断言要覆盖"跨 AIV 半块"与"跨 l-tile"的指定元素（`(BL/2,BL/2)`、`(BL/2,0)`、`(BL,0)`），否则半块错位或 tile 解码错会与"掩码方向对"混为一谈（严格上三角仍全零，肉眼看不出来）。
 - `T.dual_copy` 的 L0C→UB 只能同 dtype（fp32 中转）+ AIV 侧另开 dtype 缓冲做 cast；这条在 `BL=32/64/128` 三档均成立（Q=32/96/128/256 已实测通过）。
+
+---
+
+## Stage 1 追加：中 shape 并行度探针轮（2026-11-29，结论=不修订）
+
+本节只记录本轮"先探针再设计"的执行与沉淀，不改变 `DESIGN.md` 的 v1 设计（`DESIGN.md` §12 为测量与裁决记录）。
+
+### 1. 执行事实
+
+- 4 个探针（P1 split-K / P2 列拆分 / P3 persistent / P4 行带对照）+ 1 个预取变体（P3b），全部**先编译、再 L0 精度
+  （9/9）、最后交替 A/B 计时**；共 17 个 A/B 对（A B B A 各 2 样本），全部同 session、同一个唯一合法基线
+  （wrapper 实际 import 的 `perf_opt/_ssd_chunk_coupling_kernel.py`，sha256 `491dab80…c8b2`，每个探针运行都重算并打印）。
+- 结果：P3 = 2p7b −15.2%（11.21→9.51 µs）、grouped-prefill −23.3%（55.32→42.41 µs）、780m +4.1%；
+  P1 +208~+325%、P2 +4.9~+37%、P4 +15~+50%、P3b 略差于 P3。**门槛（中 shape ≥25%）未达 ⇒ 不修订。**
+
+### 2. 价值点
+
+| # | vp_type | 结论 | evidence | repro |
+|---|---|---|---|---|
+| 1 | **D** | 本算子**独占时一个面板只要 3.7 µs**，16–32 面板并发时 5.8–6.1 µs ⇒ 中 shape 的"波次覆盖"损失是并发带宽竞争，不是单面板链变长 | P3 wl2：4 个双任务块 9.51 总计 vs 单任务块 5.83 | `history_version/design_probe_p3_persistent.py` + `logs_p3_ab.json` |
+| 2 | **D** | split-K 在本算子的确定代价：输出侧 128 KB → 800 KB（6.25×）+ 第 2 次 launch，**三种 shape 全部 ≥ +208%**；`part_kernel` 单 kernel 就已慢于整基线 | `logs_p1_ab.json`、`logs_p1_wl3_ab.json`（per_op 分 kernel） | `design_probe_p1_splitk.py` |
+| 3 | **P** | persistent 轮转（28 块）是**唯一正收益**的并行度手段，但对 `panels ≤ 28` 的 shape 只有包装开销（+3.6~4.1%，nb=16 也一样）⇒ 必须按 `panels > 28` 分派 | `logs_p3_ab.json` / `logs_p3nb16_ab.json` | `design_probe_p3_persistent.py` |
+| 4 | **P**（负例） | 深度 2 预取在"4 核尾部"场景**无效**（9.81 > 9.51）：尾部是带宽受限而非延迟受限，128 KB 预取与当前面板自身的第二半载入/收尾 store 争带宽 | `logs_p3b_ab.json` | `design_probe_p3b_prefetch.py` |
+| 5 | **R** | 探针前置的价值被量化：本轮 4 个候选里 3 个在"编译+L0"阶段就能判死（P1 精度首版还暴露了 2:1 切片 dual_copy 的零块竞争），省下的是设计文档与 Stage 3/4 的一整轮；**设计层修订应以"探针实测 ≥ 门槛"为前置条件** | 本节 §1、`design_probe_splitk_run.log` | — |
+| 6 | **R** | A/B 必须"同 session、交替、双方 sha 落盘"：本轮 P4 复现了 Stage 4 的跨 session 数字（+0.5%/−0.2%/+0.3%），说明该协议下跨 session 数值可比；反之冻结基线会引入 −4% vs +28.7% 级别的误判 | `logs_p4_ab.json` vs `perf3/perf_opt/opt_log.md` | — |
+
+### 3. 遗留
+
+- grouped-prefill 的 persistent 调度（−23.3%、纯增益）需以 `panels > 28` 分派，属 Stage 4/下一设计轮的线索，
+  已写入 `DESIGN.md` §12.6，本轮未采纳（不在门槛内，且采纳需改 §6 循环结构）。
+- 中 shape 若仍要 ≤7.0/≤4.0 µs，必须改变问题边界（合并相邻 chunk 成更大 GEMM / 输出 fp32 直连下游），
+  已列为 §1.4 算法选型层面的新命题。

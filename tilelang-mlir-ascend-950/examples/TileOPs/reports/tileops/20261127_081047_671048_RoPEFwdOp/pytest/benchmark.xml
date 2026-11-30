@@ -1,0 +1,551 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="7" skipped="0" tests="7" time="4.890" timestamp="2026-11-27T08:11:00.456840+00:00" hostname="16fb9bc10106"><testcase classname="benchmarks.ops.bench_rope" name="test_rope_fwd_bench[llama3-8b-decode-b64-bfloat16]" time="2.419"><failure message="platform_context.PlatformError: no task state found at /workspace/examples/rope">positions_shape = (64,), query_shape = (64, 4096), key_shape = (64, 1024)
+head_size = 128, rotary_dim = 128, max_position_embeddings = 8192
+base = 500000.0, is_neox_style = True, dtype = torch.bfloat16
+position_dtype = torch.int64
+
+    @pytest.mark.parametrize(
+        "positions_shape, query_shape, key_shape, head_size, rotary_dim, "
+        "max_position_embeddings, base, is_neox_style, dtype, position_dtype",
+        _to_params(load_workloads(_ROPE_FWD_OP_NAME)),
+    )
+    def test_rope_fwd_bench(
+        positions_shape: tuple,
+        query_shape: tuple,
+        key_shape: tuple | None,
+        head_size: int,
+        rotary_dim: int,
+        max_position_embeddings: int,
+        base: float,
+        is_neox_style: bool,
+        dtype: torch.dtype,
+        position_dtype: torch.dtype,
+    ) -&gt; None:
+        test = RoPEFwdWorkload(
+            positions_shape,
+            query_shape,
+            key_shape,
+            head_size,
+            rotary_dim,
+            max_position_embeddings,
+            base,
+            is_neox_style,
+            dtype,
+            position_dtype,
+        )
+        inputs = test.gen_inputs()  # positions, query, key (key may be None)
+    
+        op = RoPEFwdOp(
+            head_size=head_size,
+            rotary_dim=rotary_dim,
+            max_position_embeddings=max_position_embeddings,
+            base=base,
+            is_neox_style=is_neox_style,
+            dtype=dtype,
+        )
+        bm = ManifestBenchmark(_ROPE_FWD_OP_NAME, op, test)
+&gt;       result = bm.profile(op, *inputs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+benchmarks/ops/bench_rope.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tileops/benchmark/benchmark_base.py:279: in profile
+    latency, prof_mode, prof_output_dir = _bench_with_mode(functor, args=inputs, mode=mode)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/benchmark_base.py:234: in _bench_with_mode
+    latency, prof_output_dir = bench_kernel_msprof(functor, args=args)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:436: in bench_kernel_msprof
+    adapter = _task_adapter()
+              ^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:358: in _task_adapter
+    context = get_task_platform()
+              ^^^^^^^^^^^^^^^^^^^
+tileops/utils/task_platform.py:18: in get_task_platform
+    return get_platform(required=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.agents/tools/platform_context.py:341: in get_platform
+    context = command_platform(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = namespace(task_dir='/workspace/examples/rope', hardware=None, toolchain=None)
+directory = None
+
+    def command_platform(args, directory=None):
+        inferred = task_state_path(directory) if directory else None
+        explicit = task_state_path(args.task_dir, exact=True) if args.task_dir else None
+        if args.task_dir and explicit is None:
+&gt;           raise PlatformError(f"no task state found at {args.task_dir}")
+E           platform_context.PlatformError: no task state found at /workspace/examples/rope
+
+../../.agents/tools/platform_context.py:317: PlatformError</failure></testcase><testcase classname="benchmarks.ops.bench_rope" name="test_rope_fwd_bench[llama3-8b-prefill-4k-bfloat16]" time="0.369"><failure message="platform_context.PlatformError: no task state found at /workspace/examples/rope">positions_shape = (4096,), query_shape = (4096, 4096), key_shape = (4096, 1024)
+head_size = 128, rotary_dim = 128, max_position_embeddings = 8192
+base = 500000.0, is_neox_style = True, dtype = torch.bfloat16
+position_dtype = torch.int64
+
+    @pytest.mark.parametrize(
+        "positions_shape, query_shape, key_shape, head_size, rotary_dim, "
+        "max_position_embeddings, base, is_neox_style, dtype, position_dtype",
+        _to_params(load_workloads(_ROPE_FWD_OP_NAME)),
+    )
+    def test_rope_fwd_bench(
+        positions_shape: tuple,
+        query_shape: tuple,
+        key_shape: tuple | None,
+        head_size: int,
+        rotary_dim: int,
+        max_position_embeddings: int,
+        base: float,
+        is_neox_style: bool,
+        dtype: torch.dtype,
+        position_dtype: torch.dtype,
+    ) -&gt; None:
+        test = RoPEFwdWorkload(
+            positions_shape,
+            query_shape,
+            key_shape,
+            head_size,
+            rotary_dim,
+            max_position_embeddings,
+            base,
+            is_neox_style,
+            dtype,
+            position_dtype,
+        )
+        inputs = test.gen_inputs()  # positions, query, key (key may be None)
+    
+        op = RoPEFwdOp(
+            head_size=head_size,
+            rotary_dim=rotary_dim,
+            max_position_embeddings=max_position_embeddings,
+            base=base,
+            is_neox_style=is_neox_style,
+            dtype=dtype,
+        )
+        bm = ManifestBenchmark(_ROPE_FWD_OP_NAME, op, test)
+&gt;       result = bm.profile(op, *inputs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+benchmarks/ops/bench_rope.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tileops/benchmark/benchmark_base.py:279: in profile
+    latency, prof_mode, prof_output_dir = _bench_with_mode(functor, args=inputs, mode=mode)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/benchmark_base.py:234: in _bench_with_mode
+    latency, prof_output_dir = bench_kernel_msprof(functor, args=args)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:436: in bench_kernel_msprof
+    adapter = _task_adapter()
+              ^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:358: in _task_adapter
+    context = get_task_platform()
+              ^^^^^^^^^^^^^^^^^^^
+tileops/utils/task_platform.py:11: in get_task_platform
+    return context_module.get_platform(required=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.agents/tools/platform_context.py:341: in get_platform
+    context = command_platform(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = namespace(task_dir='/workspace/examples/rope', hardware=None, toolchain=None)
+directory = None
+
+    def command_platform(args, directory=None):
+        inferred = task_state_path(directory) if directory else None
+        explicit = task_state_path(args.task_dir, exact=True) if args.task_dir else None
+        if args.task_dir and explicit is None:
+&gt;           raise PlatformError(f"no task state found at {args.task_dir}")
+E           platform_context.PlatformError: no task state found at /workspace/examples/rope
+
+../../.agents/tools/platform_context.py:317: PlatformError</failure></testcase><testcase classname="benchmarks.ops.bench_rope" name="test_rope_fwd_bench[llama3-8b-prefill-4k-float16]" time="0.339"><failure message="platform_context.PlatformError: no task state found at /workspace/examples/rope">positions_shape = (4096,), query_shape = (4096, 4096), key_shape = (4096, 1024)
+head_size = 128, rotary_dim = 128, max_position_embeddings = 8192
+base = 500000.0, is_neox_style = True, dtype = torch.float16
+position_dtype = torch.int64
+
+    @pytest.mark.parametrize(
+        "positions_shape, query_shape, key_shape, head_size, rotary_dim, "
+        "max_position_embeddings, base, is_neox_style, dtype, position_dtype",
+        _to_params(load_workloads(_ROPE_FWD_OP_NAME)),
+    )
+    def test_rope_fwd_bench(
+        positions_shape: tuple,
+        query_shape: tuple,
+        key_shape: tuple | None,
+        head_size: int,
+        rotary_dim: int,
+        max_position_embeddings: int,
+        base: float,
+        is_neox_style: bool,
+        dtype: torch.dtype,
+        position_dtype: torch.dtype,
+    ) -&gt; None:
+        test = RoPEFwdWorkload(
+            positions_shape,
+            query_shape,
+            key_shape,
+            head_size,
+            rotary_dim,
+            max_position_embeddings,
+            base,
+            is_neox_style,
+            dtype,
+            position_dtype,
+        )
+        inputs = test.gen_inputs()  # positions, query, key (key may be None)
+    
+        op = RoPEFwdOp(
+            head_size=head_size,
+            rotary_dim=rotary_dim,
+            max_position_embeddings=max_position_embeddings,
+            base=base,
+            is_neox_style=is_neox_style,
+            dtype=dtype,
+        )
+        bm = ManifestBenchmark(_ROPE_FWD_OP_NAME, op, test)
+&gt;       result = bm.profile(op, *inputs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+benchmarks/ops/bench_rope.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tileops/benchmark/benchmark_base.py:279: in profile
+    latency, prof_mode, prof_output_dir = _bench_with_mode(functor, args=inputs, mode=mode)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/benchmark_base.py:234: in _bench_with_mode
+    latency, prof_output_dir = bench_kernel_msprof(functor, args=args)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:436: in bench_kernel_msprof
+    adapter = _task_adapter()
+              ^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:358: in _task_adapter
+    context = get_task_platform()
+              ^^^^^^^^^^^^^^^^^^^
+tileops/utils/task_platform.py:11: in get_task_platform
+    return context_module.get_platform(required=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.agents/tools/platform_context.py:341: in get_platform
+    context = command_platform(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = namespace(task_dir='/workspace/examples/rope', hardware=None, toolchain=None)
+directory = None
+
+    def command_platform(args, directory=None):
+        inferred = task_state_path(directory) if directory else None
+        explicit = task_state_path(args.task_dir, exact=True) if args.task_dir else None
+        if args.task_dir and explicit is None:
+&gt;           raise PlatformError(f"no task state found at {args.task_dir}")
+E           platform_context.PlatformError: no task state found at /workspace/examples/rope
+
+../../.agents/tools/platform_context.py:317: PlatformError</failure></testcase><testcase classname="benchmarks.ops.bench_rope" name="test_rope_fwd_bench[llama3-8b-b2-2k-float32]" time="0.278"><failure message="platform_context.PlatformError: no task state found at /workspace/examples/rope">positions_shape = (2, 2048), query_shape = (2, 2048, 4096)
+key_shape = (2, 2048, 1024), head_size = 128, rotary_dim = 128
+max_position_embeddings = 8192, base = 500000.0, is_neox_style = True
+dtype = torch.float32, position_dtype = torch.int64
+
+    @pytest.mark.parametrize(
+        "positions_shape, query_shape, key_shape, head_size, rotary_dim, "
+        "max_position_embeddings, base, is_neox_style, dtype, position_dtype",
+        _to_params(load_workloads(_ROPE_FWD_OP_NAME)),
+    )
+    def test_rope_fwd_bench(
+        positions_shape: tuple,
+        query_shape: tuple,
+        key_shape: tuple | None,
+        head_size: int,
+        rotary_dim: int,
+        max_position_embeddings: int,
+        base: float,
+        is_neox_style: bool,
+        dtype: torch.dtype,
+        position_dtype: torch.dtype,
+    ) -&gt; None:
+        test = RoPEFwdWorkload(
+            positions_shape,
+            query_shape,
+            key_shape,
+            head_size,
+            rotary_dim,
+            max_position_embeddings,
+            base,
+            is_neox_style,
+            dtype,
+            position_dtype,
+        )
+        inputs = test.gen_inputs()  # positions, query, key (key may be None)
+    
+        op = RoPEFwdOp(
+            head_size=head_size,
+            rotary_dim=rotary_dim,
+            max_position_embeddings=max_position_embeddings,
+            base=base,
+            is_neox_style=is_neox_style,
+            dtype=dtype,
+        )
+        bm = ManifestBenchmark(_ROPE_FWD_OP_NAME, op, test)
+&gt;       result = bm.profile(op, *inputs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+benchmarks/ops/bench_rope.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tileops/benchmark/benchmark_base.py:279: in profile
+    latency, prof_mode, prof_output_dir = _bench_with_mode(functor, args=inputs, mode=mode)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/benchmark_base.py:234: in _bench_with_mode
+    latency, prof_output_dir = bench_kernel_msprof(functor, args=args)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:436: in bench_kernel_msprof
+    adapter = _task_adapter()
+              ^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:358: in _task_adapter
+    context = get_task_platform()
+              ^^^^^^^^^^^^^^^^^^^
+tileops/utils/task_platform.py:11: in get_task_platform
+    return context_module.get_platform(required=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.agents/tools/platform_context.py:341: in get_platform
+    context = command_platform(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = namespace(task_dir='/workspace/examples/rope', hardware=None, toolchain=None)
+directory = None
+
+    def command_platform(args, directory=None):
+        inferred = task_state_path(directory) if directory else None
+        explicit = task_state_path(args.task_dir, exact=True) if args.task_dir else None
+        if args.task_dir and explicit is None:
+&gt;           raise PlatformError(f"no task state found at {args.task_dir}")
+E           platform_context.PlatformError: no task state found at /workspace/examples/rope
+
+../../.agents/tools/platform_context.py:317: PlatformError</failure></testcase><testcase classname="benchmarks.ops.bench_rope" name="test_rope_fwd_bench[gptj-6b-prefill-float16]" time="0.271"><failure message="platform_context.PlatformError: no task state found at /workspace/examples/rope">positions_shape = (2048,), query_shape = (2048, 4096), key_shape = (2048, 4096)
+head_size = 256, rotary_dim = 64, max_position_embeddings = 2048, base = 10000.0
+is_neox_style = False, dtype = torch.float16, position_dtype = torch.int64
+
+    @pytest.mark.parametrize(
+        "positions_shape, query_shape, key_shape, head_size, rotary_dim, "
+        "max_position_embeddings, base, is_neox_style, dtype, position_dtype",
+        _to_params(load_workloads(_ROPE_FWD_OP_NAME)),
+    )
+    def test_rope_fwd_bench(
+        positions_shape: tuple,
+        query_shape: tuple,
+        key_shape: tuple | None,
+        head_size: int,
+        rotary_dim: int,
+        max_position_embeddings: int,
+        base: float,
+        is_neox_style: bool,
+        dtype: torch.dtype,
+        position_dtype: torch.dtype,
+    ) -&gt; None:
+        test = RoPEFwdWorkload(
+            positions_shape,
+            query_shape,
+            key_shape,
+            head_size,
+            rotary_dim,
+            max_position_embeddings,
+            base,
+            is_neox_style,
+            dtype,
+            position_dtype,
+        )
+        inputs = test.gen_inputs()  # positions, query, key (key may be None)
+    
+        op = RoPEFwdOp(
+            head_size=head_size,
+            rotary_dim=rotary_dim,
+            max_position_embeddings=max_position_embeddings,
+            base=base,
+            is_neox_style=is_neox_style,
+            dtype=dtype,
+        )
+        bm = ManifestBenchmark(_ROPE_FWD_OP_NAME, op, test)
+&gt;       result = bm.profile(op, *inputs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+benchmarks/ops/bench_rope.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tileops/benchmark/benchmark_base.py:279: in profile
+    latency, prof_mode, prof_output_dir = _bench_with_mode(functor, args=inputs, mode=mode)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/benchmark_base.py:234: in _bench_with_mode
+    latency, prof_output_dir = bench_kernel_msprof(functor, args=args)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:436: in bench_kernel_msprof
+    adapter = _task_adapter()
+              ^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:358: in _task_adapter
+    context = get_task_platform()
+              ^^^^^^^^^^^^^^^^^^^
+tileops/utils/task_platform.py:11: in get_task_platform
+    return context_module.get_platform(required=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.agents/tools/platform_context.py:341: in get_platform
+    context = command_platform(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = namespace(task_dir='/workspace/examples/rope', hardware=None, toolchain=None)
+directory = None
+
+    def command_platform(args, directory=None):
+        inferred = task_state_path(directory) if directory else None
+        explicit = task_state_path(args.task_dir, exact=True) if args.task_dir else None
+        if args.task_dir and explicit is None:
+&gt;           raise PlatformError(f"no task state found at {args.task_dir}")
+E           platform_context.PlatformError: no task state found at /workspace/examples/rope
+
+../../.agents/tools/platform_context.py:317: PlatformError</failure></testcase><testcase classname="benchmarks.ops.bench_rope" name="test_rope_fwd_bench[gptj-6b-decode-b32-float16]" time="0.273"><failure message="platform_context.PlatformError: no task state found at /workspace/examples/rope">positions_shape = (32,), query_shape = (32, 4096), key_shape = (32, 4096)
+head_size = 256, rotary_dim = 64, max_position_embeddings = 2048, base = 10000.0
+is_neox_style = False, dtype = torch.float16, position_dtype = torch.int64
+
+    @pytest.mark.parametrize(
+        "positions_shape, query_shape, key_shape, head_size, rotary_dim, "
+        "max_position_embeddings, base, is_neox_style, dtype, position_dtype",
+        _to_params(load_workloads(_ROPE_FWD_OP_NAME)),
+    )
+    def test_rope_fwd_bench(
+        positions_shape: tuple,
+        query_shape: tuple,
+        key_shape: tuple | None,
+        head_size: int,
+        rotary_dim: int,
+        max_position_embeddings: int,
+        base: float,
+        is_neox_style: bool,
+        dtype: torch.dtype,
+        position_dtype: torch.dtype,
+    ) -&gt; None:
+        test = RoPEFwdWorkload(
+            positions_shape,
+            query_shape,
+            key_shape,
+            head_size,
+            rotary_dim,
+            max_position_embeddings,
+            base,
+            is_neox_style,
+            dtype,
+            position_dtype,
+        )
+        inputs = test.gen_inputs()  # positions, query, key (key may be None)
+    
+        op = RoPEFwdOp(
+            head_size=head_size,
+            rotary_dim=rotary_dim,
+            max_position_embeddings=max_position_embeddings,
+            base=base,
+            is_neox_style=is_neox_style,
+            dtype=dtype,
+        )
+        bm = ManifestBenchmark(_ROPE_FWD_OP_NAME, op, test)
+&gt;       result = bm.profile(op, *inputs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+benchmarks/ops/bench_rope.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tileops/benchmark/benchmark_base.py:279: in profile
+    latency, prof_mode, prof_output_dir = _bench_with_mode(functor, args=inputs, mode=mode)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/benchmark_base.py:234: in _bench_with_mode
+    latency, prof_output_dir = bench_kernel_msprof(functor, args=args)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:436: in bench_kernel_msprof
+    adapter = _task_adapter()
+              ^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:358: in _task_adapter
+    context = get_task_platform()
+              ^^^^^^^^^^^^^^^^^^^
+tileops/utils/task_platform.py:11: in get_task_platform
+    return context_module.get_platform(required=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.agents/tools/platform_context.py:341: in get_platform
+    context = command_platform(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = namespace(task_dir='/workspace/examples/rope', hardware=None, toolchain=None)
+directory = None
+
+    def command_platform(args, directory=None):
+        inferred = task_state_path(directory) if directory else None
+        explicit = task_state_path(args.task_dir, exact=True) if args.task_dir else None
+        if args.task_dir and explicit is None:
+&gt;           raise PlatformError(f"no task state found at {args.task_dir}")
+E           platform_context.PlatformError: no task state found at /workspace/examples/rope
+
+../../.agents/tools/platform_context.py:317: PlatformError</failure></testcase><testcase classname="benchmarks.ops.bench_rope" name="test_rope_fwd_bench[phi-2-query-only-bfloat16]" time="0.274"><failure message="platform_context.PlatformError: no task state found at /workspace/examples/rope">positions_shape = (1000,), query_shape = (1000, 2560), key_shape = None
+head_size = 80, rotary_dim = 32, max_position_embeddings = 2048, base = 10000.0
+is_neox_style = True, dtype = torch.bfloat16, position_dtype = torch.int32
+
+    @pytest.mark.parametrize(
+        "positions_shape, query_shape, key_shape, head_size, rotary_dim, "
+        "max_position_embeddings, base, is_neox_style, dtype, position_dtype",
+        _to_params(load_workloads(_ROPE_FWD_OP_NAME)),
+    )
+    def test_rope_fwd_bench(
+        positions_shape: tuple,
+        query_shape: tuple,
+        key_shape: tuple | None,
+        head_size: int,
+        rotary_dim: int,
+        max_position_embeddings: int,
+        base: float,
+        is_neox_style: bool,
+        dtype: torch.dtype,
+        position_dtype: torch.dtype,
+    ) -&gt; None:
+        test = RoPEFwdWorkload(
+            positions_shape,
+            query_shape,
+            key_shape,
+            head_size,
+            rotary_dim,
+            max_position_embeddings,
+            base,
+            is_neox_style,
+            dtype,
+            position_dtype,
+        )
+        inputs = test.gen_inputs()  # positions, query, key (key may be None)
+    
+        op = RoPEFwdOp(
+            head_size=head_size,
+            rotary_dim=rotary_dim,
+            max_position_embeddings=max_position_embeddings,
+            base=base,
+            is_neox_style=is_neox_style,
+            dtype=dtype,
+        )
+        bm = ManifestBenchmark(_ROPE_FWD_OP_NAME, op, test)
+&gt;       result = bm.profile(op, *inputs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+benchmarks/ops/bench_rope.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tileops/benchmark/benchmark_base.py:279: in profile
+    latency, prof_mode, prof_output_dir = _bench_with_mode(functor, args=inputs, mode=mode)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/benchmark_base.py:234: in _bench_with_mode
+    latency, prof_output_dir = bench_kernel_msprof(functor, args=args)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:436: in bench_kernel_msprof
+    adapter = _task_adapter()
+              ^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:358: in _task_adapter
+    context = get_task_platform()
+              ^^^^^^^^^^^^^^^^^^^
+tileops/utils/task_platform.py:11: in get_task_platform
+    return context_module.get_platform(required=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.agents/tools/platform_context.py:341: in get_platform
+    context = command_platform(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = namespace(task_dir='/workspace/examples/rope', hardware=None, toolchain=None)
+directory = None
+
+    def command_platform(args, directory=None):
+        inferred = task_state_path(directory) if directory else None
+        explicit = task_state_path(args.task_dir, exact=True) if args.task_dir else None
+        if args.task_dir and explicit is None:
+&gt;           raise PlatformError(f"no task state found at {args.task_dir}")
+E           platform_context.PlatformError: no task state found at /workspace/examples/rope
+
+../../.agents/tools/platform_context.py:317: PlatformError</failure></testcase></testsuite></testsuites>

@@ -29,12 +29,15 @@
 - [CONST-950-cube-queryloop-stages3-knee：Cube 查询块循环的 `num_stages` 拐点 = 3](constants.md)
 - [CONST-950-packed-unitprice-vs-request-length：packed 变长注意力每迭代单价按 request 长度分层](constants.md)
 - [CONST-950-grid-tail-wave：28 核尾波代价（+6%）](constants.md)
+- [CONST-950-zeroslike-write-bw：`torch.zeros`(ZerosLike) 写-only 带宽 1.67–1.89 TB/s（≥400 MB），2.61 TB/s（<1.2×L2）](constants.md)
+- [TRAP-950-cross-cta-first-write-owns：「首个写回块写非原子」在跨 CTA 归约上不成立（并发写者 1–86，plain store 晚到 4.6–85.6 µs；且破坏 store-atomic 契约）](traps-950pr-store-copy.md)
 - [CONST-950-simt-lane-vec-8b：SIMT VF per-lane 上限 8 B，`vectorized`/`coalesced_width` 注解均不改宽度](patterns-950pr-verified-forms.md)
 - [PL-950-region-roofline-triage：分区域调优的判据与顺序（达成率排序 → 每块成本回归 → 删算术天花板 → 按 vec 选形态）](../../../../skills/tilelang-op-optimize/references/iteration-diagnosis.md)
 - [PL-950-silu-sfu-epilogue：混合 epilogue 的超越函数选 SFU](execution-patterns.md)
 - [PL-950-mixed-epilogue：Cube GEMM 与 Vector ReLU 的混合 kernel](execution-patterns.md)
 - [PL-950-manual-sync：关闭自动调度后的单 tile Cube 管线同步](execution-patterns.md)
 - [PL-950-atomic-splitk：两个 Cube 核的 split-K 原子累加](execution-patterns.md)
+- [PL-950-persistent-grid-round-robin：独立输出面板轴的 persistent 28 块 + 轮转取号（仅 panels > 核数）](execution-patterns.md)
 - [PL-950-conversion-layout：SIMT 转换特殊值与带广播的转置](numerical-boundaries.md)
 - [PL-950-simd-reduce：显式 SIMD 寄存器行归约](numerical-boundaries.md)
 - [PL-950-softmax-boundaries：FP32 softmax 的有限极值与非有限输入](numerical-boundaries.md)
@@ -106,3 +109,26 @@
 - [能力缺口](capability-gaps.md)：CG-950-simd-narrow-pack-bf16 撤销的通用教训——**一条 API 路线失败 ≠ 能力不可表达**
   （`vpack` 缺 bf16 重载，而同语义的 `vcvt(part=0)+vsts(PK_B32)` 早已在 `_dq_land` 实现并逐位通过）
 - [案例索引](cases.md)：CASE-round4-simd-epilogue-region（4 任务全采纳，收益 4.5%–23%——差在 baseline 管道份额）
+
+## 第五轮「整行 chunk + 流式地板」实测集群（2026-11-27，RoPE round 6）
+
+- [已实测可用形态](patterns-950pr-verified-forms.md)：**PL-950-rope-whole-row-chunk（列 chunk = 整行 ⇒ tile 连续 +
+  表 gather 减份；b2-2k 119.5→114.6 µs、MBU 87.8%→91.5%，prefill/gptj/decode 各 −5%）**
+- [常数](constants.md)：**CONST-950-rope-stream-floor**（RoPE 三形态读一写一流式地板 1.492/1.485/1.368 TB/s
+  ⇒ MBU 上限 93.3/92.8/85.5%——先算上限再定目标）/ **CONST-950-rope-table-gather-share-r6**
+  （表 gather 字节 ∝ 列 chunk 数；fp32 b2-2k 7.2%、gptj 16.7%；`_TAB_VEC` 加宽是负向 +10%）
+- 通用教训：run 长度 ≥4 KB 后纯拷贝已饱和，**RoPE 的整行收益来自「少 gather 几遍表」**；
+  动态 tokens 下块步长必须按最小 tokens 用例定（否则 decode 掉到 4 块、+30%）
+
+## 2026-11-27 · RoPE round-7 追加（中区二次提速 / 小 shape 一波 / 分块不变量）
+
+- [已实测可用形态](patterns-950pr-verified-forms.md)：**PL-950-pipeline-nsub-equals-stages**（`T.Pipelined` 的每块子块数
+  必须等于 `num_stages`；prefill 512→342 块 −6.7%、gptj 1024→684 块 −9.3%，偏离即回退）/
+  **PL-950-rope-register-lane-pattern**（按 lane 的 cos/sin 形态在寄存器里用 `vselr`+符号向量拼，phi −19.5%、gptj −11.2%）
+- [陷阱](traps-950pr-execution.md)：**TRAP-950-row-step-ne-bt-times-nsub**（复合分块 `step` 必须回写 `bt·nsub`，
+  否则块行范围重叠⇒同一行被旋转两次；这是 round-5「phi bt=step L0 失败」的真因，1 行修法 + 自包含 repro）
+- [常数](constants.md)：**CONST-950-rope-r7-tiling-and-mbu**（各形态生效 tiling / 块数 / T_op / MBU@1.6 / 块内 vec-mte2-mte3 占空）
+- 负向实证：`vmul/vsub → fma` 在 16-bit RoPE 上是 **no-op**（CCE `-ffp-contract=on` 已收缩，生成码相同），
+  见 `TRAP-950-fma-contract-simt-ref` 的机制说明。
+- [已实测可用形态](patterns-950pr-verified-forms.md)：**PL-950-runtime-variant-dispatch**（「编译期常量 × 运行期符号」
+  冲突时双编译 + 调用期按 host 事实分派：RoPE decode-b64 6.54 → 5.80 µs 且 prefill 保持 91.4%，阈值实测 384 tokens）

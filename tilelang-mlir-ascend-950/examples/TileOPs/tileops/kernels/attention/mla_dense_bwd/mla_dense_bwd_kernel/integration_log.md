@@ -3,7 +3,7 @@
 - meta: `examples/TileOPs/tileops/kernels/attention/mla_dense_bwd/.migration_meta.json`
 - task dir (`TILEOPS_TASK_DIR`): `/workspace/tilelang-mlir-ascend-950/examples/mla_dense_bwd`
 - platform: ascend-950pr-9579 / ascend (CANN 9.2.1, dav-3510, 28 Cube / 56 Vector), 1 x NPU 0
-- integrated (baseline, Stage 3 source, active):
+- integrated (baseline, Stage 3 source directory):
   - `_bwd_kernel` -> `tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/_bwd_kernel.py`
   - `_delta_kernel` -> `.../mla_dense_bwd_kernel/_delta_kernel.py`
   - `_dq_land_kernel` -> `.../mla_dense_bwd_kernel/_dq_land_kernel.py`
@@ -14,9 +14,128 @@
 - wrapper: `mla_dense_bwd.py` reported `already integrated` (no rewrite, `wrapper_rewritten=false`,
   `wrapper_mode_updated=false`); the Cube-revision `_run` (**4-D batch views** `(B, S, H, D)` for
   `q/do/dq_acc` and `(B, S_kv, H, D)` for `k/v/dk/dv`) is preserved
-- attempts: 0 in the latest (A5/v4) re-integration round and 0 in the Cube round (no failure inside
-  the debug closed loop); the A5 rotation and the Cube redesign were produced and validated by
-  Stage 3/4, not by this stage
+- attempts: 0 in the v5 round (2026-11-29), 0 in the A5/v4 round and 0 in the Cube round (no failure
+  inside the debug closed loop); the kernel revisions were produced by Stage 1/3, not by this stage
+
+> **Current package state (after the 2026-11-29 v5 round): the *active* source is `perf_opt`
+> (`perf_opt/_bwd_kernel.py`, sha256 `51dc0e81…`, the v4 + perf4 SIMD epilogue + aic-1 order build).
+> The Stage 5 v5 candidate (`839dc89c…`) was **measured a 23-29% regression against that active
+> baseline on the production-report caliber and was rolled back**; `_bwd_kernel.py` (baseline path)
+> is byte-restored to the v4-frozen build `9824d01…`. `_bwd_kernel_DESIGN.md` keeps the v5 design
+> snapshot because it is the Stage 1 deliverable and must stay identical to
+> `examples/mla_dense_bwd/_bwd_kernel/DESIGN.md` (see the v5 section below).**
+
+## Stage 5 v5 round (L0B-resident `k` + `(64,64)` three-slot chunk pool) -- 2026-11-29
+
+Candidate: `examples/mla_dense_bwd/_bwd_kernel/_bwd_kernel.py` (85,992 B, sha256 `839dc89c…`,
+md5 `8a66ad6a…`), Stage 3 four-exit `[PRECISION_PASS]` (L0 36/36, L1 10/10, L2 4/4, boundary 18/18).
+Goal of this round: integrate it and **judge adoption on the production report** (the Stage 3
+harness caliber had been shown to differ from the production report).
+
+### 生效路由（this round's key step: the candidate must land where the wrapper actually imports from）
+
+| step | file | sha256 |
+|---|---|---|
+| wrapper import (unchanged) | `.../mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py` | active path (`inspect` -> `_bwd_kernel.__module__ == ...perf_opt._bwd_kernel`) |
+| `integrate_kernel.py` wrote the **baseline** path only | `.../mla_dense_bwd_kernel/_bwd_kernel.py` | `839dc89c…` (v5) |
+| per the wrapper route, v5 was copied over `perf_opt/_bwd_kernel.py` | `.../perf_opt/_bwd_kernel.py` | `839dc89c…` (v5) at report time |
+| pre-v5 backup | `.../history_version/_bwd_kernel_pre_v5_l0b.py` | `51dc0e81…` |
+| baseline pre-v5 backup | `.../history_version/_bwd_kernel_baseline_v4_pre_v5.py` | `9824d01…` |
+
+- `integrate_kernel.py` output: `[ok] integration complete`, `wrapper_rewritten=false` (the wrapper's
+  `# from .mla_dense_bwd_kernel import …` comment line satisfies the script's early-return regex, so no
+  rewrite happens), `ascend_mode=null (unchanged)`, `smoke-ok [...]`, `design_docs` all three present.
+- Signature check on the **effective** module: `_bwd_kernel(batch, heads, dim_qk, dim_v,
+  dense_seqlen_q, dense_seqlen_kv, is_causal, scale, dtype, a2_fast=True, n_versions=2,
+  slot_alias=False)` -> `n_versions=2` and `a2_fast=True` defaults hold, the first nine positional
+  parameters keep the source order, so the wrapper call site binds unchanged (`default_config={}`).
+- Sha of the effective module was re-verified **before and after** each report (v5 runs:
+  `839dc89c…`; post-rollback runs: `51dc0e81…`).
+
+### 验证结果
+
+- standalone `pytest tests/ops/test_mla_dense_bwd.py -q` with v5 active: **10 passed** (167.29 s).
+- B=2 / S=8192 / H=128 op-path non-silent probe with v5 active
+  (`evidence/s5/check_b2s8k_op.py --heads 0,127 --reps 2`, log kept at
+  `mla_dense_bwd_kernel/evidence_s5_v5/check_b2s8k_v5.log`): `RESULT PASS`, op `T_op = 95.132 ms`, both requests
+  non-zero/finite (`dk` zeros 0/1572864 and `dv` 0/1048576 on request 1 key 0..63 -> no cross-request
+  overwrite), 0/0/0 elements over the dev and the op-test tolerances when the reference holds the op's
+  own `lse`/`delta`; worst gaps `dq 9.8e-3 / dk 1.2e-2 / dv 1.5e-2`.
+- production report, v5 (two runs, `--prof-mode msprof`, fresh `/tmp/tileops_msprof_*` each time):
+  - run 1: `reports/tileops/20261129_150519_586338_MLADenseBwdOp/run.json` (`status=passed`,
+    correctness 10/10, 5/5 msprof valid, `invalid_*` 0)
+  - run 2: `reports/tileops/20261129_151029_929592_MLADenseBwdOp/run.json` (same status)
+- production report, **same-session A/B with the deployed baseline restored into `perf_opt`**
+  (`51dc0e81…`): `reports/tileops/20261129_151337_595658_MLADenseBwdOp/run.json` (`status=passed`)
+- production report, **after the rollback** (final package state):
+  `reports/tileops/20261129_152156_604330_MLADenseBwdOp/run.json` (`status=passed`)
+
+| case | dtype | 2026-11-27 baseline | v5 run 1 | v5 run 2 | A/B baseline (today) | v5 vs baseline |
+|---|---|---|---|---|---|---|
+| ds-v3-b2-8k | bfloat16 | **73 928** / MFU 51.31% / cube 0.563 | 95 164 / 39.86% / 0.426 | 95 146 / 39.87% / 0.425 | 73 978 / 51.28% / 0.562 | **+28.7%** |
+| kimi-k2-8k | bfloat16 | **18 225** / 52.03% / 0.581 | 23 473 / 40.40% / 0.435 | 23 477 / 40.39% / 0.430 | 18 218 / 52.05% / 0.581 | **+28.8%** |
+| ds-v3-4k | bfloat16 | **10 416** / 45.53% / 0.561 | 12 950 / 36.62% / 0.431 | 12 940 / 36.65% / 0.424 | 10 410 / 45.56% / 0.558 | **+24.3%** |
+| ds-v3-4k | float16 | **10 421** / 45.51% / 0.551 | 12 950 / 36.62% / 0.418 | 12 946 / 36.63% / 0.425 | 10 412 / 45.55% / 0.558 | **+24.3%** |
+| ds-v2-lite-3k | bfloat16 | **3 145** / 42.41% / 0.539 | 3 875 / 34.43% / 0.421 | 3 878 / 34.40% / 0.416 | 3 134 / 42.56% / 0.550 | **+23.2%** |
+
+Per-launch breakdown of `ds-v3-b2-8k` (`msprof.t_op_breakdown`, us) — only the main pass moves:
+
+| source | `_bwd_main_kernel` | `_delta_main_kernel` | `_dq_land_main_kernel` | `ZerosLike` |
+|---|---|---|---|---|
+| baseline 2026-11-27 | 70 641.5 | 714.2 | 1601.4 | 966.7 |
+| A/B baseline (today) | 70 695.8 | 718.4 | 1601.5 | 958.8 |
+| v5 run 1 | 91 879.3 | 714.8 | 1602.7 | 962.7 |
+| v5 run 2 | 91 863.7 | 716.5 | 1602.7 | 958.3 |
+
+The two small launches and the framework helper reproduce the 2026-11-27 baseline within noise in
+**every** run, so the caliber is stable; only the main pass differs.
+
+### 采纳判决（data, then decision)
+
+- Rejection. On the production-report caliber v5 is **+23.2% … +28.8%** slower on all five workloads
+  (8k 95.15 ms vs 73.93 ms; MFU 39.9% vs 51.3%; cube 0.425 vs 0.563) and the 3k case alone is
+  **+23.2%** (Stage 3 had reported +4.6%; measured here: 3 875/3 878 us vs 3 145/3 134 us).
+- Same-session wall-clock cross-check (op path, `check_b2s8k_op.py`, min of 3): the deployed baseline
+  **75.899 ms** vs v5 **95.132 ms** -> +25.3%.  The two calibers agree, so this is not a profiling
+  artifact.
+- Root cause of the Stage 3 mis-read (the reason the conductor asked for this re-judgement): the
+  Stage 3 A/B oracle was `history_version/_bwd_kernel_v4_rot_frozen.py` (md5 `e0d6e9a7…`, the
+  **2026-11-26 v4** build, 99.1 ms), while the *deployed* source is `perf_opt` (md5 `81818fc0…` =
+  v4 + perf4 SIMD epilogue + aic-1 order, the 2026-11-27 build, 73.9 ms).  v5 really is ~-4% vs the
+  Nov-26 v4, but that v4 had already been superseded by a 25% faster build; against the deployed
+  baseline v5 is a large regression.  (The `perf_opt/__init__.py` docstring still advertises
+  `md5 dbc75010` / "-4.87%", which is the pre-aic-1 build — stale documentation, not a measurement
+  error.)
+- Rollback executed: `perf_opt/_bwd_kernel.py` -> `51dc0e81…`, `_bwd_kernel.py` -> `9824d01…`
+  (both byte-identical to their pre-round state; `git status` confirms the baseline path is clean
+  again).  Post-rollback report `20261129_152156_604330` reproduces the baseline: 8k **73 971.9**
+  / MFU 51.28% / cube 0.563, 4k 10 406.4 / 10 412.5, kimi 18 219.8, 3k 3 132.3.
+- `_bwd_kernel_DESIGN.md` was **not** reverted: it is the Stage 1 deliverable copy and must stay
+  identical to `examples/mla_dense_bwd/_bwd_kernel/DESIGN.md` (currently v5).  The mismatch with the
+  reverted `_bwd_kernel.py` is intentional and documented here; the conductor's design revision (v6)
+  will re-sync both.
+
+### 一致性核对
+
+| item | task dir | integrated package | verdict |
+|---|---|---|---|
+| `_bwd_kernel.py` (baseline) | `examples/mla_dense_bwd/_bwd_kernel/_bwd_kernel.py` sha `839dc89c…` | `_bwd_kernel.py` sha `9824d01…` (v4-frozen, restored) | **deliberately divergent after rollback** (v5 rejected) |
+| `_bwd_kernel.py` (active) | — | `perf_opt/_bwd_kernel.py` sha `51dc0e81…` | deployed baseline, wrapper's real import |
+| `_bwd_kernel_DESIGN.md` | v5 `DESIGN.md` | same file copied by the script | ok (Stage 1 snapshot) |
+| `_delta_kernel.py` / `_dq_land_kernel.py` (+DESIGN) | task dir | integrated package | unchanged (byte-identical before/after this round) |
+
+### 调试历史
+
+- none: 0 attempts consumed.  Integration was idempotent, correctness was 10/10 on the first run, all
+  five msprof captures were valid and `invalid_*` was 0 in all four reports.  The round's outcome is a
+  *performance* verdict, not a failure to integrate.
+
+### 证据（`evidence_s5_v5/`）
+
+`report_run1.log` / `report_run2.log`（v5 两次生产报告）、`report_ab_baseline.log`（同 session A/B）、
+`report_postrollback.log`（回滚后确认）、`check_b2s8k_v5.log`（v5 非静默探针 PASS）、
+`check_b2s8k_aicorder.log`（同探针 + 部署基线，op `T_op = 75.899 ms`，三种容差 0 超差）、
+`comparison_table.txt`（四次报告逐 case / 逐 launch 汇总）。
 
 ## Stage 5 re-integration after the A5 (v4) rotation -- 2026-11-26
 

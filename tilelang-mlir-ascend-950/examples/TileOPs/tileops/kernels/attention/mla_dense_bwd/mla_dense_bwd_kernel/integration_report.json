@@ -1,3 +1,35 @@
 {
-  "run_json": "examples/TileOPs/reports/tileops/20261126_040450_369928_MLADenseBwdOp/run.json"
+  "run_json": "examples/TileOPs/reports/tileops/20261129_152156_604330_MLADenseBwdOp/run.json",
+  "run_json_role": "post-rollback package state (perf_opt/_bwd_kernel.py sha256 51dc0e81..., baseline _bwd_kernel.py sha256 9824d01...)",
+  "decision": "rejected_v5_rolled_back",
+  "candidate": {
+    "name": "v5 (L0B-resident k + (64,64) three-slot chunk pool)",
+    "source": "examples/mla_dense_bwd/_bwd_kernel/_bwd_kernel.py",
+    "sha256": "839dc89c7679684326b9df4fc93e1e2a53a5b55c5fd6b85eb7275c318597fbb8",
+    "runs": [
+      "examples/TileOPs/reports/tileops/20261129_150519_586338_MLADenseBwdOp/run.json",
+      "examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/run.json"
+    ],
+    "status": "passed",
+    "correctness": "10/10",
+    "t_op_8k_us": [95164.4, 95145.6],
+    "vs_production_baseline_8k": "+28.7%",
+    "t_op_3k_us": [3874.8, 3878.0],
+    "vs_production_baseline_3k": "+23.2%"
+  },
+  "production_baseline": {
+    "run_json": "examples/TileOPs/reports/tileops/20261127_103123_687414_MLADenseBwdOp/run.json",
+    "t_op_8k_us": 73928.0,
+    "same_session_ab_run_json": "examples/TileOPs/reports/tileops/20261129_151337_595658_MLADenseBwdOp/run.json",
+    "same_session_ab_8k_us": 73978.3
+  },
+  "rolled_back_to": {
+    "perf_opt/_bwd_kernel.py": "51dc0e816642334376c170bfc075e6260fbaf4696c058ca018ab7b6fff054977",
+    "_bwd_kernel.py": "9824d0133479870379cd9bdcd37e4ddce770217f801b257fef1c0fb79d25a982"
+  },
+  "backups": {
+    "history_version/_bwd_kernel_pre_v5_l0b.py": "51dc0e816642334376c170bfc075e6260fbaf4696c058ca018ab7b6fff054977",
+    "history_version/_bwd_kernel_baseline_v4_pre_v5.py": "9824d0133479870379cd9bdcd37e4ddce770217f801b257fef1c0fb79d25a982"
+  },
+  "attempts": 0
 }

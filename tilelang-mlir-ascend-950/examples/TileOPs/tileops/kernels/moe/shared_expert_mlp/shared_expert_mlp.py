@@ -402,7 +402,13 @@ class SharedExpertMLPKernel(Kernel):
 # ``(hidden, w_gate_up, w_down) -> [T, H]`` call.  Rollback = remove this block
 # (the Stage 3 class above is intact and its imports are still live).
 # Stage 4 numbers (msopprof Task Duration, T_op = sum of every launch):
-# kimi-k2-t512 2142.7 -> 1204.3 us (MFU 50.1% -> 89.1%), ds-v3-t4096
-# 1879.5 -> 1135.0 us, and the four decode-band cases -27%..-38%.
+# kimi-k2-t512 2142.7 -> 1176.2 us (MFU 50.1% -> 91.30%), ds-v3-t4096
+# 1879.5 -> 1123.5 us, and the four decode-band cases -27%..-46%.
+# Round 3 (M-region dispatch) adds the per-M config resolution inside the
+# kernel's own ``default_config`` -- the op passes no config, so the dispatch
+# must live there, not in this switch block.  It only changes the decode band
+# (glm45-t32 40.20 -> 36.70 us, MBU 74.8% -> 82.0%); the prefill/tiny tiles are
+# unchanged.  Previous perf_opt revision kept at
+# ``shared_expert_mlp_kernel/history_version/SharedExpertMLPFwdOp_pre_stage4.py``.
 # ---------------------------------------------------------------------------
 SharedExpertMLPKernel = _PerfOptSharedExpertMLPKernel  # noqa: F811

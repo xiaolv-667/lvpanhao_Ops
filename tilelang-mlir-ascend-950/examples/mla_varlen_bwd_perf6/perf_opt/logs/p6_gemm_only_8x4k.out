@@ -1,0 +1,74 @@
+{
+ "impl": "/workspace/tilelang-mlir-ascend-950/examples/mla_varlen_bwd_perf6/perf_opt/probes/p6_gemm_only.py",
+ "case": "ds-v3-8x4k-bfloat16",
+ "launch_count": 10,
+ "warm_up": 5,
+ "metrics": "pipe",
+ "artifact": "/workspace/tilelang-mlir-ascend-950/examples/mla_varlen_bwd_perf6/perf_opt/probes/p6_gemm_only.py",
+ "raw_profile_dir": "/workspace/tilelang-mlir-ascend-950/examples/mla_varlen_bwd_perf6/perf_opt/profiles/p6_gemm_only/ds-v3-8x4k-bfloat16",
+ "ops": {
+  "ZerosLike_4_BYTES_high_performance_1": {
+   "n": 1,
+   "sum_us": 1957.625,
+   "median_us": 1957.625,
+   "min_us": 1957.625,
+   "max_us": 1957.625
+  },
+  "_bwd_main_kernel": {
+   "n": 4,
+   "sum_us": 81774.094,
+   "median_us": 20448.577,
+   "min_us": 20406.656,
+   "max_us": 20470.283
+  },
+  "_delta_main_kernel": {
+   "n": 1,
+   "sum_us": 1404.787,
+   "median_us": 1404.787,
+   "min_us": 1404.787,
+   "max_us": 1404.787
+  },
+  "_dq_land_main_kernel": {
+   "n": 1,
+   "sum_us": 3211.246,
+   "median_us": 3211.246,
+   "min_us": 3211.246,
+   "max_us": 3211.246
+  }
+ },
+ "task_duration_us": 88347.752,
+ "per_call_launches": 7,
+ "captured_samples": 7,
+ "window_ok": true,
+ "pipe": {
+  "cube": {
+   "aic_time(us)": 49.365559,
+   "aic_cube_time(us)": 24.411691,
+   "aic_cube_ratio": 0.469211,
+   "aic_scalar_time(us)": 3.640807,
+   "aic_scalar_ratio": 0.095369,
+   "aic_mte1_time(us)": 20.290818,
+   "aic_mte1_ratio": 0.389537,
+   "aic_mte1_active_bw(GB/s)": 316.902524,
+   "aic_mte2_time(us)": 29.513482,
+   "aic_mte2_ratio": 0.555849,
+   "aic_mte2_active_bw(GB/s)": 93.751242,
+   "aic_mte3_time(us)": 0.001212,
+   "aic_mte3_ratio": 7.7e-05,
+   "aic_mte3_active_bw(GB/s)": 71.013213,
+   "aic_fixpipe_time(us)": 0.002424,
+   "aic_fixpipe_ratio": 0.000155,
+   "aic_fixpipe_active_bw(GB/s)": 0.0,
+   "aic_share": 1.0,
+   "aic_cube_share": 0.494509,
+   "aic_scalar_share": 0.073752,
+   "aic_mte1_share": 0.411032,
+   "aic_mte2_share": 0.597856,
+   "aic_mte3_share": 2.5e-05,
+   "aic_fixpipe_share": 4.9e-05
+  }
+ },
+ "iterations": 1441792,
+ "main_us": 81774.094,
+ "us_per_iteration": 1.5881
+}

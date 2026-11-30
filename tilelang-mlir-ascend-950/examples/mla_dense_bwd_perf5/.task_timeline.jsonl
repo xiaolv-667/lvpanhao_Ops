@@ -1,0 +1,5 @@
+{"action": "init", "migration_mode": null, "mode": "optimize", "phase_after": "TUNING", "phase_before": null, "scenario": "optimize", "stage_plan": [4], "ts": "2026-11-30T02:47:56Z"}
+{"action": "start", "mode": "optimize", "phase_after": "TUNING", "phase_before": "TUNING", "stage": 4, "subagent": "tilelang-op-optimizer", "ts": "2026-11-30T02:48:01Z"}
+{"action": "fail", "duration_s": 2441.0, "mode": "optimize", "phase_after": "TUNING", "phase_before": "TUNING", "reason": "runtime", "stage": 4, "stage_retry_count": 1, "subagent": "tilelang-op-optimizer", "ts": "2026-11-30T03:28:42Z", "verdict": "runtime"}
+{"action": "start", "mode": "optimize", "phase_after": "TUNING", "phase_before": "TUNING", "stage": 4, "subagent": "tilelang-op-optimizer", "ts": "2026-11-30T03:28:47Z"}
+{"action": "complete", "duration_s": 57.0, "mode": "optimize", "phase_after": "DONE", "phase_before": "TUNING", "snapshot": ["examples/mla_dense_bwd_perf5/perf_opt/MLADenseBwdOp.py"], "stage": 4, "subagent": "tilelang-op-optimizer", "ts": "2026-11-30T03:29:44Z", "verdict": "pass"}

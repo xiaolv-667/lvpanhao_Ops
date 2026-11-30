@@ -1,4 +1,4 @@
-"""Stage 4 Round 2 tuned kernels (multi-core split) for chain_speculative_sampling.
+"""Stage 4 Round 3 tuned kernels (chain | fold | locate; small-batch persistent fold) for chain_speculative_sampling.
 
 The wrapper beside this package selects between the Stage 3 baseline
 (``.._chain_speculative_sampling_kernel``) and these sources through its import

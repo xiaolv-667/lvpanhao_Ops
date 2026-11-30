@@ -1,14 +1,14 @@
 [
  {
   "op": "SSDChunkCouplingFwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261125_183730_853046_SSDChunkCouplingFwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261130_000726_588103_SSDChunkCouplingFwdOp/run.json",
   "status": "passed",
   "ct": 8,
   "cf": 0,
   "cases": 3,
   "valid": 3,
-  "lat_min": 6.16,
-  "lat_max": 54.664001
+  "lat_min": null,
+  "lat_max": null
  },
  {
   "op": "MoEPermuteAlignFwdOp",
@@ -23,69 +23,69 @@
  },
  {
   "op": "SharedExpertMLPFwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261125_103948_515964_SharedExpertMLPFwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261126_113212_605164_SharedExpertMLPFwdOp/run.json",
   "status": "passed",
   "ct": 25,
   "cf": 0,
   "cases": 6,
   "valid": 6,
-  "lat_min": 26.98,
-  "lat_max": 808.446045
+  "lat_min": 24.233,
+  "lat_max": 807.964966
  },
  {
   "op": "PagedKVCacheWriteFwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261125_181200_990273_PagedKVCacheWriteFwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261126_144507_424312_PagedKVCacheWriteFwdOp/run.json",
   "status": "passed",
   "ct": 15,
   "cf": 0,
   "cases": 7,
   "valid": 7,
-  "lat_min": 2.212,
-  "lat_max": 43.166
+  "lat_min": 1.866,
+  "lat_max": 43.368
  },
  {
   "op": "MLADenseBwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261126_062159_108360_MLADenseBwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261130_045333_549207_MLADenseBwdOp/run.json",
   "status": "passed",
   "ct": 10,
   "cf": 0,
   "cases": 5,
   "valid": 5,
-  "lat_min": 71.799004,
-  "lat_max": 964.070007
+  "lat_min": null,
+  "lat_max": null
  },
  {
   "op": "MLAVarlenBwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261126_075057_565912_MLAVarlenBwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261126_202658_105653_MLAVarlenBwdOp/run.json",
   "status": "passed",
   "ct": 12,
   "cf": 0,
   "cases": 4,
   "valid": 4,
-  "lat_min": 1664.005005,
-  "lat_max": 98835.671875
+  "lat_min": 1603.234985,
+  "lat_max": 94377.078125
  },
  {
   "op": "RoPEFwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261125_123729_120109_RoPEFwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261127_081320_789404_RoPEFwdOp/run.json",
   "status": "passed",
   "ct": 34,
   "cf": 0,
   "cases": 7,
   "valid": 7,
-  "lat_min": 4.967,
-  "lat_max": 120.106003
+  "lat_min": 3.482,
+  "lat_max": 114.846001
  },
  {
   "op": "ChainSpeculativeSamplingFwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261125_171428_406993_ChainSpeculativeSamplingFwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261126_104637_151538_ChainSpeculativeSamplingFwdOp/run.json",
   "status": "passed",
   "ct": 9,
   "cf": 0,
   "cases": 7,
   "valid": 7,
-  "lat_min": 43.518002,
-  "lat_max": 191.371002
+  "lat_min": 44.585999,
+  "lat_max": 191.507996
  },
  {
   "op": "EngramGateConvFwdOp",

@@ -1,0 +1,37 @@
+{
+ "label": "P2wl3",
+ "A_sha256": "491dab800e351403786ae38ec3a2e4a84995d25d8cf2e95190ad06e8627fc8b2",
+ "B_sha256": "b28fe43f23e8fdd6f7c6453b3c2d908e1afeeda8eb454e53415a3510e370cf6a",
+ "rows": [
+  {
+   "wl": "wl3",
+   "A_samples": [
+    55.054001,
+    55.335999
+   ],
+   "B_samples": [
+    75.625,
+    75.630997
+   ],
+   "A_median": 55.195,
+   "B_median": 75.62799849999999,
+   "delta_pct": 37.01965486004166,
+   "A_per_op": [
+    {
+     "main_kernel": 55.054001
+    },
+    {
+     "main_kernel": 55.335999
+    }
+   ],
+   "B_per_op": [
+    {
+     "main_kernel": 75.625
+    },
+    {
+     "main_kernel": 75.630997
+    }
+   ]
+  }
+ ]
+}

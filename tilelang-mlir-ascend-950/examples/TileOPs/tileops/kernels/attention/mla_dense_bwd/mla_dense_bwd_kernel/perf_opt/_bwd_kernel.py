@@ -295,6 +295,33 @@ def _geometry(batch, heads, dim_qk, dim_v, seq_q, seq_kv, is_causal):
     }
 
 
+# ---------------------------------------------------------------------------
+# 1b. Generated-code gate of the SIMD epilogue (round perf4)
+# ---------------------------------------------------------------------------
+# The epilogue fast arm is a raw ``T.simd`` chain; the failure mode of that
+# surface (``_dq_land_kernel`` DESIGN E1) is a *silent* drop of the whole SIMD
+# body -- the kernel still compiles and the output is the stale buffer.  The
+# gate makes that impossible to ship: the device source must contain the exp,
+# the narrowing convert and the packed store.
+_SIMD_TOKENS = ("vexp", "vcvt<", "vsts_pack_b32")
+_SRC_EVIDENCE = {}
+
+
+def _simd_body_gate(kernel, key):
+    if _BM != 64:
+        raise ValueError(f"SIMD epilogue needs _BM == 64 lanes, got {_BM}")
+    if not key[7]:  # a2_fast is False: the always-masked SIMT arm is the whole path
+        return None
+    src = kernel.get_kernel_source()
+    missing = [tok for tok in _SIMD_TOKENS if tok not in src]
+    if missing:
+        raise RuntimeError(
+            f"generated device code lost the SIMD epilogue ({key}): missing {missing}")
+    _SRC_EVIDENCE[key] = {"tokens": list(_SIMD_TOKENS),
+                          "lines": len(src.splitlines())}
+    return _SRC_EVIDENCE[key]
+
+
 @functools.lru_cache(maxsize=64)
 def _bwd_kernel(
     batch, heads, dim_qk, dim_v, dense_seqlen_q, dense_seqlen_kv, is_causal, scale, dtype,
@@ -377,10 +404,17 @@ def _bwd_kernel(
         T.copy(delta[b, h, m0 : m0 + _BM], dlt_u)
 
     @T.macro
-    def _scores(k_s, v_s, q_s, do_s, a_k, b_lo, st_c, dpt_c, st_u, dp_u):
-        """GA(k): s^T and dP^T, cleared every iteration, landed as half tiles."""
+    def _scores(k_s, kT_s, v_s, q_s, do_s, a_k, b_hi, b_lo, st_c, dpt_c, st_u, dp_u):
+        """GA(k): s^T and dP^T, cleared every iteration, landed as half tiles.
+
+        ``b_hi`` is free while GA runs (its last reader is the *previous* half
+        body's dQ), so the loop-invariant ``kT`` reload -- the largest MTE1 op of
+        the gradient group -- is issued here and is fully absorbed by the ``s``
+        MAD window (round aic-1d).
+        """
         T.copy(k_s, a_k)
         T.copy(q_s, b_lo)
+        T.copy(kT_s, b_hi)
         T.gemm(a_k, b_lo, st_c, transpose_B=True, clear_accum=True)
         T.copy(v_s, a_k[0:_BN, 0:dim_v])
         T.copy(do_s, b_lo[0:_BM, 0:dim_v])
@@ -399,11 +433,46 @@ def _bwd_kernel(
         if a2_fast:
             if fast:
                 # Fast arm: the whole tile is visible and fully in range.
-                with T.SimtVF(threads=128):
-                    for i, j in T.Parallel(_HN, _BM):
-                        p = T.exp(st_u[i, j] * scale - lse_u[j])
-                        p16_u[i, j] = T.cast(p, dt)
-                        dsT_u[i, j] = T.cast(p * (dp_u[i, j] - dlt_u[j]), dt)
+                # SIMD (round perf4): one key row of ``_BM = 64`` query columns is
+                # exactly one 2048-bit fp32 register, and ``lse``/``delta`` are
+                # row-invariant vectors of the same width, so the whole arm is a
+                # per-row ``vld -> vmuls -> vsub -> vexp -> vcvt -> vsts`` chain.
+                # ``vcvt(part=0, sat=False)`` leaves one narrowed value per
+                # 32-bit word (its low half) and ``vsts(dist="PK_B32")`` packs
+                # those words dense, which is why the b16 store needs the **32-bit**
+                # lane mask ``pset(32, ...)`` (16-bit mask = half the slots written,
+                # see ``_dq_land_kernel`` repro CONST-950-vcvt-narrow-store-pack-b32).
+                #
+                # The argument is an **fma**, not a separate mul+sub: the frozen
+                # SIMT arm compiles `(st * scale) - lse` to a contracted
+                # multiply-add, and `vaxpy` reproduces it bitwise
+                # (probe_arg_vs_exp.py: fma 786432/786432, mul+sub 4149/786432
+                # differ by 1 ulp, => dk/dv not bitwise).  `vexp` on the identical
+                # argument is also bitwise equal to `expf` (786432/786432).
+                with T.SimdVF():
+                    _m32 = T.simd.pset(32, "PAT_ALL")
+                    _m16 = T.simd.pset(16, "PAT_ALL")
+                    _p32 = T.simd.alloc_local((1,), "float32")
+                    _nl = T.simd.alloc_local((1,), "float32")
+                    _nl[0] = T.simd.vneg(T.simd.vld(lse_u[0]))
+                    for _i in T.serial(_HN):
+                        _p32[0] = _nl[0]
+                        T.simd.vaxpy(_p32[0], T.simd.vld(st_u[_i, 0]), scale)
+                        _p32[0] = T.simd.vexp(_p32[0], _m32)
+                        T.simd.vsts(
+                            p16_u[_i, 0],
+                            T.simd.vcvt(_p32[0], dt, part=0, sat=False, mask=_m16),
+                            _m32, "PK_B32", extent=_BM)
+                        T.simd.vsts(
+                            dsT_u[_i, 0],
+                            T.simd.vcvt(
+                                T.simd.vmul(
+                                    _p32[0],
+                                    T.simd.vsub(T.simd.vld(dp_u[_i, 0]),
+                                                T.simd.vld(dlt_u[0]), _m32),
+                                    _m32),
+                                dt, part=0, sat=False, mask=_m16),
+                            _m32, "PK_B32", extent=_BM)
             else:
                 with T.SimtVF(threads=128):
                     for i, j in T.Parallel(_HN, _BM):
@@ -441,20 +510,23 @@ def _bwd_kernel(
         ``clear_prev`` replaces ``clear_accum=(kq == loop_st)`` because the first
         iteration now initialises the accumulators one half body late.
         """
-        T.copy(pT_p, a_p)
-        T.copy(doT_p, b_hi[0:dim_v, 0:_BM])
-        T.gemm(a_p, b_hi[0:dim_v, 0:_BM], dv_c, transpose_B=True,
-               clear_accum=clear_prev)
+        # round aic-1 (order only): the dQ block first.  Its ``kT`` reload is the
+        # largest MTE1 op of the group (36 864 B) and it is loop invariant, so at
+        # the head of the group it lands under the preceding dP MAD while ``b_hi``
+        # is still free (last read by the *previous* half body's dQ).
+        # Same dsT tile as dK's A operand; here the transpose is done by the
+        # L1 -> L0A transposing copy (MTE1), not by a vector scatter.
+        # (``kT`` was loaded into ``b_hi`` by ``_scores``.)
+        T.copy(dsT_p, a_t)
+        T.gemm(a_t, b_hi, dq_c, transpose_A=True, transpose_B=True, clear_accum=True)
         T.copy(dsT_p, a_k[0:_BN, 0:_BM])
         T.copy(qT_p, b_hi[0:dim_qk, 0:_BM])
         T.gemm(a_k[0:_BN, 0:_BM], b_hi[0:dim_qk, 0:_BM], dk_c, transpose_B=True,
                clear_accum=clear_prev)
-        # Same dsT tile as dK's A operand; here the transpose is done by the
-        # L1 -> L0A transposing copy (MTE1), not by a vector scatter.
-        T.copy(dsT_p, a_t)
-        # kT must be reloaded into b_hi AFTER qT/doT (DESIGN.md 9.2).
-        T.copy(kT_s, b_hi)
-        T.gemm(a_t, b_hi, dq_c, transpose_A=True, transpose_B=True, clear_accum=True)
+        T.copy(pT_p, a_p)
+        T.copy(doT_p, b_hi[0:dim_v, 0:_BM])
+        T.gemm(a_p, b_hi[0:dim_v, 0:_BM], dv_c, transpose_B=True,
+               clear_accum=clear_prev)
         # dQ accumulates across blocks -> hardware store-atomic into fp32.
         T.set_atomic("add", "float32")
         T.copy(dq_c, dq_acc[b, m0_p : m0_p + _BM, h, :])
@@ -565,7 +637,7 @@ def _bwd_kernel(
                 m0_a = kq_a * _BM
                 _fill(q, dout, lse, delta, q_s0, do_s0, qT_s0, doT_s0,
                       lse_u0, dlt_u0, b, h, m0_a)
-                _scores(k_s, v_s, q_s0, do_s0, a_k, b_lo, st_c, dpt_c, st_u0, dp_u0)
+                _scores(k_s, kT_s, v_s, q_s0, do_s0, a_k, b_hi, b_lo, st_c, dpt_c, st_u0, dp_u0)
                 _epilogue(sid, st_u0, dp_u0, p16_u, dsT_u, lse_u0, dlt_u0,
                           pT_s0, dsT_s0, n0, m0_a)
                 # GB(k-1) reads version B, i.e. the previous half body.  The
@@ -580,7 +652,7 @@ def _bwd_kernel(
                     m0_b = kq_b * _BM
                     _fill(q, dout, lse, delta, q_s1, do_s1, qT_s1, doT_s1,
                           lse_u1, dlt_u1, b, h, m0_b)
-                    _scores(k_s, v_s, q_s1, do_s1, a_k, b_lo, st_c, dpt_c, st_u1, dp_u1)
+                    _scores(k_s, kT_s, v_s, q_s1, do_s1, a_k, b_hi, b_lo, st_c, dpt_c, st_u1, dp_u1)
                     _epilogue(sid, st_u1, dp_u1, p16_u, dsT_u, lse_u1, dlt_u1,
                               pT_s1, dsT_s1, n0, m0_b)
                     # GB(k-1) reads version A (this iteration's A half).
@@ -595,10 +667,12 @@ def _bwd_kernel(
             # every even-length key block (DESIGN.md 3.3 note 10 / 9.2).
             last = loop_ed - 1
             if (n_it % 2) == 1:
+                T.copy(kT_s, b_hi)
                 _gradients(pT_s0, dsT_s0, doT_s0, qT_s0, kT_s, a_k, a_p, a_t, b_hi,
                            dq_c, dk_c, dv_c, dq_acc, b, last * _BM, h,
                            last == loop_st)
             else:
+                T.copy(kT_s, b_hi)
                 _gradients(pT_s1, dsT_s1, doT_s1, qT_s1, kT_s, a_k, a_p, a_t, b_hi,
                            dq_c, dk_c, dv_c, dq_acc, b, last * _BM, h,
                            last == loop_st)
@@ -618,7 +692,9 @@ def _bwd_kernel(
             T.copy(out_k, dk[b, kown : kown + _HN, h, :])
             T.copy(out_v, dv[b, kown : kown + _HN, h, :])
 
-    return tilelang.compile(_bwd_main, target="ascend")
+    kernel = tilelang.compile(_bwd_main, target="ascend")
+    _simd_body_gate(kernel, (batch, heads, dim_qk, dim_v, seq_q, seq_kv, dtype, a2_fast))
+    return kernel
 
 
 def _launch(batch, heads, dim_qk, dim_v, seq_q, seq_kv, is_causal, scale, dtype, a2_fast=True):

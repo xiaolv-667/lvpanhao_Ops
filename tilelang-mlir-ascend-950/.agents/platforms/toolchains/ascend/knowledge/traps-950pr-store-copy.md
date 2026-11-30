@@ -392,3 +392,50 @@ T.ascend_pipe_barrier("PIPE_MTE3")                         # 每块一次出口�
 边界：`eid` 必须按张量区分（K=0 / V=1），否则第二次 `wait_flag` 可能被上一次的 set 满足；
 关闭自动调度后新增缓冲/相位必须自己补 flag 对，任何改动都要重跑 L0/L1/L2/boundary 与
 重复发射一致性检查（本例 3 次连发逐字节一致）；结论限于 SIMT VF + 数据相关行号的 UB→GM 散写。
+
+---
+id: TRAP-950-cross-cta-first-write-owns
+kind: trap
+status: verified
+origin_task: mla_dense_bwd-MLADenseBwdOp-20261127T081604Z (Stage 4, aux launch region)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-27
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro-missing
+provenance: examples/mla_dense_bwd_aux_perf1/perf_opt/opt_log.md §2.2–§2.4（逐位 + L0-14 + 28 核派发时序模型）
+apis: [T.set_atomic, T.set_atomic_none, T.copy]
+dtype: [float32]
+---
+
+# "首个写回块写非原子、其余原子加"（消 ZerosLike）在跨 CTA 归约上不成立
+
+repro 待补说明：最小 repro 尚未独立化；任务内复现 = `perf_opt/MLADenseBwdOp_r1_c1_firstwrite.py`（相对生产 kernel 的
+4 行 diff）+ `perf_opt/verify_parity.py --case ds-v3-4k-bfloat16`，日志 `logs/round1/parity_4k_c1.log`、
+`L0-14` 契约日志见同目录 `opt_log.md` §2.3。
+
+**场景**：key-stationary 反传 kernel 用 fp32 GM 累加器 + store-atomic 累加 `dq`，调用方先
+`torch.zeros` 清零。想省掉这次清零，让每个 CTA 对"自己的第一次 dq 写回"用普通 store、其余原子加，
+期望 `x + 0 == x` 使结果逐位不变。
+
+**两个独立的阻塞，任一都足以否决整族写法**：
+
+1. **无跨 CTA 顺序（时序）**。`dq` 的每个 (行块, head) 不是单写者：`grid=(h,b,key_tile)`、`_BN=96/_BM=64`
+   的 causal 循环下，行块 `m` 由所有 `loop_st(t)=floor(96t/64) ≤ m` 的 CTA 各写一次 ⇒
+   **1…86 个并发写者（8k 平均 43.3，4k 22.0，3k 16.7；只有行块 0 是单写者）**。
+   "首个写回"的 CTA（`loop_st(t*) == m`）在 wall-clock 上**不是第一个到达**：28 核按 bid 顺序取 CTA，
+   t 的起始 ≈ `(Σ_{u<t} iters_u)/28`（8k 的 1 CTA 迭代 ≈ 1.524 µs），于是它的 plain store 落在竞争者之后
+   **4.6 µs（m=1）… 85.6 µs（m=64）** ⇒ 把先到的原子加结果整块覆盖。
+   实测（ds-v3-4k，同进程同输入）：`dq` **77 772 627 / 100 663 296 cell 越界（77.26%）、max_abs 2.156
+   （ref |max| 6.438）**；`dk/dv` 逐位不变（改动没碰它们）。注意 baseline 自身 dq 也不逐位可复现
+   （run-to-run 6 485 cell 差、max 4.883e-04 的原子顺序抖动），所以判据不能用"逐位"而必须用
+   "整块丢失"量级（本处相差 4 个数量级）。
+2. **契约（与时序无关，更硬）**：冻结套件 `L0-14 store-atomic-prefilled` 要求 kernel 对**调用方预填**
+   的缓冲做加（P5 契约）。任何"kernel 自己拥有某个 dq 元素的初始化"的写法都必然违反它——实测
+   `12288/12288` cell 不符（`Mismatched ... greatest absolute difference: 0.1445`）。
+   ⇒ "消掉调用方清零"与"保持 store-atomic 契约"**互斥**；要改只能改契约（测试+wrapper+DESIGN，设计层）。
+
+**可用形态**：(a) 保持调用方清零 + 全原子加（现状）；(b) 跨 block barrier 后分相位（本工具链
+`ascend.batch_schedule` 的跨 block barrier **未认证**）；(c) query-stationary 重算 dq 使每行块单写者
+（改 tile/GEMM 归属且算力翻倍）。判据：先数"每个目标元素的并发写者数"，>1 就必须有 grid 级顺序，
+否则 plain store 只能作为**已知不安全**的实验分支存在。

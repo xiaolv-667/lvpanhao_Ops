@@ -1,0 +1,34 @@
+| case | dtype | base_1127 | v5_run1 | v5_run2 | ab_base |
+|---|---|---|---|---|---|
+| ds-v3-4k | bfloat16 | 10416 / 45.53% / 0.561 | 12950 / 36.62% / 0.431 | 12940 / 36.65% / 0.424 | 10410 / 45.56% / 0.558 |
+| ds-v3-4k | float16 | 10421 / 45.51% / 0.551 | 12950 / 36.62% / 0.418 | 12946 / 36.63% / 0.425 | 10412 / 45.55% / 0.558 |
+| ds-v3-b2-8k | bfloat16 | 73928 / 51.31% / 0.563 | 95164 / 39.86% / 0.426 | 95146 / 39.87% / 0.425 | 73978 / 51.28% / 0.562 |
+| kimi-k2-8k | bfloat16 | 18225 / 52.03% / 0.581 | 23473 / 40.40% / 0.435 | 23477 / 40.39% / 0.430 | 18218 / 52.05% / 0.581 |
+| ds-v2-lite-3k | bfloat16 | 3145 / 42.41% / 0.539 | 3875 / 34.43% / 0.421 | 3878 / 34.40% / 0.416 | 3134 / 42.56% / 0.550 |
+
+ds-v3-4k     bfloat16  v5_med=12940/12950 vs 1127 +24.3% | vs A/B +24.3% | A/B vs 1127 -0.06%
+ds-v3-4k     float16   v5_med=12946/12950 vs 1127 +24.3% | vs A/B +24.3% | A/B vs 1127 -0.09%
+ds-v3-b2-8k  bfloat16  v5_med=95146/95164 vs 1127 +28.7% | vs A/B +28.6% | A/B vs 1127 +0.07%
+kimi-k2-8k   bfloat16  v5_med=23473/23477 vs 1127 +28.8% | vs A/B +28.8% | A/B vs 1127 -0.04%
+ds-v2-lite-3k bfloat16  v5_med=3875/3878 vs 1127 +23.2% | vs A/B +23.6% | A/B vs 1127 -0.35%
+
+base_1127 ds-v3-4k     main=   9603.7 delta= 186.1 land=  400.6 zeros= 220.0
+v5_run1   ds-v3-4k     main=  12149.6 delta= 186.4 land=  401.9 zeros= 207.1
+v5_run2   ds-v3-4k     main=  12140.8 delta= 186.4 land=  400.5 zeros= 207.9
+ab_base   ds-v3-4k     main=   9608.9 delta= 187.1 land=  400.3 zeros= 208.3
+base_1127 ds-v3-4k     main=   9607.4 delta= 187.1 land=  400.9 zeros= 221.4
+v5_run1   ds-v3-4k     main=  12150.4 delta= 186.9 land=  400.9 zeros= 207.3
+v5_run2   ds-v3-4k     main=  12146.9 delta= 186.2 land=  401.5 zeros= 207.3
+ab_base   ds-v3-4k     main=   9613.3 delta= 186.3 land=  401.0 zeros= 207.0
+base_1127 ds-v3-b2-8k  main=  70641.5 delta= 714.2 land= 1601.4 zeros= 966.7
+v5_run1   ds-v3-b2-8k  main=  91879.3 delta= 714.8 land= 1602.7 zeros= 962.7
+v5_run2   ds-v3-b2-8k  main=  91863.7 delta= 716.5 land= 1602.7 zeros= 958.3
+ab_base   ds-v3-b2-8k  main=  70695.8 delta= 718.4 land= 1601.5 zeros= 958.8
+base_1127 kimi-k2-8k   main=  17413.7 delta= 187.2 land=  402.6 zeros= 217.3
+v5_run1   kimi-k2-8k   main=  22670.3 delta= 187.2 land=  403.0 zeros= 207.5
+v5_run2   kimi-k2-8k   main=  22671.8 delta= 188.1 land=  403.1 zeros= 209.3
+ab_base   kimi-k2-8k   main=  17416.7 delta= 186.7 land=  402.6 zeros= 207.3
+base_1127 ds-v2-lite-3k main=   2859.4 delta=  71.7 land=  151.0 zeros=  58.9
+v5_run1   ds-v2-lite-3k main=   3600.6 delta=  71.9 land=  150.5 zeros=  47.6
+v5_run2   ds-v2-lite-3k main=   3602.8 delta=  72.4 land=  150.4 zeros=  47.7
+ab_base   ds-v2-lite-3k main=   2860.2 delta=  72.1 land=  151.1 zeros=  46.7

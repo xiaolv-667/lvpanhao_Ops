@@ -171,3 +171,63 @@ block 256×128×128, ns=3, 28 Cube 核）：
 
 边界：结论限于 bf16/fp16、`T.SimdVF` 显式 SIMD 链、本工具链；`tl.enable_fast_math` 全局开启
 的效果（会影响 kernel 内所有超越函数）未单独测。
+
+---
+id: PL-950-persistent-grid-round-robin
+kind: pattern
+status: verified
+origin_task: ssd_chunk_coupling-SSDChunkCouplingFwdOp-20261129T182208Z (Stage 4 round 4)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-29
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/PL-950-persistent-grid-round-robin.py
+---
+
+# 独立输出面板轴上的 persistent 28 块网格 + 轮转取号（只在 panels > 核数 时分派）
+
+当算子的并行轴是**互相独立的输出面板**（每面板一份完整的 C/B 载入 + 一次 GEMM + 一次写回），
+且 `panels > #Cube 核` 时，`grid = panels`（一块一面板）会把 makespan 量化到整波：
+`panels = k*28 + r` ⇒ 最后 `r` 块独占一波、其余核空转，且每块都要付一次载入前言。
+改成 `grid = 28`（每核一块）+ **轮转取号** `pid = bid + w*28`（`w = 0..nlocal-1`，
+`nlocal = ceildiv(panels - bid, 28)` 并夹到 0）后：
+
+- 尾波消失（最后 `r` 个任务落在前 `r` 块的第二个任务里，与其它块的下一个任务并行）；
+- 每块的任务体不变，但 **buffer 声明在任务循环之外**，于是第 n+1 个面板的 C/B 载入与
+  第 n 个面板的 epilogue 写回在同一个块内重叠（跨任务软件流水）。
+
+实测（`_ssd_chunk_coupling_kernel`，`tril(C @ B^T)`，Q=256/N=128，fp16/bf16，
+msopprof `Task Duration`，单次算子调用 = 一次采集，A/B/B/A 同窗口）：
+
+| 用例 | panels | 基线块数/波次 | persistent | Task Duration | L2 搬运 |
+|---|---:|---|---|---:|---|
+| mamba2-2p7b bf16 | 32 = 28+4 | 32 / 2 波 | 28 块，4 块跑 2 个任务 | 11.52 → **9.43 µs（−18.2%）** | 8.02 → 8.01 MB（相同） |
+| grouped-prefill fp16 | 288 = 28×10+8 | 288 / 10.3 波 | 28 块，8 块跑 11 个、20 块跑 10 个 | 54.94 → **42.88 µs（−22.0%）** | 72.14 → 72.01 MB（相同） |
+| mamba2-780m fp16 | 16 < 28 | 16 / 0.57 波 | 28 块（16 块跑 1 个、12 块空转） | 6.04 → **6.53 µs（+6.6%，回退）** | 4.01 MB |
+
+**分派准则（本条的边界就是这条规则）**：`panels > #cores` 才用 persistent。
+`panels <= #cores` 时没有"第二个任务"可调度，任务循环 + 动态 `pid` 解码是纯开销：
+上表 780m（16 面板）回退 6.6%，同一实现在 `nb=16`（每块 1 个任务）也回退 3.6%
+⇒ 回退来自**循环包装本身**，不是空转块。故生产实现在 `lru_cache` 工厂内按
+`panels > 28` 选择两个编译期常量 grid 的产物（grid 必须是编译期常量，选择在
+per-shape 编译时完成一次，调用路径零成本）。
+
+配套实测结论：
+- **收益机制是"消尾波 + 跨任务流水"，不是多搬运**：两结构的 main-memory 字节数逐项相同
+  （msprof `Memory.csv`：读 36.01 vs 36.14 MB、写 36.00 vs 36.00 MB），差异全在达成带宽
+  （1.31 → 1.69 TB/s）。任何"persistent 少跑了数据"的猜测可据此排除。
+- **panel 数不是 28 整数倍也不值得再拆**：grouped 288 = 28×10+8 的最忙核做 11 个任务
+  （理论 −6.5%），但该 kernel 在 1.69 TB/s 已到内存地板，尾块的富余带宽被其余核吸收；
+  把 8 个尾面板按行带再拆会引入 1.25× 读放大（本算子实测 +43~+50%，见 opt_log P4/c-band）。
+- `panels` 很小时（本例 16）persistent 恒回退，不要用"固定块数 = 核数"作为统一策略。
+- 与 roofline 验收模型的关系：grouped 从 54.94 → 42.88 µs 后，`acceptance.py` 用
+  `compute_units.json` 的 `vector` 峰值（47 TFLOPS）当 MFU 分母会算出 119.9% > 100%
+  ⇒ 触发 `invalid_acceptance`（详见 origin_task 的 `perf_opt/opt_log.md` §1）。根因是
+  该算子的 FLOPs 在 Cube 上执行、denominator 却取 Vector 峰值，不是采集缺陷；字节侧
+  110% 属平台已声明的 L2 常驻上界（写-only 路径实测 1.67–1.89 TB/s，见
+  CONST-950-zeroslike-write-bw）。**看 persistent 的收益时以 `Task Duration` 与搬运字节为准，
+  不要用该 MFU 的绝对值。**
+
+复现：`repro/PL-950-persistent-grid-round-robin.py` 把结构缩到「一个面板 = 一个 128×128
+tile、K=64、fp16、panels=32」的最小形态，两种 grid 的输出**逐位相同**（max|Δ| = 0），
+并打印墙钟比（实测 92.9%，该缩例只剩消尾波、无跨任务流水可叠）。

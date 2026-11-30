@@ -1,0 +1,4 @@
+{"action": "init", "migration_mode": null, "mode": "optimize", "phase_after": "TUNING", "phase_before": null, "scenario": "optimize", "stage_plan": [4], "ts": "2026-11-26T10:12:56Z"}
+{"action": "start", "mode": "optimize", "phase_after": "TUNING", "phase_before": "TUNING", "stage": 4, "subagent": "tilelang-op-optimizer", "ts": "2026-11-26T10:13:01Z"}
+{"action": "complete", "duration_s": 1875.0, "mode": "optimize", "phase_after": "DONE", "phase_before": "TUNING", "snapshot": ["examples/chain_speculative_sampling_perf3/perf_opt/ChainSpeculativeSamplingFwdOp.py"], "stage": 4, "subagent": "tilelang-op-optimizer", "ts": "2026-11-26T10:44:16Z", "verdict": "pass"}
+{"action": "verify", "mode": "optimize", "phase_after": "DONE", "phase_before": null, "ts": "2026-11-26T14:56:50Z", "verdict": "ok"}

@@ -1,0 +1,62 @@
+{
+  "artifact_hashes": {
+    "examples/mla_dense_bwd/_bwd_kernel/DESIGN.md": "aa91682e1a64befc4ec1bab0f3e2e0314661912844d0220bc3adf4ceaf2ed489"
+  },
+  "budget": {
+    "max_stage4_experiments": null,
+    "max_subagent_dispatches": null,
+    "max_wallclock_s": null
+  },
+  "current_stage": 2,
+  "design_md_path": "examples/mla_dense_bwd/_bwd_kernel/DESIGN.md",
+  "env_check_passed": false,
+  "failure_reason": null,
+  "final_artifact": null,
+  "hardware_id": "ascend-950pr-9579",
+  "kernel_opt_py_path": "examples/mla_dense_bwd/_bwd_kernel/perf_opt/_bwd_kernel.py",
+  "kernel_py_path": "examples/mla_dense_bwd/_bwd_kernel/_bwd_kernel.py",
+  "last_failure_reason": null,
+  "last_updated": "2026-11-29T17:40:06Z",
+  "max_retry": 3,
+  "migration_mode": "harness",
+  "operator_name": "_bwd_kernel",
+  "perf_feedback": null,
+  "perf_iteration": {
+    "consecutive_no_improvement": 0,
+    "count": 0,
+    "last_improvement": 0.0
+  },
+  "perf_tuning_requested": null,
+  "phase": "REVIEW",
+  "platform_config": {
+    "hardware": "0f2c8d59d2fce13995a3266d66e34d18dc2b602d7533779b6455af426b727f1c",
+    "toolchain": "02257b6fc82378310c1d827b0cb2ecddac03b18f2fdcd3c19072baf29cae0078"
+  },
+  "project_name": "mla_dense_bwd",
+  "retry_count": 0,
+  "review_md_path": "examples/mla_dense_bwd/_bwd_kernel/REVIEW.md",
+  "scenario": "migration",
+  "stage3_failure_breakdown": {
+    "precision_fail": 0,
+    "runtime_fail": 0
+  },
+  "stage_plan": [
+    1,
+    2,
+    3
+  ],
+  "stage_retry_count": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+  },
+  "stage_status": {
+    "1": "completed"
+  },
+  "task_id": "mla_dense_bwd-_bwd_kernel-20261129T170207Z",
+  "toolchain_id": "ascend",
+  "user_requirement": "设计修订（探针先行）：用 L1->L0B 转置免掉 qT_s/doT_s 的第二遍 GM 读（varlen 探针实测该转置拷贝约 0 代价：350.1 vs 350.3 ns、323.2 vs 324.1 ns；缺 transpose=True 会 507015 而非静默）。腾出的 L1 用于试设计里从未实测的 V=3 预取深度。硬门槛：探针在部署体 51dc0e81 上同 session 交替 A/B，收益 >=5% 才修订，否则 DESIGN 保持 v5 并记录证伪。"
+}

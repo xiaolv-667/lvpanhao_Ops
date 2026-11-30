@@ -1,6 +1,6 @@
 """Adoption alias: the module name the op wrapper's perf_opt switch imports.
 
-The Round 2 tuned kernel lives in ``ChainSpeculativeSamplingFwdOp.py`` next to
+The Round 3 tuned kernel lives in ``ChainSpeculativeSamplingFwdOp.py`` next to
 this file (same Stage 3 factory signature ``(batch, num_draft, vocab) ->
 callable``, same seven-argument call contract).  Adopting it is a copy of these
 two files into ``…/chain_speculative_sampling_kernel/perf_opt/`` plus the

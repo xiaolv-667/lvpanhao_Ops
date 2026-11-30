@@ -85,3 +85,34 @@ correctness 10/10、5/5 msprof capture 有效、`invalid_*` 全 0，未消耗任
 - 多个 kernel 的 op 依然引用 `t_op_us`（一次调用所有 kernel 求和），本任务的 `latency_us` 落在 helper `ZerosLike/Range` 上（子毫秒级），与真实算子时间差 1-2 个数量级。
 - 旋转/静态多版本调度在编译日志里的 `Z3 ... unsat, falling back to topological sort` 是设计取舍的可见痕迹（版本化 buffer 的访问重写无法表达滞后消费），只要 capture 有效、`invalid_*` 为 0 就不属于编译失败，不要据此进调试闭环。
 - per-request 写回窗口的验证要跑在集成后的 op 路径上（op → wrapper → kernel），判据是「request 1 的 key 0..63 全非零 + 按 (request, head) 切片比参考」，并且参考要固定 kernel 实际消费的 `lse`/`delta`（本轮 4 切片 ~16.8M 元素 0 超差，最差 gap dq 9.8e-3 / dk 1.2e-2 / dv 1.2e-2）。
+
+## Stage 5 (integrate) Retrospective — v5（L0B 常驻 `k` + `(64,64)` 三槽 chunk）采纳判决 — 2026-11-29
+
+本轮不是"再集成一次"，而是**用生产报告口径给 v5 判生死**。结论：**v5 拒收并回滚**。集成本身零失败
+（correctness 10/10、5/5 msprof 有效、`invalid_*` 全 0、0 attempt），失败的是"采纳"这一判定，而判定失败
+的根因是**Stage 3 的 A/B 参照选错了**。
+
+### Skill Flow Issues
+
+| area | issue | evidence | suggested_doc_change | vp_type |
+|---|---|---|---|---|
+| Verify-flow（严重） | **Stage 3 的 A/B oracle 不是"当前生效的源"**：`_bwd_kernel_v4_rot_frozen.py`（md5 `e0d6e9a7`，2026-11-26 的 v4）是 11-27 已被 `perf_opt`（md5 `81818fc0` = v4 + perf4 SIMD epilogue + aic-1 order）取代的旧构建，后者在 11-27 的生产报告里已是 73.9 ms。v5 相对 v4（99.1 ms）确实 −4.0%，但相对部署基线是 +28.7% ⇒ 整轮设计收益判断反号 | `history_version/_bwd_kernel_v4_rot_frozen.py`（mtime 11-29 13:42，内容 = 11-26 v4）；`reports/tileops/20261126_040450_369928` 8k 99.1 ms vs `20261127_103123_687414` 8k 73.9 ms；本轮 `_bwd_kernel_v4_rot_frozen.py` 明写"作 J1/J3 oracle" | Stage 3/4 的验收段强制一条机检：**A/B 基线必须是「wrapper 实际 import 的文件」的 sha**（`inspect` 取 `__module__`/`co_filename` 后 sha256），并把该 sha 写进四出口与 perf_records；history_version 里的冻结件只能当"数值等价 oracle"，不能当"性能基线" | R |
+| Integrate-flow（严重） | **`integrate_kernel.py` 只写 baseline 路径，而 wrapper 的生效 import 是 `perf_opt`**：照脚本输出 `[ok] integration complete` + `wrapper_rewritten=false` 直接跑报告，测到的是旧内核，本轮若不手工把 v5 覆盖到 `perf_opt/_bwd_kernel.py`，会把 v5 的 0 收益记成"完成" | 脚本输出 `wrapper_rewritten=false`；`perf_opt/_bwd_kernel.py` 报告前 sha `51dc0e81`（=旧），覆盖后 `839dc89c`（=v5）；`mla_dense_bwd_kernel/integration_log.md#生效路由` | 脚本在结束时解析 wrapper 的 `from .{op_slug}_kernel[.perf_opt].{func} import` 的实际目标：若目标不是刚写入的 baseline，输出 `[warn] active source is {path} (sha X); baseline path written but inactive`，或直接提供 `--write-active`（同时备份） | R |
+| Integrate-flow | `rewrite_wrapper_import` 的早退正则会被**注释行**命中：wrapper 第 87 行 `# from .mla_dense_bwd_kernel import _bwd_kernel, ...` 满足 `from \.{op_slug}_kernel(?:\.\w+)?\s+import`，于是脚本报 "already integrated"，而真正的生效 import 是 `.{op_slug}_kernel.perf_opt._bwd_kernel`（正则的 `(?:\.\w+)?` 只允许一个点段，匹配不到，也无法识别为"已集成"） | `integrate_kernel.py:270-282`；wrapper `mla_dense_bwd.py:87` vs `:91-93` | 早退前先剥离注释（或在 `re` 里加 `(?m)^(?!\s*#)`），并要求匹配到的模块名与 `find_conductor_file` 的写入目标一致才算"已集成" | R |
+
+### Value Point Proposals
+
+| title | vp_type | evidence | repro | toolchain_stamp | target_doc |
+|---|---|---|---|---|---|
+| **v5（L0B 常驻 `k` + 三槽 chunk 池）在部署基线上是 23–29% 的回归，不可采纳**：生产报告口径两次运行 8k 95 164 / 95 146 µs、kimi 23 473 / 23 477、4k 12 950 / 12 940（fp16 12 950 / 12 946）、3k 3 875 / 3 878；同 session A/B 部署基线 8k 73 978、kimi 18 218、4k 10 410 / 10 412、3k 3 134。MFU 39.9%/36.6%/40.4%/34.4% vs 51.3%/45.6%/52.1%/42.6%，cube 0.425 vs 0.563。逐 launch 只有主 pass 变化（8k main 91 879/91 864 vs 70 696），`_delta`/`_dq_land`/`ZerosLike` 四次运行逐项同值 | D | `reports/tileops/20261129_150519_586338_MLADenseBwdOp/run.json`、`…_151029_929592…`、`…_151337_595658…`（A/B）、`…_152156_604330…`（回滚后）；`mla_dense_bwd_kernel/integration_log.md#Stage 5 v5 round` | `cd examples/TileOPs && TILEOPS_TASK_DIR=<task_dir> TMPDIR=/workspace /workspace/venv-ascend950/bin/python -m tileops.reporting.cli run --op MLADenseBwdOp --prof-mode msprof`（每次先 `rm -rf /tmp/tileops_msprof_*`） | tilelang 0.1.15 / CANN 9.2.1 / ascend-950pr-9579 | 平台 knowledge `bottlenecks.md`（"在 aic-1 order 之上再做 L0B 常驻"是负向结论）+ `gemm-tiles.md` |
+| **"harness ↔ 生产报告差 26%"是伪命题：同一二进制下两种口径差 ≤2.6%**。部署基线：op 路径 Event 实测 75.899 ms vs 生产 msprof 73 978 µs（−2.5%）；v5：95.132 ms vs 95 146 µs（+0.01%）。所谓 26% 来自把 **v5 的 host 数**（95.1）与 **aic-order 的生产数**（73.9）相减——那是两个不同内核 | D | `evidence/s5/check_b2s8k_op.py` 的 `op T_op`（v5 95.132 / aic-order 75.899）；四份 `run.json` 的 `t_op_us` | `PYTHONPATH=examples/TileOPs TILEOPS_TASK_DIR=<task_dir> … check_b2s8k_op.py --heads 0 --reps 3`（基线）/`--heads 0,127 --reps 2`（v5） | 同上 | `tilelang-op-optimize`（口径判定）+ integrator 判定规则 |
+| **"窗口/小 launch 是否同值"是口径漂移的判别器**：同一次报告里 `_delta_main_kernel`（714-718 µs）、`_dq_land_main_kernel`（1601-1605 µs）、`ZerosLike`（958-967 µs）在 4 次运行、跨 2 天逐项同值，而主 pass 差 30% ⇒ 采集口径/机器未变，差异是内核本身，可直接判回归，不需要再纠结 caliber | P | 上表逐 launch 段（`msprof.t_op_breakdown`） | 任一 run.json：`python -c "…performance.cases[i].msprof.t_op_breakdown…"` | 同上 | integrator 判定规则（报告可信度自检） |
+| C：**"相对上一版 −4%"可以是真话、同时是错误决策**——v5 确实比 11-26 的 v4 快 4%，但 11-27 的 aic-1 order 已经把 v4 提速 25%，于是 v5 相对部署面是 +28.7%。凡"改进量"，必须同时写清"相对谁（sha）"，以及在部署链上的位置 | C | 11-26 报告 8k 99 091.7 µs（v4）→ 11-27 报告 73 928.0（perf_opt aic-1）→ 本轮 v5 95 146 | 三份 `run.json` 的 8k `t_op_us` 按时间排序 | 同上 | 待定（并入 Stage 3/4 验收模板） |
+
+### Transferable Lessons（可迁移教训）
+
+- **性能基线只能取"wrapper 实际 import 的文件"**：用 `inspect` 拿到 `_bwd_kernel.__module__` / `co_filename` 再算 sha，写进结论。history_version 里的冻结件是"数值等价 oracle"，拿它当性能基线会让整轮设计判断反号（本轮 −4% vs +28.7%）。
+- **同一二进制下，host Event 与生产 msprof 是一致的**（75.9 vs 74.0；95.13 vs 95.15）；当有人报"harness 与报告差 26%"时，先确认两边测的是不是同一个 sha——本轮那 26% 完全是两个内核之差。
+- **多 launch 算子用"小 launch 是否同值"判口径**：`_delta`/`_dq_land`/`ZerosLike` 三次运行逐项同值 ⇒ 机器与采集没变，剩下的差异归内核；这比反复重跑整报告快得多。
+- **v5 这类"L0B 常驻 + 细粒度 chunk"在 auto-schedule 上不划算**：主 pass 上 +30%，而容量逐字节不变、`dk/dv` 逐位不变 ⇒ 收益方向本身错了（本轮把它变成了设备上的负面实测），不要在 aic-1 order 之上重试同一思路；若仍要动 L0B，先按 aic-order 体做同 session A/B 再进设计。
+- **回滚也要有证据链**：回滚后必须再跑一次生产报告确认回到基线（本轮 8k 73 971.9 / MFU 51.28% / cube 0.563），并把 `perf_opt` 与 baseline 两条路径的 sha 都写进 integration_log；`{func}_DESIGN.md` 因是 Stage 1 交付件、须与任务目录同源而**不回滚**，这一分歧必须在日志里显式说明。

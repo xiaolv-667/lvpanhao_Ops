@@ -707,3 +707,88 @@ msprof 给了同一结论的独立算法：单次 launch 的 `Σ(aic_time)/28 = 
 - 从生成源核对片上预算时，先确认**偏移单位**（元素 vs 字节）与 dtype 宽度，再确认**展开是否复制 scratch**：两处形状展开（本例 2-tile）会把同一逻辑缓冲变成多份物理分配（UB 表因此少算 24 KB），而 L1 表恰好正确（元素 ×2 B）。
 - "调度等价"的最强证据是对**冻结且已生产验证的实现**逐位对照（`dk/dv` bit-exact），而不是 fp64 容差对照：前者能抓住"读错版本"这类只在部分块上出现的错误，且给 Stage 3 一个可执行的回归门。
 - 评估性能重设计时，必须当场同时测"改动前"与"改动后"：跨日/跨上下文有 ~3% 抖动，单侧测量会把抖动误读成收益；把"跑间抖动"写进验收口径，比写一个精确到小数点后三位的目标值更有用。
+
+## Stage 1 (design, 探针轮) Retrospective — 2026-11-29 — 「填充字节」修订：探针判定 **不修订**
+
+### 结论
+
+任务是「降低每迭代填充字节」的设计修订，但要求**先探针后修订**（门槛：同 session 交替 A/B、mixed 或 8x4k ≥5%）。
+四个探针（P1 / P2 / P12 / 只减字节的 diag）在部署体（sha256 `53967036…`）上实测：**8x4k −0.52 / −0.38 / −0.36 /
+−0.34%，mixed +0.00%** ⇒ 全部低于门槛，**不修订**，设计与部署体字节保持不变（只加 `DESIGN.md` §1.6.5 / §9.1 风险
+20–22 / §11 D）。探针还证伪了 Stage 4 的归因本身：**填充字节不是墙**。
+
+### Skill Flow Issues
+
+| area | issue | evidence | suggested_doc_change | vp_type |
+|---|---|---|---|---|
+| 归因方法 | **`pipe share × 墙钟` 被当成"该管道花了多少时间"，进而当成"它就是墙"**。本轮实测：字节减半时 `aic_mte2_share` 只从 0.941 降到 0.890（−5%，而非 −50%），说明该数的多一半是**等待**；Stage 4 用它反推「62–76 GB/s」，于是把 166 KB 的传输时间估成 2.2–2.6 µs（真实传输 ≈1.1 µs） | `DESIGN.md` §1.6.5 C；`evidence/probe_fill/ds-v3-mixed-bfloat16/r1_p12_*.json`；Stage 4 交接的填充账 | optimize skill 的 `iteration-diagnosis.md`：pipe share 只能回答"谁承载了等待"，**不得**用于"该管道工作量 ⇒ 墙"的因果断言；判断墙必须做「只改该管道工作量、其余不变」的对照探针 | R |
+| 文档与实现的漂移 | **API 文档把 `T.copy(transpose=True)` 说成"GM→L1 only"**，而 `copy.cc` / `codegen_ascend.cc` 已实现 `asc_copy_l12l0a_transpose` / **`asc_copy_l12l0b_transpose`**（L1→L0 的显式转置）。本设计正是据此在 §1.6.4 E.2 写下"可用形态只有 L1→L0A 转置"，并因此在 v4/v5 里**接受了 100% 的填充开销**（`qT/doT` 第二遍 GM 读） | 本轮 `design_probe_fill_p12.py` 设备码 `l12l0b_transpose`×12、`dk/dv` 逐位；`copy_op.py:268` 的 docstring 与 `src/ascend/op/copy.cc` 的 `user_transpose` 分支矛盾 | 平台 `references/api.md`（或 knowledge）增「L1↔L0 的转置副本矩阵」：L0A/L0B × 显式/隐式 × 是否 b16-only，并注明 docstring 里 "GM→L1 only" 的表述已过期 | D |
+| 隐式行为 | **"分形主轴不一致会自动插转置"对本场景不触发**：自然 `(K,N)` 源 → `(N,K)` L0B 目的时，编译器发出**普通** `asc_copy_l12l0b` 并把 m/k step 互换，**编译通过**、运行时 **device error 507015**（L0B 越界） | `design_probe_fill_p12_implicit.py`（同进程 smoke 复现）；`codegen` 里 `0,0,4,12,4,12` vs 正确的 `0,0,12,4,12,12` | design/develop skill 的「常见错误」增一条：L1→L0 的转置**必须显式** `transpose=True`，并以设备码出现 `asc_copy_l12l0*_transpose` 作为判据 | R |
+| 基线口径 | **A/B 的基线必须由"部署面导入的文件"决定**，不能由 harness 的常量决定（dense v5 就因此把 −4% 测成 +28.7%） | 本任务 prompt 的教训条目；本轮 `design_probe_fill_run_ab.py` 内置 sha 校验（不一致拒绝运行） | optimize skill 的 A/B 模板：`--baseline-module` 从 wrapper 的 import 解析 + 启动即校验 sha 并写进日志（perf5 的 `mla_bwd_case.py` 已这样做，缺的是**强制**） | P |
+| 制品同一性 | 探针文件在**重新生成后 docstring 变了**（sha 变），但代码未变；用 `get_kernel_source()` 逐字节相等证明"测的就是这个 kernel" | `design_probe_fill_p12_src.cpp` 与重生成后的编译产物 `cmp` = IDENTICAL | design skill 的探针模板：报告探针 sha 的同时给"设备码指纹"（`get_kernel_source()` 的 sha），比文件 sha 更能代表被测物体 | D |
+| 设计文档的自洽 | 部署体是 **V=3**，而 `DESIGN.md` §12.1 的预算仍写 V=2 的 311,296 B ⇒ 两处容量表互相矛盾 | `DESIGN.md` 抄正记录（§1.6.5 G / §12.1 注）；部署体 `n_third` + mod-3 drain | Stage 1 在 revision/修订轮开始时**必须重读部署文件**核对旋钮（V、slab、epilogue 形态），不能只信自己上一版的表 | R |
+
+### Value Point Proposals
+
+| title | vp_type | evidence | repro | toolchain_stamp | target_doc |
+|---|---|---|---|---|---|
+| **片上转置在本平台是免费的**：L1→L0B 转置副本 24 576 B 的边际代价 **−0.95 ns/迭代（−0.3%）**、L1→L0A（`transpose_A=True`）12 288 B **−0.21 ns/迭代（−0.1%）**（M/N/K=96/192/64 bf16，2000 迭代 ×5 取最小） | D | `DESIGN.md` §1.6.5 D 表；`history_version/design_probe_fill_transpose_cost_run.log` | `python history_version/design_probe_fill_transpose_cost.py --iters 2000 --repeat 5` | TileLang ascend 0.1.15 / CANN 9.2.1 / Ascend950PR_9579, 2026-11-29 | pattern-library（attention / GEMM 操作数装载）+ 平台 api 参考 |
+| **「只减字节、不加指令」的对照探针是判断"某管道是不是墙"的唯一手段**：−49.7% 填充字节 → 8x4k **−0.34%**、mixed **+0.00%**；同一改动让 `mte2` share 只降 5%、`fixpipe` share 反涨 58%（0.400→0.638），而 **cube share 恒 0.329–0.331** ⇒ share 排序随 stall 落点漂移 | D | `DESIGN.md` §1.6.5 C/E；四份 `design_probe_fill_*_run.log`；`evidence/probe_fill/**` | `python history_version/design_probe_fill_run_ab.py --case ds-v3-8x4k-bfloat16 --probe diag --order A,B,B,A` | 同上 | optimize skill `iteration-diagnosis.md`（归因流程）+ design skill 的探针要求 |
+| **自然操作数改写不必换 GEMM 分形**：把 `b_hi` 的**来源**换成自然 L1 tile + `transpose=True`（目的分形不变）可以在 L0B 只剩 4 KiB 时仍然落地；perf3 的 `nt`（改 ZZ→ZN + 动 dQ 操作数）才是那条走不通的路——`L0B` 61,440/65,536 下"全 NN"是唯一放得下的配置 | P（设计判据） | `DESIGN.md` §1.6.5 F 的 L0B 算术表；perf3 `opt_log` 的 `nt` / `different layout for b_hi` | `python history_version/design_probe_fill_compile.py history_version/design_probe_fill_p12.py`（读 marks） | 同上 | DESIGN 模板「L0 操作数改写」小节 |
+
+### Transferable Lessons
+
+- **先问"我的证据能不能证伪它自己"**：本轮最有价值的实验不是三个候选，而是那个**故意让结果错、只保留字节差**的诊断探针。它把「减 50% 填充 ≈ 减 25% 时间」的预测（缺口 25 个百分点）与实测 0.00% 直接对撞，一次就把整条方向判死，成本 7 分钟。候选探针只能回答"这个改法值多少"，对照探针才能回答"这个方向值多少"。
+- **pipe share 是"等待落点"，不是"工作量"**：同一套 5 个 GEMM、同一条 mad 流，仅仅少发两条 GM 读，`fixpipe` share 就从 0.400 跳到 0.638。所以任何"某 pipe 最忙 ⇒ 它是墙"的推理都必须配一个只改该 pipe 工作量的对照，否则得到的只是这一版的 stall 分布。
+- **文档一句话可以让一个版本多付 50% 的流量**：`T.copy(transpose=True)` 的 docstring 写着 "GM→L1 only"，而实现里 L1→L0B/L0A 的转置都在。设计据此认定"转置只能在 GM→L1 做"，于是 `q/do` 各读两遍，占了填充的 50%——一整版的设计（v4→v5）都在这个前提上做优化。**结论：API 能力要以"设备码里出现了什么 intrinsics"为准，不以 docstring 的适用范围表述为准。**
+- **编译器不会替你做语义推断**：形状互换的 copy（`(K,N)`→`(N,K)`）在语料层合法、在分形层需要转置，但编译器只看"主轴是否一致"，于是发出普通副本并**编译通过**，把错误推到运行时（507015）。这类"静默错"必须靠设备码 marks + 逐位 parity 双保险。
+- **"不修订"也是可交付结论，但要带因果证据**：只报告"三个探针都是 0.3–0.5%"会让人继续怀疑"是不是探针写得不好"；补上 diag 的 −0.34% 与"若成立应得 −25%"的算术缺口，才能让下一轮不再回到这条路上。
+
+## Stage 1 (design, 探针轮 II) Retrospective — 2026-11-30 — 「dq 累加方案」：三探针判定 **不修订**
+
+### 结论
+
+Stage 4 把 AIC 空闲的最大单项归到 `dq` store-atomic（mixed 81.5 ms / 33.6% 非 cube），交办三条累加方案并要求
+**先探针后修订**（门槛：同 session 交替 A/B、mixed ≥10%）。四个探针 + 两个 `_BN=128` 变体在部署体
+（sha256 `53967036…`，未改）上实测：
+
+| 探针 | 实测 | 判定 |
+|---|---|---|
+| P1 query-stationary | main **+17.26%**（377 831→442 882 µs），原子字节 **2.500×**；**L0C 装得下**（221 184 = 84.4%，与现状逐字节相同） | ❌ |
+| P2 两遍 dq | 主侧 −14.56%（322 578 µs），land **+123…184 ms**，scratch **172.6 GiB > 128 GiB** | ❌ |
+| P3 `_BN=128` | L0C **106.2% 编译期拒绝**；补 L0C 合并（93.75%，编译通过）后 UB **256 256 B** 发射期拒绝；闭式 **`BN ≤ 118.9`** | ❌ 容量闭合 |
+| P3 上限探针（半量化） | **−16.59%**（314 917 µs） | ⚠️ 上界：唯一实现需 L0C 131.2% / L1 98.4% |
+
+⇒ **不修订**，`DESIGN.md` 保持 v5（只加 §1.6.6 / §9.1 风险 23–25 / §11 E / §12.3）。
+
+### Skill Flow Issues
+
+| area | issue | evidence | suggested_doc_change | vp_type |
+|---|---|---|---|---|
+| 归因→设计交办 | Stage 4 的「删掉它值 1.27×」被当成可达空间交办下来，但**原子字节 ∝ 1/BN 与持久 L0C 累加器 ∝ BN 是对偶的**，交叉点就是 `BN=96`。任何"更少原子"的方案都要让 CTA 覆盖更多 key 行，而 `dk_c/dv_c` 同比例增长 | §1.6.6 G(5)/H；`design_probe_accum_capacity.py` C 段；`bn128a` 的编译期拒绝 | optimize skill 的 `[DESIGN_LIMIT]` 交接模板：必填「**该成本的闭式 + 与之对偶的容量项**」，否则 Stage 1 只能重做一遍算术 | R |
+| 上界≠收益 | 「半量化 = −16.6%」这个数字极具吸引力，但**没有一个可行实现**；如果只报这个数，下一轮会立刻回到这条路上 | §1.6.6 G(5)、§9.1 风险 24 | design skill 的探针要求：**"上限探针"必须与"实现可行性闭合"成对提交**，且报告里必须并排给出（本例：16.6% vs L0C 131.2%） | R |
+| 容量主张的裁判 | 算术说 106.2%，本轮拿到了**两级裁判的原话**：编译期 `Z3 loop scheduling failed: scope "shared.l0c" capacity 49152 is insufficient for minimum buffer usage 65536`、运行期 `dynamicShareMemSize invalid`（`dyn_ubuf_bytes=256 256 > 253 952`）。这比"我算过是 106%"有力得多，也直接给出了下一个瓶颈 | §1.6.6 G(4) 表 | design skill 的容量章节：为每个"不可行"结论附**一次真实编译/发射**（≤2 分钟），成本远低于事后返工 | P |
+| 探针文件的确定性 | 探针由断言式补丁生成，重新生成后 sha 逐字节相同（`b380a51e`/`d9e77d1e`/`252a5c6d`/`402fd5a5` 两次一致）⇒ 同一几何下"测的就是这个 kernel"；但**运行中重写探针文件**是隐患（本轮恰好字节相同才无害） | 生成器两次输出 sha 对比；`design_probe_accum_*_run.log` | 探针模板：生成器**输出 sha**并只允许在无 in-flight 运行时重生成（或先 `cmp` 再 `mv` 原子替换） | P |
+| 单位口径 | 容量脚本第一次把 µs 打成 ms（18 762.4 "ms"），因为 main 的口径是 µs 而列头写 ms | `design_probe_accum_capacity_run.log` v1 → v2 | 文档模板：任何派生量打印时带**换算因子**（`/1e3`）并与他处引用值 `diff` 一次 | D |
+
+### Value Point Proposals
+
+| title | vp_type | evidence | repro | toolchain_stamp | target_doc |
+|---|---|---|---|---|---|
+| **GM store-atomic 的有效带宽是流式往返的 3×**：mixed 的 345.20 GiB RMW / 81.5 ms = **4.24 GiB/ms（≈4.55 TB/s）**（RMW 工作集 L2 热），而同一族 land kernel 的流式读 **0.94 GiB/ms**（总 I/O 1.40）⇒ 任何"写大 scratch 再归约"的替代在**字节**上就输，不必实现 | D | `DESIGN.md` §1.6.6 D/F；`design_probe_accum_{p2_plain_store,p1_swap}_run.log`；`perf_records.jsonl` 的 `_dq_land_main=3148 µs` | `python history_version/design_probe_accum_capacity.py`（D 段直接打印两个带宽） | TileLang ascend 0.1.15 / CANN 9.2.1 / Ascend950PR_9579, 2026-11-30 | pattern-library（attention 反向的跨块累加）+ optimize skill 的 `[DESIGN_LIMIT]` 判据 |
+| **跨块累加器的对偶律**：需要跨块原子写回的张量体积 `∝ 1/BN`，而它在 L0C 的持久累加器 `∝ BK·(D_qk+D_v)·4`；两者相交处就是最优 tile。本例 `1792·BN + 49 152 ≤ 262 144 ⇒ BN ≤ 118.9` ⇒ `BN=96` 是最优且唯一可行点 | P | `DESIGN.md` §1.6.6 G(3)/H；`design_probe_accum_capacity.py` B 段 | 同上一行 | 同上 | design skill 的 tiling 模板（新增「跨块累加类算子」判据） |
+| **"上限探针"的构造法**：把要定价的资源**只改它的量**、其余全部冻结（本例：按 head 奇偶跳过一半原子 ⇒ 字节与指令数同时减半，但每个原子仍有完整的 43–171 个写者），就能在 7 分钟内给出"这一资源值多少"的干净上界 | P | `DESIGN.md` §1.6.6 C（−16.59%）；`design_probe_accum_p3_half_atomic.py` | `python history_version/design_probe_accum_run_ab.py --case ds-v3-mixed-bfloat16 --probe p3_half_atomic --order A,B,B,A` | 同上 | design skill 的「探针设计」参考 |
+| **`bn128b` 的两处重构是可复用的施工图**：① dQ 的归约轴按 64 行分块（`b_hi` 由 `(192,BN)` 降到 `(192,64)`，L0B 112.5%→75.0%；`a_t` 同法 100%→87.5%）；② `st_c`/`dpt_c` 共用**一个** L0C 缓冲（106.2%→**93.75%**，代价是 GA 内一次 fixpipe→mad WAR）。两者都**编译通过**，是本平台"L0 预算换 BN"的可行零件 | D | `DESIGN.md` §1.6.6 G(2)(4)；`history_version/design_probe_accum_bn128b.py` 的两处补丁 | `python history_version/design_probe_accum_smoke.py --impl design_probe_accum_bn128b.py`（编译过、发射被 UB 挡） | 同上 | 平台 knowledge（L0 容量重排）+ design skill 的 L0 预算章节 |
+
+### Transferable Lessons
+
+- **"删掉它值多少"永远不是"改进它值多少"**。删掉 `dq` 原子值 1.27×，是因为那 185 GB 的原子字节和它承载的
+  5 个 GEMM 是同一批迭代的**副产品**；任何保留语义的替代都要把这批字节搬到别处（P1 放大 2.5×、P2 变成流式往返），
+  于是"最优替代"反而比现状贵。拿到 Stage 4 的删除上界时，第一件事是问"这些字节还能去哪"，而不是"怎么少发几条原子"。
+- **成本的对偶项决定可行性**：原子字节 `∝ 1/BN`、持久累加器 `∝ BN`。只优化前者会在容量上撞墙；只优化后者会慢。
+  把两条式子写在一起求交点（本轮 `BN=96`），比调参快一个数量级，而且交点就是"参数级不可解"的**证明**。
+- **让编译器当裁判**：算 106.2% 只是主张；`Z3 loop scheduling failed: capacity 49152 is insufficient for 65536`
+  是判决。本轮两次拒绝（编译期 L0C、运行期 UB）分别把"还差哪一步"指得清清楚楚——这比一个百分比更能驱动下一步。
+- **上限探针与实现闭合必须成对**：只有 `−16.6%` 会让人反复回到这条路；把 `−16.6%` 与 `L0C 131.2%` 并排写，
+  这条方向才真正关闭。反过来，如果后来有人把 L0C 做成可换出的（例如 dk/dv 走两次 q 循环 + 重算 P），
+  这组数字就是现成的复核起点（+40% FLOPs、填充 ×2 已经算好）。

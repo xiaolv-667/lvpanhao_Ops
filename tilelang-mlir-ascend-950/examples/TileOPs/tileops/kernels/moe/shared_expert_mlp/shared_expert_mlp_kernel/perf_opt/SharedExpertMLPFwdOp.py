@@ -42,6 +42,15 @@ Stage 4 changes (all parameter/structure level inside the same numerical path):
   longer cube-starved and the measured split (4 slices + reduce) is slower than
   the single pass for every manifest workload.  The path is kept for an explicit
   request.
+* R5 (this round) -- M-region config dispatch.  The two ends of the manifest
+  have opposite bottlenecks, so ``default_config`` now resolves a *region*
+  (``tiny`` / ``decode`` / ``prefill`` via ``pick_region``, see the
+  ``M-region dispatch`` block) and only the decode band changes: its gate/up N
+  tile is split until one wave of blocks covers the 28 Cube cores
+  (glm45-t32: 12 -> 24 blocks, gate/up 26.97 -> 23.71 us) and the shorter K loop
+  gets a wider K step.  The prefill tiles stay at 256x128 (fused) / 256x256:
+  they sit at the L1-fill balance point (128 FLOP/B) and every measured variant
+  is inside the noise band.
 * Everything else (K-tile ladder, M-tile clamp, fixpipe store region,
   ``dual_copy`` epilogue shape, gated-silu identity) keeps the Stage 3
   contracts, which the L0/L1 suites re-check.
@@ -79,6 +88,117 @@ SPLIT_K_MAX_TOKENS = 32
 SPLIT_K_MAX_SLICES = 4
 SPLIT_K_ELEMS_PER_CTA = 1024
 MIN_BLOCK_M = 16
+
+# ---------------------------------------------------------------------------
+# M-region dispatch (Stage 4 R5).  The three regimes have different bottlenecks,
+# so they get different tiles instead of one compromise tile:
+#
+# * ``tiny``    (M <= 4)  -- weights are streamed once, ``mt = 1``; the gate/up
+#   pass cannot use the fused epilogue (``m % block_m != 0``) and is already at
+#   93% of the HBM roofline (1.48 TB/s of 1.5), so it keeps the Stage 4 defaults.
+# * ``decode``  (4 < M <= 64) -- also weights-stream bound, but the block count
+#   of a 128-wide N tile can fall below the 28 Cube cores (glm45-t32: 12 gate/up
+#   blocks), so the streaming rate, not the Cube, is the limit.  The N tile is
+#   split until one wave of blocks covers the machine -- ``mt = 1``, so every
+#   weight row is still read exactly once and the HBM traffic does not move.
+# * ``prefill`` (M >= 128) -- compute/L1-fill bound at the L0C-capped 256x128
+#   fused pair (gate/up) and 256x256 down tile: the arithmetic intensity
+#   ``bm*bn/(bm+bn)`` sits at the hardware balance point (128 FLOP/B) and every
+#   measured tile/stage variant is within noise, so this regime is unchanged.
+#
+# ``*_bn`` overrides are *panel* widths: for the fused gate/up pass the kernel
+# splits the block into the gate half and the up half, so the per-accumulator N
+# tile is ``gu_bn // 2`` (unchanged Stage 3/4 contract, see ``_decompose``).
+# ---------------------------------------------------------------------------
+DECODE_MAX_TOKENS = 64
+PREFILL_MIN_TOKENS = 128
+CUBE_CORES = 28
+
+
+def _one_wave_bn(n, cores=CUBE_CORES):
+    """Smallest N tile (multiple of ``VL``) that keeps the grid inside one wave.
+
+    The decode band streams its weights once with ``mt = 1``, so the block count
+    is ``n // bn`` and each weight row is read exactly once whatever ``bn`` is.
+    Below ``cores`` blocks the per-core stream rate, not HBM, caps the kernel, so
+    halving the tile adds resident streams for free.  Above ``cores`` the grid
+    spills into a second wave and the makespan doubles -- measured on
+    ds-v3-t32 gate/up: 32 blocks (2 waves) is 24% slower than 16 blocks (1
+    wave), which is why the rule never crosses the core count.
+    """
+    for bn in (VL, 2 * VL, 4 * VL, 8 * VL):
+        if n % bn == 0 and n // bn <= cores:
+            return bn
+    return None
+
+
+def _decode_bk(rows, k, num_stages, k_ladder=(512, 256, 128)):
+    """Longest K step (widest per-row DMA burst) that still fits ``num_stages`` L1.
+
+    A finer N tile shortens the per-block K loop, so the per-step pipeline cost
+    becomes visible; widening the K step cuts the step count (glm45-t32 gate/up
+    40 -> 10 steps, 24.66 -> 23.86 us).  Bounded by
+    ``rows * block_k * 2 * num_stages <= 512 KiB`` and by ``k % block_k == 0``.
+    """
+    for bk in k_ladder:
+        if k % bk == 0 and rows * bk * 2 * num_stages <= L1_BYTES:
+            return bk
+    return None
+
+
+def pick_region(num_tokens):
+    """``tiny`` / ``decode`` / ``prefill`` -- the M regime of one call."""
+    if num_tokens <= 4:
+        return "tiny"
+    if num_tokens < PREFILL_MIN_TOKENS:
+        return "decode"
+    return "prefill"
+
+
+def _region_defaults(num_tokens, hidden_size, ffn_size):
+    """Region-tuned ``default_config``; the caller's config still wins."""
+    cfg = {
+        "block_m": TUNED_BLOCK_M,
+        "block_n": TUNED_BLOCK_N,
+        "block_k": TUNED_BLOCK_K,
+        "num_stages": TUNED_NUM_STAGES,
+        "split_k": TUNED_SPLIT_K,
+        "fuse_silu": True,
+        "gu_bn": None,
+        "gu_bk": None,
+        "gu_ns": None,
+        "down_bn": None,
+        "down_bk": None,
+        "down_ns": None,
+    }
+    region = pick_region(num_tokens)
+    cfg["region"] = region
+    if region == "decode":
+        _bm = _clamp_block_m(num_tokens, cfg["block_m"])
+        bn_acc = _one_wave_bn(ffn_size)
+        if bn_acc is not None:
+            # the gated epilogue splits the block into a gate half and an up
+            # half, so the panel width is twice the per-accumulator N tile
+            cfg["gu_bn"] = 2 * bn_acc
+            if bn_acc < 2 * VL:
+                # only where the N tile had to drop below the 128 default does
+                # the widened K step pay off; the shapes that keep 128 are inside
+                # the noise band (ds-v3-t32 gate/up 43.81 -> 44.21 us), so they
+                # stay on the Stage 4 default.
+                cfg["gu_bk"] = _decode_bk(_bm + 2 * bn_acc, hidden_size, 2)
+                cfg["gu_ns"] = 2
+    _ = hidden_size, ffn_size
+    return cfg
+
+
+def _pass_cfg(cfg, prefix):
+    """Per-pass overlay: ``<prefix>_bn`` / ``<prefix>_bk`` / ``<prefix>_ns``."""
+    out = dict(cfg)
+    for leaf in ("bn", "bk", "ns"):
+        value = cfg.get(f"{prefix}_{leaf}")
+        if value is not None:
+            out[{"bn": "block_n", "bk": "block_k", "ns": "num_stages"}[leaf]] = value
+    return out
 
 L0C_BYTES = 262144
 L1_BYTES = 524288
@@ -605,14 +725,7 @@ class SharedExpertMLPKernel:
 
     @property
     def default_config(self):
-        return {
-            "block_m": TUNED_BLOCK_M,
-            "block_n": TUNED_BLOCK_N,
-            "block_k": TUNED_BLOCK_K,
-            "num_stages": TUNED_NUM_STAGES,
-            "split_k": TUNED_SPLIT_K,
-            "fuse_silu": True,
-        }
+        return _region_defaults(self.num_tokens, self.hidden_size, self.ffn_size)
 
     def init_config(self, config=None):
         if config:
@@ -637,34 +750,37 @@ class SharedExpertMLPKernel:
         # gate/up: a single fused GEMM + gated-vector epilogue when the tiles
         # are exact (``dual_copy`` precondition); otherwise the plain GEMM plus
         # the separate activation, or the split-K reduce that fuses it.
+        gu_cfg = _pass_cfg(cfg, "gu")
+        down_cfg = _pass_cfg(cfg, "down")
         bn_gate = 0
-        _bm = _clamp_block_m(num_tokens, cfg["block_m"])
+        _bm = _clamp_block_m(num_tokens, gu_cfg["block_m"])
         _cap = 65536 // (2 * _bm)  # L0C element cap for the two fp32 accumulators
         # The fused block carries two accumulators, so its N tile is half the
         # single-tile one; that keeps the L1 fill ratio identical and the block
         # count per S tile identical to the unfused gate/up GEMM.  The tile must
         # also be a multiple of the 64-lane vector chunk: the epilogue walks the
         # columns in VL-wide chunks and has no tail mask.
-        for cand in (cfg["block_n"] // 2, 128, 64):
+        for cand in (gu_cfg["block_n"] // 2, 128, 64):
             if 16 <= cand <= _cap and ffn_size % cand == 0 and cand % VL == 0:
                 bn_gate = cand
                 break
         exact = (bn_gate > 0 and num_tokens % _bm == 0
-                 and hidden_size % cfg["block_k"] == 0)
+                 and hidden_size % gu_cfg["block_k"] == 0)
         fused = None
         gate_up = None
         if cfg.get("fuse_silu", True) and exact:
             fused = _build_gate_up_fused(
                 num_tokens, ffn_size, hidden_size, self.dtype_str,
-                _bm, bn_gate, cfg["block_k"], cfg["num_stages"],
+                _bm, bn_gate, gu_cfg["block_k"], gu_cfg["num_stages"],
             )
-        elif _split_k(num_tokens, 2 * ffn_size, dict(cfg, _k=hidden_size)) == 1:
-            gate_up = _gemm_call(num_tokens, 2 * ffn_size, hidden_size, cfg, self.dtype_str)
+        elif _split_k(num_tokens, 2 * ffn_size, dict(gu_cfg, _k=hidden_size)) == 1:
+            gate_up = _gemm_call(num_tokens, 2 * ffn_size, hidden_size, gu_cfg,
+                                 self.dtype_str)
         else:
-            gate_cfg = dict(cfg, activation="silu_and_mul")
+            gate_cfg = dict(gu_cfg, activation="silu_and_mul")
             fused = _gemm_call(num_tokens, 2 * ffn_size, hidden_size, gate_cfg,
                                self.dtype_str)
-        down = _gemm_call(num_tokens, hidden_size, ffn_size, cfg, self.dtype_str)
+        down = _gemm_call(num_tokens, hidden_size, ffn_size, down_cfg, self.dtype_str)
         return gate_up, down, fused
 
     def forward(self, hidden, w_gate_up, w_down):

@@ -1,0 +1,91 @@
+{
+ "impl": "baseline",
+ "case": "kimi-k2-4x8k-bfloat16",
+ "launch_count": 10,
+ "warm_up": 5,
+ "metrics": "pipe",
+ "artifact": "baseline",
+ "raw_profile_dir": "/workspace/tilelang-mlir-ascend-950/examples/mla_varlen_bwd_perf6/perf_opt/profiles/base/kimi-k2-4x8k-bfloat16",
+ "ops": {
+  "ZerosLike_4_BYTES_high_performance_1": {
+   "n": 1,
+   "sum_us": 958.636,
+   "median_us": 958.636,
+   "min_us": 958.636,
+   "max_us": 958.636
+  },
+  "_bwd_main_kernel": {
+   "n": 2,
+   "sum_us": 133971.539,
+   "median_us": 66985.77,
+   "min_us": 66859.305,
+   "max_us": 67112.234
+  },
+  "_delta_main_kernel": {
+   "n": 1,
+   "sum_us": 764.724,
+   "median_us": 764.724,
+   "min_us": 764.724,
+   "max_us": 764.724
+  },
+  "_dq_land_main_kernel": {
+   "n": 1,
+   "sum_us": 1603.458,
+   "median_us": 1603.458,
+   "min_us": 1603.458,
+   "max_us": 1603.458
+  }
+ },
+ "task_duration_us": 137298.357,
+ "per_call_launches": 5,
+ "captured_samples": 5,
+ "window_ok": true,
+ "pipe": {
+  "cube": {
+   "aic_time(us)": 159.155744,
+   "aic_cube_time(us)": 48.644047,
+   "aic_cube_ratio": 0.324157,
+   "aic_scalar_time(us)": 8.98991,
+   "aic_scalar_ratio": 0.068895,
+   "aic_mte1_time(us)": 40.856356,
+   "aic_mte1_ratio": 0.274557,
+   "aic_mte1_active_bw(GB/s)": 314.85203,
+   "aic_mte2_time(us)": 152.606821,
+   "aic_mte2_ratio": 0.859189,
+   "aic_mte2_active_bw(GB/s)": 46.834631,
+   "aic_mte3_time(us)": 0.001212,
+   "aic_mte3_ratio": 2.3e-05,
+   "aic_mte3_active_bw(GB/s)": 1213964.768926,
+   "aic_fixpipe_time(us)": 77.286037,
+   "aic_fixpipe_ratio": 0.424538,
+   "aic_fixpipe_active_bw(GB/s)": 109.588059,
+   "aic_share": 1.0,
+   "aic_cube_share": 0.305638,
+   "aic_scalar_share": 0.056485,
+   "aic_mte1_share": 0.256707,
+   "aic_mte2_share": 0.958852,
+   "aic_mte3_share": 8e-06,
+   "aic_fixpipe_share": 0.4856
+  },
+  "vector": {
+   "aiv_time(us)": 162.064036,
+   "aiv_vec_time(us)": 25.564428,
+   "aiv_vec_ratio": 0.210487,
+   "aiv_scalar_time(us)": 4.583315,
+   "aiv_scalar_ratio": 0.036298,
+   "aiv_mte2_time(us)": 90.17066,
+   "aiv_mte2_ratio": 0.453624,
+   "aiv_mte2_active_bw(GB/s)": 18.163222,
+   "aiv_mte3_time(us)": 7.919219,
+   "aiv_mte3_ratio": 0.053522,
+   "aiv_share": 1.0,
+   "aiv_vec_share": 0.157743,
+   "aiv_scalar_share": 0.028281,
+   "aiv_mte2_share": 0.556389,
+   "aiv_mte3_share": 0.048865
+  }
+ },
+ "iterations": 1420032,
+ "main_us": 133971.539,
+ "us_per_iteration": 2.6416
+}

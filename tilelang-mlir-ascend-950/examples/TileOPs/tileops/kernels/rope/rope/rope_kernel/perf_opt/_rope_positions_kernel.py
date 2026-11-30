@@ -184,6 +184,64 @@ _SIMD_ROT = 1     # rotate with T.simd.* vector registers (fp32/16-bit, NeoX)
 _SIMD_VL = 64     # fp32 elements per vector register (256 B)
 
 
+# --- round-5 tunables (spliced factory) -------------------------------------
+# _SIMD_ILV   : GPT-J (adjacent-pair) SIMD rotate, one 64-lane fp32 register per
+#               head-rotary block via vselr lane swap (16-bit, 2*half <= 64).
+# _SIMD_SHIFT : small-half NeoX SIMD rotate (phi-2, half < 64): one 64-column
+#               register per head, vselr shifts by half lanes (16-bit).
+# _PRE_WIDE   : 16-bit NeoX full-half load, one vld + vcvt(part=0/1) per head
+#               instead of two vld(UNPK) (needs 2*half == one 16-bit vreg).
+_SIMD_ILV = 1
+_SIMD_SHIFT = 1
+_PRE_WIDE = 0
+# Rows per sub-tile for the two new register paths.  A SimdVF call has a fixed
+# cost (~0.3-0.6 us measured on 950PR: 6 calls of 48 head-rows each made the
+# phi-2 path *slower* than the SIMT fallback), so these paths keep the block's
+# row span (hence the block count) and only merge the sub-tiles:
+# Measured winners (harness, 950PR): gptj 4 rows over an 8-row block span
+# (1024 blocks), phi 3 rows over a 9-row span (112 blocks = two full waves).
+_BT_ILV = 2
+_BT_SHIFT = 6
+_TILE_ELEMS_ILV = 16384
+_HPC_ELEMS_ILV = 4096
+_STEP_ILV = 6
+_HPC_ELEMS_SHIFT = 2560  # column elements one chunk may hold (small-half path)
+_STEP_SHIFT = 18          # rows one block walks (small-half path)
+_TILE_ELEMS_PRE = 32768
+_BT_ROT = 8
+_HPC_ELEMS_PRE = 4096
+# --- round-6 tunables (fp32 "wide" NeoX path: llama3-8b-b2-2k) -------------
+# The fp32 path moves 4 B per element, so a 1024-element chunk is a 4 KB GM
+# run.  Round 6 measures the read+write floor of this exact access form at
+# 1.50 TB/s and finds the kernel at 121 us vs a 112 us copy floor, so the
+# remaining gap is chunk count (table re-gather) plus run length.
+_HPC_ELEMS_WIDE = 4096
+_TILE_ELEMS_WIDE = 16384
+_BT_WIDE = 4
+_STEP_WIDE = 32
+_NUM_STAGES_WIDE = 3      # pipeline depth (wide path)
+_BUDGET_MULT_WIDE = 4
+_TAB_VEC_WIDE = 4         # per-lane vector width of the cos/sin gather (wide)
+# --- 16-bit NeoX row step: two compiled variants, chosen at call time -------
+# The row step (rows one block walks) is a **compile-time** constant (`nsub`
+# must be static), while `tokens` is a runtime symbol, so the two ends of the
+# token range want opposite tilings:
+#   * big calls (prefill): fewer, taller blocks -- 342 blocks at 24 rows, the
+#     DMA/vec overlap improves (mte2 duty 45% -> 53.5%) and MBU goes 86.8 ->
+#     90.9%;
+#   * small calls (decode, 64 tokens): block count must stay >= the 8 blocks it
+#     needs, otherwise a 64-token call runs 6 blocks and each core moves 1.5x
+#     the bytes (+13% latency).
+# Both are compiled from the same `@T.prim_func` (one extra factory argument)
+# and the callable handed to the caller picks one **on the host side** by the
+# call's token count.  `_STEP_PRE_TOKENS` is the measured crossover (sweep over
+# 64/128/256/512/1024/2048/4096 tokens in perf_opt/opt_log.md §2b).
+_STEP_PRE = 24             # tokens >= _STEP_PRE_TOKENS
+_STEP_PRE_SMALL = 16       # tokens <  _STEP_PRE_TOKENS
+_STEP_PRE_TOKENS = 384     # measured crossover (see opt_log.md §2b)
+_SKIP_TBL = 0  # DIAGNOSTIC ONLY: replace the GM cos/sin gather with constants
+
+
 def _rope_positions_kernel(
     query_heads: int,
     key_heads: int,
@@ -247,7 +305,36 @@ def _rope_positions_kernel(
 
     dim, rotary = head_size, rotary_dim
     half = rotary // 2
-    hpc_cap = max(1, 1024 // dim)
+    # Register-path selection (compile-time, per geometry).  ``lanes64`` is the
+    # fp32 vector width; both new forms rewrite one 64-column window per head.
+    wide = _TORCH_DTYPE[dtype].itemsize == 4
+    lanes64 = _SIMD_VL
+    simd_rot = bool(_SIMD_ROT) and neox and (half % _SIMD_VL == 0)
+    # A head base must also be 32 B aligned: the register load/store addresses
+    # ``h*dim`` and an unaligned base makes the device reject the access with
+    # error 507035 (found by the boundary suite: head_size 65).
+    _head_align = (dim * _TORCH_DTYPE[dtype].itemsize) % 32 == 0
+    simd_ilv = (bool(_SIMD_ILV) and (not neox) and (not wide) and _head_align
+                and 2 * half <= lanes64 and dim >= lanes64)
+    simd_shift = (bool(_SIMD_SHIFT) and neox and (not wide) and (not simd_rot)
+                  and _head_align and 2 * half <= lanes64 and dim >= lanes64)
+    # 16-bit NeoX whose halving is exactly one 16-bit vector register: one
+    # full-register load plus ``vcvt(part=0/1)`` replaces two ``vld(UNPK)``.
+    simd_wide = bool(_PRE_WIDE) and simd_rot and (not wide) and (2 * half == 2 * lanes64)
+    # Heads per column chunk.  The cos/sin gather is per (row block, column
+    # chunk), so a wider chunk is the only way to stop every chunk from
+    # re-reading the same table rows.  The interleaved path pays for it with a
+    # proportionally shorter row step (_STEP_ILV), which keeps bytes per block
+    # and the block count (hence the decode case) where they were.
+    if simd_ilv:
+        _hpc_elems = _HPC_ELEMS_ILV
+    elif simd_shift:
+        _hpc_elems = _HPC_ELEMS_SHIFT
+    elif simd_rot and not wide:
+        _hpc_elems = _HPC_ELEMS_PRE
+    else:
+        _hpc_elems = _HPC_ELEMS_WIDE
+    hpc_cap = max(1, _hpc_elems // dim)
 
     # A 2D UB buffer's row pitch must be a whole number of 32 B sectors, or the
     # device rejects the ``T.copy`` with error 507035 (no compile diagnostic).
@@ -289,10 +376,11 @@ def _rope_positions_kernel(
     q_width, k_width = query_heads * dim, key_heads * dim
     has_off = offset_dtype is not None
     out_idx = [6, 7] if has_off else [5, 6] if key_heads else [4]
-    tvec = _TAB_VEC if (_TAB_VEC > 1 and half % _TAB_VEC == 0) else 1
+    _tvec_sel = _TAB_VEC_WIDE if (simd_rot and wide) else _TAB_VEC
+    tvec = _tvec_sel if (_tvec_sel > 1 and half % _tvec_sel == 0) else 1
     rvec = _ROT_VEC if (neox and _ROT_VEC > 1 and half % _ROT_VEC == 0) else 1
 
-    def _program(units_per_block, staged):
+    def _program(units_per_block, staged, step_pre=_STEP_PRE):
         # Rows one block walks: a row block splits into ``nch_q + nch_k`` column
         # chunks, so a geometry with few chunks needs taller blocks to fill the
         # 56 vector cores -- and one with many chunks must keep the blocks small
@@ -304,8 +392,45 @@ def _rope_positions_kernel(
         bt = max(1, min(step_target // _SUB_DIV, ub_rows, max(budget_rows, 1)))
         nsub = max(1, (step_target + bt - 1) // bt)
         step = bt * nsub  # rows one block walks
-        wide = _TORCH_DTYPE[dtype].itemsize == 4
-        simd_rot = bool(_SIMD_ROT) and neox and (half % _SIMD_VL == 0)
+        # Row tiling of the two register paths: merge sub-tiles (the per
+        # SimdVF-call fixed cost dominates a small tile) and, for the interleaved
+        # path, hold the row span at _STEP_ILV so the wider column chunk does not
+        # change the block count.
+        ub_ilv = max(1, _TILE_ELEMS_ILV // cols_max)
+        if simd_ilv:
+            step = _STEP_ILV
+            bt = max(1, min(_BT_ILV, ub_ilv, max(budget_rows, 1), step))
+            nsub = max(1, (step + bt - 1) // bt)
+            # The block's row span must equal the rows it actually walks: the
+            # grid advances by ``step`` while the loop covers ``nsub * bt``.  A
+            # clamped ``bt`` (UB envelope / pair budget) would otherwise leave
+            # ``nsub * bt != step`` and row ranges would overlap (a row rotated
+            # twice) or leave a gap (rows never rotated) -- the round-5
+            # "bt == step on the phi-2 shape fails L0" report.  With the tuned
+            # constants bt already divides step, so this is a no-op there.
+            step = bt * nsub
+        elif simd_shift:
+            step = _STEP_SHIFT
+            bt = max(1, min(_BT_SHIFT, ub_ilv, max(budget_rows, 1), step))
+            nsub = max(1, (step + bt - 1) // bt)
+            step = bt * nsub
+        elif simd_rot and not wide:
+            # 16-bit NeoX (llama prefill/decode): same per-call argument -- merge
+            # the 8 sub-tiles into a few bigger ones.
+            _st = step_pre or step_target
+            bt = max(1, min(_BT_ROT, max(1, _TILE_ELEMS_PRE // cols_max), _st))
+            nsub = max(1, (_st + bt - 1) // bt)
+            step = bt * nsub
+        elif simd_rot and wide:
+            # fp32 NeoX (llama3-8b-b2-2k): the DMA run is 4 B per element, so the
+            # chunk width is a bandwidth knob -- one wider chunk means both a
+            # longer GM burst and one less re-gather of the same table rows.
+            budget_w = max(1, int(units_per_block) * _BUDGET_MULT_WIDE // (hpc_q * half))
+            step = _STEP_WIDE
+            bt = max(1, min(_BT_WIDE, max(1, _TILE_ELEMS_WIDE // cols_max),
+                            budget_w, step))
+            nsub = max(1, (step + bt - 1) // bt)
+            step = bt * nsub
         cols_pad = _pad(cols_max)
         half_pad = _pad(half)
         tokens = T.dynamic("num_tokens")
@@ -314,7 +439,8 @@ def _rope_positions_kernel(
         nblocks = nq + nrb * nch_k
 
         @T.macro
-        def side(X, Y, POS, OFF, COS, SIN, row_ub, cs_ub, sn_ub, x_ub, hpc, cols, rthreads, rb, cb):
+        def side(X, Y, POS, OFF, COS, SIN, row_ub, cs_ub, sn_ub, x_ub, hpc, cols, rthreads, rb, cb,
+                 pat_ub, sgn_ub, idx_ub):
             """One tensor's column chunk at ``cb`` over ``nsub`` sub-tiles from ``rb``."""
             c0 = cb * cols
             base = rb * step
@@ -325,7 +451,11 @@ def _rope_positions_kernel(
                     if has_off:
                         seen = seen + T.cast(OFF[r], "int64")
                     row_ub[i] = T.cast(T.max(0, T.min(seen, max_position - 1)), "int32")
-                if tvec > 1:
+                if _SKIP_TBL:
+                    for i, k in T.Parallel(step, half):
+                        cs_ub[i, k] = T.cast(1.0, dtype)
+                        sn_ub[i, k] = T.cast(0.0, dtype)
+                elif tvec > 1:
                     for i, kk in T.Parallel(step, half // tvec):
                         for v in T.vectorized(tvec):
                             cs_ub[i, kk * tvec + v] = COS[row_ub[i], kk * tvec + v]
@@ -337,11 +467,65 @@ def _rope_positions_kernel(
                         cs_ub[i, k] = COS[row_ub[i], k]
                     for i, k in T.Parallel(step, half):
                         sn_ub[i, k] = SIN[row_ub[i], k]
-            for s in T.Pipelined(nsub, num_stages=_NUM_STAGES):
+                if simd_ilv or simd_shift:
+                    # The per-lane table pattern is built **in registers** from
+                    # the staged cos/sin rows: two row-invariant index vectors
+                    # plus a sign vector (all built once per block, 64 lanes)
+                    # replace a full (step x 64) scalar pass over two staging
+                    # buffers.  ``vselr`` broadcasts/reorders the row values and
+                    # the sign vector folds the +-sin branch into one multiply.
+                    #   GPT-J : cs2[j] = cos[j // 2],  sn2[j] = +-sin[j // 2]
+                    #   small-half NeoX: cs2[j] = cos[j % half],
+                    #                    sn2[j] = (-sin[j % half]) if j < half
+                    for j in T.Parallel(lanes64):
+                        if simd_ilv:
+                            idx_ub[j] = j ^ 1
+                            pat_ub[j] = j // 2
+                            sgn_ub[j] = T.cast(-1.0 if j % 2 == 0 else 1.0, "float32")
+                        else:
+                            idx_ub[j] = ((j + half) if j < half
+                                         else ((j - half) if j < 2 * half else j))
+                            pat_ub[j] = j % half
+                            sgn_ub[j] = T.cast(-1.0 if j < half else 1.0, "float32")
+            _stages = _NUM_STAGES_WIDE if (simd_rot and wide) else _NUM_STAGES
+            for s in T.Pipelined(nsub, num_stages=_stages):
                 row0 = base + s * bt
                 nr = T.min(bt, tokens - row0)
                 T.copy(X[row0 : row0 + nr, c0 : c0 + cols], x_ub[0:nr, 0:cols])
-                if simd_rot:
+                if simd_ilv or simd_shift:
+                    # One vld + one vcvt per head: the 64-column window holds the
+                    # whole rotated block (GPT-J: 32 pairs) or the lo/hi halves
+                    # (NeoX small half); ``vselr`` brings the partner lanes into
+                    # place, so the rotate is two arithmetic instructions, and
+                    # ``vsts(PK_B32)`` writes the narrowed result dense. The
+                    # store mask is a 32-bit lane mask limited to ``2*half`` so
+                    # the unrotated columns keep their loaded value.
+                    with T.SimdVF():
+                        m32 = T.simd.update_mask(2 * half, 32)
+                        idx = T.simd.vld(idx_ub[0])
+                        pat = T.simd.vld(pat_ub[0])
+                        sgn = T.simd.vld(sgn_ub[0])
+                        acc = T.simd.alloc_local((1,), "float32")
+                        for i in T.serial(bt):
+                            c2 = T.simd.vselr(T.simd.vcvt(
+                                T.simd.vld(cs_ub[s * bt + i, 0], dist="UNPK_B16"),
+                                "float32", part=0), pat)
+                            s2 = T.simd.vmul(T.simd.vselr(T.simd.vcvt(
+                                T.simd.vld(sn_ub[s * bt + i, 0], dist="UNPK_B16"),
+                                "float32", part=0), pat), sgn)
+                            for h in T.serial(hpc):
+                                xv = T.simd.vcvt(
+                                    T.simd.vld(x_ub[i, h * dim], dist="UNPK_B16"),
+                                    "float32", part=0)
+                                xs = T.simd.vselr(xv, idx)
+                                acc[0] = T.simd.vmul(xv, c2)
+                                T.simd.vmula(acc[0], xs, s2)
+                                T.simd.vsts(
+                                    x_ub[i, h * dim],
+                                    T.simd.vcvt(acc[0], dtype, part=0, sat=False),
+                                    m32, "PK_B32",
+                                )
+                elif simd_rot:
                     with T.SimdVF():
                         full = T.simd.pset(32)
                         for i in T.serial(bt):
@@ -360,6 +544,12 @@ def _rope_positions_kernel(
                                     if wide:
                                         x_lo = T.simd.vld(x_ub[i, lo])
                                         x_hi = T.simd.vld(x_ub[i, hi])
+                                    elif simd_wide:
+                                        # One full 16-bit register (2*half columns)
+                                        # + two half-selects replaces two loads.
+                                        xv = T.simd.vld(x_ub[i, lo])
+                                        x_lo = T.simd.vcvt(xv, "float32", part=0)
+                                        x_hi = T.simd.vcvt(xv, "float32", part=1)
                                     else:
                                         x_lo = T.simd.vcvt(T.simd.vld(x_ub[i, lo], dist="UNPK_B16"),
                                                            "float32", part=0)
@@ -423,18 +613,24 @@ def _rope_positions_kernel(
                     cs_ub = T.alloc_shared((step, half_pad), dtype)
                     sn_ub = T.alloc_shared((step, half_pad), dtype)
                     row_ub = T.alloc_shared((step,), "int32")
+                    if simd_ilv or simd_shift:
+                        pat_ub = T.alloc_shared((lanes64,), "int32")
+                        sgn_ub = T.alloc_shared((lanes64,), "float32")
+                        idx_ub = T.alloc_shared((lanes64,), "int32")
+                    else:
+                        pat_ub = sgn_ub = idx_ub = None
                     if bx < nq:
                         side(
                             query, query_out, positions, offsets, cos_table, sin_table,
                             row_ub, cs_ub, sn_ub, x_ub, hpc_q, cols_q, _vf_threads(bt * hpc_q * half),
-                            bx // nch_q, bx % nch_q,
+                            bx // nch_q, bx % nch_q, pat_ub, sgn_ub, idx_ub,
                         )
                     else:
                         t = bx - nq
                         side(
                             key, key_out, positions, offsets, cos_table, sin_table,
                             row_ub, cs_ub, sn_ub, x_ub, hpc_k, cols_k, _vf_threads(bt * hpc_k * half),
-                            t // nch_k, t % nch_k,
+                            t // nch_k, t % nch_k, pat_ub, sgn_ub, idx_ub,
                         )
 
         elif key_heads:
@@ -454,18 +650,24 @@ def _rope_positions_kernel(
                     cs_ub = T.alloc_shared((step, half_pad), dtype)
                     sn_ub = T.alloc_shared((step, half_pad), dtype)
                     row_ub = T.alloc_shared((step,), "int32")
+                    if simd_ilv or simd_shift:
+                        pat_ub = T.alloc_shared((lanes64,), "int32")
+                        sgn_ub = T.alloc_shared((lanes64,), "float32")
+                        idx_ub = T.alloc_shared((lanes64,), "int32")
+                    else:
+                        pat_ub = sgn_ub = idx_ub = None
                     if bx < nq:
                         side(
                             query, query_out, positions, positions, cos_table, sin_table,
                             row_ub, cs_ub, sn_ub, x_ub, hpc_q, cols_q, _vf_threads(bt * hpc_q * half),
-                            bx // nch_q, bx % nch_q,
+                            bx // nch_q, bx % nch_q, pat_ub, sgn_ub, idx_ub,
                         )
                     else:
                         t = bx - nq
                         side(
                             key, key_out, positions, positions, cos_table, sin_table,
                             row_ub, cs_ub, sn_ub, x_ub, hpc_k, cols_k, _vf_threads(bt * hpc_k * half),
-                            t // nch_k, t % nch_k,
+                            t // nch_k, t % nch_k, pat_ub, sgn_ub, idx_ub,
                         )
 
         else:
@@ -483,15 +685,67 @@ def _rope_positions_kernel(
                     cs_ub = T.alloc_shared((step, half_pad), dtype)
                     sn_ub = T.alloc_shared((step, half_pad), dtype)
                     row_ub = T.alloc_shared((step,), "int32")
+                    if simd_ilv or simd_shift:
+                        pat_ub = T.alloc_shared((lanes64,), "int32")
+                        sgn_ub = T.alloc_shared((lanes64,), "float32")
+                        idx_ub = T.alloc_shared((lanes64,), "int32")
+                    else:
+                        pat_ub = sgn_ub = idx_ub = None
                     side(
                         query, query_out, positions, positions, cos_table, sin_table,
                         row_ub, cs_ub, sn_ub, x_ub, hpc_q, cols_q, _vf_threads(bt * hpc_q * half),
-                        bx // nch_q, bx % nch_q,
+                        bx // nch_q, bx % nch_q, pat_ub, sgn_ub, idx_ub,
                     )
 
         return tilelang.compile(main, target="ascend", out_idx=out_idx)
 
-    return _program
+    if not (simd_rot and not wide):
+        # Only the 16-bit NeoX path consumes the row step; every other geometry
+        # keeps one compiled variant (unchanged compile cost).
+        return _program
+
+    def _program_steps(units_per_block, staged):
+        """Both row-step variants of this geometry + the call-time selector."""
+        return _StepVariantProgram(
+            small=_program(units_per_block, staged, _STEP_PRE_SMALL),
+            large=_program(units_per_block, staged, _STEP_PRE),
+            threshold=_STEP_PRE_TOKENS,
+        )
+
+    return _program_steps
+
+
+class _StepVariantProgram:
+    """Call `large` for calls with >= `threshold` tokens, else `small`.
+
+    Both variants are the same program with one compile-time constant
+    (`_STEP_PRE` / `_STEP_PRE_SMALL`) and both are validated by the layered
+    suite.  The choice reads the call's token count (`positions.numel()`, a host
+    -side fact, never a kernel argument); the callable stays positional so the
+    wrapper / op layer is unchanged.
+    """
+
+    def __init__(self, small, large, threshold):
+        self._small = small
+        self._large = large
+        self._threshold = int(threshold)
+
+    @property
+    def threshold(self):
+        return self._threshold
+
+    def __call__(self, *args, **kwargs):
+        positions = args[0] if args else kwargs.get("positions")
+        tokens = int(positions.numel()) if hasattr(positions, "numel") else 0
+        program = self._large if tokens >= self._threshold else self._small
+        return program(*args, **kwargs)
+
+    def __getattr__(self, name):
+        # Introspection helpers (``get_kernel_source`` etc.) come from the large
+        # variant so ``--dump-src`` keeps working per geometry.
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return getattr(self._large, name)
 
 
 @functools.lru_cache(maxsize=128)

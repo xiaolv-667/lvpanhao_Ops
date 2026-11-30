@@ -1,0 +1,67 @@
+{
+ "label": "P2",
+ "A_sha256": "491dab800e351403786ae38ec3a2e4a84995d25d8cf2e95190ad06e8627fc8b2",
+ "B_sha256": "b28fe43f23e8fdd6f7c6453b3c2d908e1afeeda8eb454e53415a3510e370cf6a",
+ "rows": [
+  {
+   "wl": "wl2",
+   "A_samples": [
+    11.547,
+    11.115
+   ],
+   "B_samples": [
+    11.885,
+    11.876
+   ],
+   "A_median": 11.331,
+   "B_median": 11.8805,
+   "delta_pct": 4.849527843967882,
+   "A_per_op": [
+    {
+     "main_kernel": 11.547
+    },
+    {
+     "main_kernel": 11.115
+    }
+   ],
+   "B_per_op": [
+    {
+     "main_kernel": 11.885
+    },
+    {
+     "main_kernel": 11.876
+    }
+   ]
+  },
+  {
+   "wl": "wl1",
+   "A_samples": [
+    6.11,
+    6.314
+   ],
+   "B_samples": [
+    7.949,
+    8.165
+   ],
+   "A_median": 6.212,
+   "B_median": 8.056999999999999,
+   "delta_pct": 29.70057952350289,
+   "A_per_op": [
+    {
+     "main_kernel": 6.11
+    },
+    {
+     "main_kernel": 6.314
+    }
+   ],
+   "B_per_op": [
+    {
+     "main_kernel": 7.949
+    },
+    {
+     "main_kernel": 8.165
+    }
+   ]
+  }
+ ]
+}

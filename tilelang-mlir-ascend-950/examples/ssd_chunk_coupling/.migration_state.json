@@ -11,7 +11,7 @@
     "attempts": 0,
     "status": "pass"
   },
-  "last_updated": "2026-11-23T14:03:31Z",
+  "last_updated": "2026-11-29T18:22:08Z",
   "meta_path": "examples/TileOPs/tileops/kernels/mamba/ssd_chunk_coupling/.migration_meta.json",
   "op_name": "ssd_chunk_coupling",
   "op_slug": "ssd_chunk_coupling",

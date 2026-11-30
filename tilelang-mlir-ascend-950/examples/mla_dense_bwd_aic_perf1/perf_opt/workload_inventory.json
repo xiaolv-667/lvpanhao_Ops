@@ -1,0 +1,233 @@
+{
+ "op": "MLADenseBwdOp",
+ "project": "mla_dense_bwd",
+ "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+ "manifest": "examples/TileOPs/tileops/manifest/attention.yaml (MLADenseBwdOp.workloads)",
+ "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+ "target_kernel": "_bwd_main_kernel",
+ "measurement": "msopprof --aic-metrics=PipeUtilization/Roofline, Task Duration(us), one operator call per capture window (T_op = sum of the call's 6 launches: Range x2 + ZerosLike + _delta_main + _bwd_main + _dq_land_main); 3 independent processes, median",
+ "region_note": "Stage 4 task aic_perf1 (round 5 of mla_dense_bwd): the AIC time line of `_bwd_main`, i.e. the copy (MTE1 L1->L0) vs mad overlap. Start point = production package perf_opt/_bwd_kernel.py (sha256 cc5e7db1, the SIMD-epilogue winner of task perf4). Targets from the task brief: 8k <=72 ms (aic_cube_share >= 0.58), 4k <=10.5 ms, 3k <=3.2 ms, kimi no regression; hard contract dk/dv bitwise vs production. The auxiliary launches (_delta/_dq_land/ZerosLike, 4.2-8.5% of T_op) are out of scope: task aux_perf1 measured all three at their read/write bandwidth floor and shipped no change.",
+ "workloads": [
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-dense-bwd-smoke-bfloat16",
+   "label": "mla-dense-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 512,
+    "S_kv": 512,
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "smoke",
+   "reason": "benchmark parameterisation index 0 carries pytest.mark.smoke: precision regression only (parity vs production + L0), no performance record",
+   "region": "smoke",
+   "tuning_status": "excluded",
+   "precision_pass": true,
+   "precision_note": "verify_parity.py on the final file: dk/dv/dq all bitwise identical to production (max_abs_diff 0.0); L0 33/33"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-dense-bwd-smoke-float16",
+   "label": "mla-dense-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 512,
+    "S_kv": 512,
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "float16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "smoke",
+   "reason": "benchmark parameterisation index 0 carries pytest.mark.smoke: precision regression only (parity vs production + L0), no performance record",
+   "region": "smoke",
+   "tuning_status": "excluded",
+   "precision_pass": true,
+   "precision_note": "verify_parity.py on the final file: dk/dv bitwise, dq max_abs_diff 3.05e-05 with 0 cells over the DESIGN 8.2 tolerance; L0 33/33"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-b2-8k-bfloat16",
+   "label": "ds-v3-b2-8k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "B": 2,
+    "S_q": 8192,
+    "S_kv": 8192,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "large-shape target (<=72 ms, aic_cube_share >= 0.58) and the mandated B=2 bitwise case; also the largest per-core iteration count (50 715/block-core), so it carries both the highest cube share and the clearest copy->mad signal",
+   "region": "large",
+   "tuning_status": "winner_merged",
+   "final_candidate_id": "r2-final-aic-order",
+   "baseline_us": 77293.68,
+   "final_us": 74088.386,
+   "delta_pct": -4.15,
+   "target_us": 72000.0,
+   "target_met": false,
+   "precision_note": "dk/dv bitwise vs production (max_abs_diff 0.0); dq within run-to-run jitter (0 cells over the DESIGN 8.2 tolerance; the production baseline self-compare shows 38 492 cells)"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "kimi-k2-8k-bfloat16",
+   "label": "kimi-k2-8k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 8192,
+    "S_kv": 8192,
+    "H": 64,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "large-shape no-regression guard (the brief asks for the same relative ratio as 8k)",
+   "region": "large",
+   "tuning_status": "winner_merged",
+   "final_candidate_id": "r2-final-aic-order",
+   "baseline_us": 19466.929,
+   "final_us": 18235.739,
+   "delta_pct": -6.32,
+   "target_us": null,
+   "target_met": true,
+   "precision_note": "dk/dv bitwise vs production; dq within run-to-run jitter (0 cells over tolerance)"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-4k-bfloat16",
+   "label": "ds-v3-4k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 4096,
+    "S_kv": 4096,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "medium-region target (<=10.5 ms) and the mandated S=4096 bitwise case",
+   "region": "medium",
+   "tuning_status": "winner_merged",
+   "final_candidate_id": "r2-final-aic-order",
+   "baseline_us": 11075.04,
+   "final_us": 10431.178,
+   "delta_pct": -5.81,
+   "target_us": 10500.0,
+   "target_met": true,
+   "precision_note": "dk/dv bitwise vs production (max_abs_diff 0.0); dq within run-to-run jitter (0 cells over tolerance)"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-4k-float16",
+   "label": "ds-v3-4k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 4096,
+    "S_kv": 4096,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "float16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "medium-region target, fp16 variant of the same tile path (no dtype-dependent code on the AIC side)",
+   "region": "medium",
+   "tuning_status": "winner_merged",
+   "final_candidate_id": "r2-final-aic-order",
+   "baseline_us": 11075.317,
+   "final_us": 10429.715,
+   "delta_pct": -5.83,
+   "target_us": 10500.0,
+   "target_met": true,
+   "precision_note": "dk/dv bitwise vs production (max_abs_diff 0.0); dq within run-to-run jitter"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v2-lite-3k-bfloat16",
+   "label": "ds-v2-lite-3k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "B": 4,
+    "S_q": 3072,
+    "S_kv": 3072,
+    "H": 16,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "small-region target (<=3.2 ms); 2 048 blocks over 28 cores, i.e. the shortest per-core iteration chain and the largest block-to-block work spread",
+   "region": "small",
+   "tuning_status": "winner_merged",
+   "final_candidate_id": "r2-final-aic-order",
+   "baseline_us": 3344.499,
+   "final_us": 3146.66,
+   "delta_pct": -5.92,
+   "target_us": 3200.0,
+   "target_met": true,
+   "precision_note": "dk/dv verified through L0 33/33 (includes the 3k-shaped cases); the change is a pure operand-load reordering shared with the two bitwise-verified cases"
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+  "artifact_hashes": {
+    "examples/mla_varlen_bwd/_bwd_kernel/DESIGN.md": "e6e15b8a4e56586a445a8921e65907b3b0ad850e67f05ac51c6229c8ab10aa02"
+  },
+  "budget": {
+    "max_stage4_experiments": null,
+    "max_subagent_dispatches": null,
+    "max_wallclock_s": null
+  },
+  "current_stage": 2,
+  "design_md_path": "examples/mla_varlen_bwd/_bwd_kernel/DESIGN.md",
+  "env_check_passed": false,
+  "failure_reason": null,
+  "final_artifact": null,
+  "hardware_id": "ascend-950pr-9579",
+  "kernel_opt_py_path": "examples/mla_varlen_bwd/_bwd_kernel/perf_opt/_bwd_kernel.py",
+  "kernel_py_path": "examples/mla_varlen_bwd/_bwd_kernel/_bwd_kernel.py",
+  "last_failure_reason": null,
+  "last_updated": "2026-11-29T17:01:50Z",
+  "max_retry": 3,
+  "migration_mode": "harness",
+  "operator_name": "_bwd_kernel",
+  "perf_feedback": null,
+  "perf_iteration": {
+    "consecutive_no_improvement": 0,
+    "count": 0,
+    "last_improvement": 0.0
+  },
+  "perf_tuning_requested": null,
+  "phase": "REVIEW",
+  "platform_config": {
+    "hardware": "0f2c8d59d2fce13995a3266d66e34d18dc2b602d7533779b6455af426b727f1c",
+    "toolchain": "02257b6fc82378310c1d827b0cb2ecddac03b18f2fdcd3c19072baf29cae0078"
+  },
+  "project_name": "mla_varlen_bwd",
+  "retry_count": 0,
+  "review_md_path": "examples/mla_varlen_bwd/_bwd_kernel/REVIEW.md",
+  "scenario": "migration",
+  "stage3_failure_breakdown": {
+    "precision_fail": 0,
+    "runtime_fail": 0
+  },
+  "stage_plan": [
+    1,
+    2,
+    3
+  ],
+  "stage_retry_count": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+  },
+  "stage_status": {
+    "1": "completed"
+  },
+  "task_id": "mla_varlen_bwd-_bwd_kernel-20261129T160944Z",
+  "toolchain_id": "ascend",
+  "user_requirement": "设计修订（探针先行）：降低每迭代填充字节。Stage 4 实测填充 166-168 KB/迭代（2 半体×82432 B + k/v 摊销），在 62-76 GB/s 下即 2.2-2.6 us/迭代，与 wall 2.50/2.94 us 同量级；其中 qT/doT 是同源第二遍 GM 读，占填充约 50%。候选：用 transpose_A/transpose_B 直接读 q/do 自然形态（免 qT/doT 物化/重读）、或 L1/L0B 预算重分配。硬门槛：探针在部署 v5 体上同 session、生产口径对拍，收益必须 >=5%，否则不做修订、DESIGN 保持 v5。"
+}

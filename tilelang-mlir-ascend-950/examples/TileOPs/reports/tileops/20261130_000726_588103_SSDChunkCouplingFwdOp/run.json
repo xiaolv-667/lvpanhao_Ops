@@ -1,0 +1,606 @@
+{
+  "schema_version": 2,
+  "operator": "SSDChunkCouplingFwdOp",
+  "status": "passed",
+  "metadata": {
+    "run_id": "20261130_000726_588103_SSDChunkCouplingFwdOp",
+    "generated_at": "2026-11-30T00:08:28.780895+00:00",
+    "project_root": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs",
+    "git_commit": "a5733722e6abc94c854b614b8463a720988ab14a",
+    "python": "3.12.15",
+    "platform": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+    "test_file": "tests/ops/test_mamba.py",
+    "benchmark_file": "benchmarks/ops/bench_mamba.py",
+    "prof_mode_requested": "msprof",
+    "kernel_name_requested": null,
+    "commands": {
+      "correctness": [
+        "/workspace/venv-ascend950/bin/python",
+        "-m",
+        "pytest",
+        "tests/ops/test_mamba.py",
+        "-sv",
+        "--junitxml=/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_000726_588103_SSDChunkCouplingFwdOp/pytest/correctness.xml",
+        "-k",
+        "ssd_chunk_coupling"
+      ],
+      "benchmark": [
+        "/workspace/venv-ascend950/bin/python",
+        "-m",
+        "pytest",
+        "benchmarks/ops/bench_mamba.py",
+        "-sv",
+        "--junitxml=/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_000726_588103_SSDChunkCouplingFwdOp/pytest/benchmark.xml",
+        "-k",
+        "ssd_chunk_coupling",
+        "-m",
+        "not smoke"
+      ]
+    },
+    "exit_codes": {
+      "correctness": 0,
+      "benchmark": 0
+    }
+  },
+  "setup": {
+    "metadata": {
+      "framework": "TileOPs Reporting 0.0.0",
+      "date": "2026-11-30T00:08:28.780895+00:00",
+      "evaluation_scope": "SSDChunkCouplingFwdOp",
+      "benchmark": "TileOPs pytest operator suite",
+      "profiler": "msprof",
+      "run_id": "20261130_000726_588103_SSDChunkCouplingFwdOp",
+      "git_commit": "a5733722e6abc94c854b614b8463a720988ab14a",
+      "correctness_target": "tests/ops/test_mamba.py",
+      "benchmark_target": "benchmarks/ops/bench_mamba.py"
+    },
+    "environment": {
+      "npu": "Ascend950PR_9579 x 1",
+      "cpu": "x86_64",
+      "cann": "9.2.1",
+      "driver": "25.7.rc1.10",
+      "pytorch": "2.13.0+cpu",
+      "pytorch_npu": "2.13.0rc1",
+      "tilelang": "0.1.15",
+      "python": "3.12.15",
+      "os": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+      "container": "container"
+    }
+  },
+  "summary": {
+    "correctness_passed": true,
+    "correctness_tests": 8,
+    "correctness_failed": 0,
+    "operator_count": 1,
+    "total_cases": 8,
+    "passed_cases": 8,
+    "failed_cases": 0,
+    "pass_rate": 1.0,
+    "benchmark_requested": true,
+    "benchmark_passed": true,
+    "benchmark_tests": 3,
+    "benchmark_failed": 0,
+    "invalid_acceptance_count": 0,
+    "case_count": 3,
+    "msprof_case_count": 3,
+    "profiler_fallback_count": 0,
+    "kernel_filter_fallback_count": 0,
+    "invalid_profile_count": 0
+  },
+  "correctness": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_000726_588103_SSDChunkCouplingFwdOp/pytest/correctness.xml",
+    "status": "passed",
+    "tests": 8,
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "nodeid": "tests.ops.test_mamba::test_ssd_chunk_coupling_fwd[1-2-64-1-64-dtype0]",
+        "name": "test_ssd_chunk_coupling_fwd[1-2-64-1-64-dtype0]",
+        "classname": "tests.ops.test_mamba",
+        "time_s": 2.313,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "SSDChunkCouplingFwdOp",
+          "op_module": "tileops.ops.mamba.ssd_chunk_coupling",
+          "max_abs_err": "4.77e-07"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mamba::test_ssd_chunk_coupling_fwd[1-2-64-1-64-dtype1]",
+        "name": "test_ssd_chunk_coupling_fwd[1-2-64-1-64-dtype1]",
+        "classname": "tests.ops.test_mamba",
+        "time_s": 0.017,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "SSDChunkCouplingFwdOp",
+          "op_module": "tileops.ops.mamba.ssd_chunk_coupling",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mamba::test_ssd_chunk_coupling_fwd[1-2-64-2-64-dtype2]",
+        "name": "test_ssd_chunk_coupling_fwd[1-2-64-2-64-dtype2]",
+        "classname": "tests.ops.test_mamba",
+        "time_s": 0.016,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "SSDChunkCouplingFwdOp",
+          "op_module": "tileops.ops.mamba.ssd_chunk_coupling",
+          "max_abs_err": "6.10e-05"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mamba::test_ssd_chunk_coupling_fwd[1-2-64-1-96-dtype3]",
+        "name": "test_ssd_chunk_coupling_fwd[1-2-64-1-96-dtype3]",
+        "classname": "tests.ops.test_mamba",
+        "time_s": 0.015,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "SSDChunkCouplingFwdOp",
+          "op_module": "tileops.ops.mamba.ssd_chunk_coupling",
+          "max_abs_err": "7.63e-06"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mamba::test_ssd_chunk_coupling_fwd[1-2-128-1-64-dtype4]",
+        "name": "test_ssd_chunk_coupling_fwd[1-2-128-1-64-dtype4]",
+        "classname": "tests.ops.test_mamba",
+        "time_s": 0.015,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "SSDChunkCouplingFwdOp",
+          "op_module": "tileops.ops.mamba.ssd_chunk_coupling",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mamba::test_ssd_chunk_coupling_fwd[1-2-256-1-64-dtype5]",
+        "name": "test_ssd_chunk_coupling_fwd[1-2-256-1-64-dtype5]",
+        "classname": "tests.ops.test_mamba",
+        "time_s": 0.039,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "SSDChunkCouplingFwdOp",
+          "op_module": "tileops.ops.mamba.ssd_chunk_coupling",
+          "max_abs_err": "6.10e-05"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mamba::test_ssd_chunk_coupling_fwd[2-4-64-4-128-dtype6]",
+        "name": "test_ssd_chunk_coupling_fwd[2-4-64-4-128-dtype6]",
+        "classname": "tests.ops.test_mamba",
+        "time_s": 0.016,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "SSDChunkCouplingFwdOp",
+          "op_module": "tileops.ops.mamba.ssd_chunk_coupling",
+          "max_abs_err": "9.77e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mamba::test_ssd_chunk_coupling_fwd_noncontiguous",
+        "name": "test_ssd_chunk_coupling_fwd_noncontiguous",
+        "classname": "tests.ops.test_mamba",
+        "time_s": 0.002,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      }
+    ]
+  },
+  "benchmark_tests": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_000726_588103_SSDChunkCouplingFwdOp/pytest/benchmark.xml",
+    "status": "passed",
+    "tests": 3,
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "nodeid": "benchmarks.ops.bench_mamba::test_ssd_chunk_coupling_fwd_bench[mamba2-780m-float16]",
+        "name": "test_ssd_chunk_coupling_fwd_bench[mamba2-780m-float16]",
+        "classname": "benchmarks.ops.bench_mamba",
+        "time_s": 16.804,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "SSDChunkCouplingFwdOp",
+          "op_module": "tileops.ops.mamba.ssd_chunk_coupling",
+          "tileops_latency_us": "6.0770"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_mamba::test_ssd_chunk_coupling_fwd_bench[mamba2-2p7b-bfloat16]",
+        "name": "test_ssd_chunk_coupling_fwd_bench[mamba2-2p7b-bfloat16]",
+        "classname": "benchmarks.ops.bench_mamba",
+        "time_s": 14.599,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "SSDChunkCouplingFwdOp",
+          "op_module": "tileops.ops.mamba.ssd_chunk_coupling",
+          "tileops_latency_us": "9.5020"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_mamba::test_ssd_chunk_coupling_fwd_bench[mamba2-grouped-prefill-float16]",
+        "name": "test_ssd_chunk_coupling_fwd_bench[mamba2-grouped-prefill-float16]",
+        "classname": "benchmarks.ops.bench_mamba",
+        "time_s": 15.703,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "SSDChunkCouplingFwdOp",
+          "op_module": "tileops.ops.mamba.ssd_chunk_coupling",
+          "tileops_latency_us": "45.1690"
+        }
+      }
+    ]
+  },
+  "performance": {
+    "source": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_000726_588103_SSDChunkCouplingFwdOp/benchmark.json",
+    "requested_prof_mode": "msprof",
+    "cases": [
+      {
+        "operator": "SSDChunkCouplingFwdOp",
+        "case_id": "SSDChunkCouplingFwdOp-44a650f5f79b",
+        "label": "mamba2-780m",
+        "params": {
+          "batch": 1,
+          "chunk_len": 256,
+          "d_state": 128,
+          "dtype": "float16",
+          "n_groups": 1,
+          "num_chunks": 16
+        },
+        "config": {
+          "block_l": 64,
+          "block_n": 64,
+          "block_s": 64
+        },
+        "tag": "tileops",
+        "latency_us": 6.077,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_000726_588103_SSDChunkCouplingFwdOp/artifacts/msprof/main_kernel_os3sg3k1",
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 6.077,
+          "max_latency_us": 6.077,
+          "min_latency_us": 6.077,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {
+            "main_kernel": 6.077
+          },
+          "t_op_us": 6.077
+        },
+        "acceptance": {
+          "class": "memory",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 6.077,
+          "roofline_flops": 134217728.0,
+          "roofline_bytes": 4194304.0,
+          "arithmetic_intensity": 32.0,
+          "metric": "MFU",
+          "value": 5.842905290395829,
+          "value_measured": 5.961182725424085,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "float16"
+          },
+          "notes": [
+            "memory-bound: MFU is capped at AI/balance = 13.54% by HBM bandwidth"
+          ],
+          "achieved_tflops": 22.086181997696233,
+          "achieved_tbps": 0.6901931874280073,
+          "mfu_ceiling_percent": 13.544973544973546,
+          "mu_value": 43.137074214250454,
+          "mu_value_measured": 48.468622712640965,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "achieved 56.35 TFLOP/s > Vector peak 47 => FLOPs run on Cube (T.gemm->asc_mmad); same rule applied to MLADense/MLAVarlen. aiv_vec_ratio only reflects the epilogue. Prior 'vector' label was a denominator mismatch (it produced 94.03% then 119.88% at 42.88 us)."
+        }
+      },
+      {
+        "operator": "SSDChunkCouplingFwdOp",
+        "case_id": "SSDChunkCouplingFwdOp-97cc08fc6c95",
+        "label": "mamba2-2p7b",
+        "params": {
+          "batch": 4,
+          "chunk_len": 256,
+          "d_state": 128,
+          "dtype": "bfloat16",
+          "n_groups": 1,
+          "num_chunks": 8
+        },
+        "config": {
+          "block_l": 64,
+          "block_n": 64,
+          "block_s": 64
+        },
+        "tag": "tileops",
+        "latency_us": 9.502,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_000726_588103_SSDChunkCouplingFwdOp/artifacts/msprof/main_kernel_5tv774fr",
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 9.502,
+          "max_latency_us": 9.502,
+          "min_latency_us": 9.502,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {
+            "main_kernel": 9.502
+          },
+          "t_op_us": 9.502
+        },
+        "acceptance": {
+          "class": "memory",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 9.502,
+          "roofline_flops": 268435456.0,
+          "roofline_bytes": 8388608.0,
+          "arithmetic_intensity": 32.0,
+          "metric": "MFU",
+          "value": 7.473655114657009,
+          "value_measured": 7.624943679731038,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [
+            "memory-bound: MFU is capped at AI/balance = 13.54% by HBM bandwidth"
+          ],
+          "achieved_tflops": 28.250416333403496,
+          "achieved_tbps": 0.8828255104188593,
+          "mfu_ceiling_percent": 13.544973544973546,
+          "mu_value": 55.1765944011787,
+          "mu_value_measured": 61.996173484470454,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "achieved 56.35 TFLOP/s > Vector peak 47 => FLOPs run on Cube (T.gemm->asc_mmad); same rule applied to MLADense/MLAVarlen. aiv_vec_ratio only reflects the epilogue. Prior 'vector' label was a denominator mismatch (it produced 94.03% then 119.88% at 42.88 us)."
+        }
+      },
+      {
+        "operator": "SSDChunkCouplingFwdOp",
+        "case_id": "SSDChunkCouplingFwdOp-f370913b0762",
+        "label": "mamba2-grouped-prefill",
+        "params": {
+          "batch": 3,
+          "chunk_len": 256,
+          "d_state": 128,
+          "dtype": "float16",
+          "n_groups": 8,
+          "num_chunks": 12
+        },
+        "config": {
+          "block_l": 64,
+          "block_n": 64,
+          "block_s": 64
+        },
+        "tag": "tileops",
+        "latency_us": 45.168999,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_000726_588103_SSDChunkCouplingFwdOp/artifacts/msprof/main_kernel_q_knu6vk",
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 45.168999,
+          "max_latency_us": 45.168999,
+          "min_latency_us": 45.168999,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {
+            "main_kernel": 45.168999
+          },
+          "t_op_us": 45.168999
+        },
+        "acceptance": {
+          "class": "memory",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 45.168999,
+          "roofline_flops": 2415919104.0,
+          "roofline_bytes": 75497472.0,
+          "arithmetic_intensity": 32.0,
+          "metric": "MFU",
+          "value": 14.149794156280466,
+          "value_measured": 14.436227236367115,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "float16"
+          },
+          "notes": [
+            "memory-bound: MFU is capped at AI/balance = 13.54% by HBM bandwidth",
+            "bandwidth-above-hbm: inputs likely L2-resident across launches (not a defect)"
+          ],
+          "achieved_tflops": 53.486221910740156,
+          "achieved_tbps": 1.6714444347106299,
+          "mfu_ceiling_percent": 13.544973544973546,
+          "mu_value": 104.46527716941436,
+          "mu_value_measured": 117.37671592069032,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "achieved 56.35 TFLOP/s > Vector peak 47 => FLOPs run on Cube (T.gemm->asc_mmad); same rule applied to MLADense/MLAVarlen. aiv_vec_ratio only reflects the epilogue. Prior 'vector' label was a denominator mismatch (it produced 94.03% then 119.88% at 42.88 us)."
+        }
+      }
+    ]
+  },
+  "operators": [
+    {
+      "operator": "SSDChunkCouplingFwdOp",
+      "family": "mamba",
+      "cases": 8,
+      "passed": 8,
+      "failed": 0,
+      "pass_rate": 1.0,
+      "avg_max_abs_err": 0.00015815814285714285,
+      "max_abs_err": 0.000977,
+      "performance_cases": 3
+    }
+  ],
+  "acceptance_summary": {
+    "SSDChunkCouplingFwdOp": {
+      "classes": [
+        "memory"
+      ],
+      "cases": 3,
+      "metric": "MFU",
+      "best": 14.149794156280466,
+      "worst": 5.842905290395829,
+      "passed": 0,
+      "failed": 3,
+      "invalid": 0,
+      "blocked": 0,
+      "metrics": {
+        "MFU": {
+          "cases": 3,
+          "best": 14.149794156280466,
+          "worst": 5.842905290395829,
+          "passed": 0,
+          "failed": 3
+        }
+      },
+      "blocked_notes": [
+        "bandwidth-above-hbm: inputs likely L2-resident across launches (not a defect)",
+        "memory-bound: MFU is capped at AI/balance = 13.54% by HBM bandwidth"
+      ]
+    }
+  },
+  "warnings": []
+}

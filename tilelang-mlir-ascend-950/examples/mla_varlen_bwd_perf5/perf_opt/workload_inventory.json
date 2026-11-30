@@ -1,0 +1,345 @@
+{
+ "operator": "MLAVarlenBwdOp",
+ "round": 5,
+ "benchmark_source": "benchmarks/ops/bench_mla_varlen_bwd.py::test_mla_varlen_bwd_bench",
+ "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+ "measurement": "msopprof Task Duration(us), T_op = sum of every launch of one call (pre-warmed cache, single-call process, window_ok), median of 3 independent processes",
+ "workloads": [
+  {
+   "benchmark_source": "benchmarks/ops/bench_mla_varlen_bwd.py::test_mla_varlen_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-varlen-bwd-smoke-bfloat16",
+   "label": "mla-varlen-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "q": [
+     640,
+     8,
+     192
+    ],
+    "k": [
+     640,
+     8,
+     192
+    ],
+    "v": [
+     640,
+     8,
+     128
+    ],
+    "lse": [
+     8,
+     640
+    ]
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "q_lens": [
+     256,
+     384
+    ],
+    "kv_lens": [
+     256,
+     384
+    ],
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "kind": "smoke",
+   "precision_pass": true,
+   "reason": "benchmark parametrization index 0 carries pytest.mark.smoke; precision only"
+  },
+  {
+   "benchmark_source": "benchmarks/ops/bench_mla_varlen_bwd.py::test_mla_varlen_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-varlen-bwd-smoke-float16",
+   "label": "mla-varlen-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "q": [
+     640,
+     8,
+     192
+    ],
+    "k": [
+     640,
+     8,
+     192
+    ],
+    "v": [
+     640,
+     8,
+     128
+    ],
+    "lse": [
+     8,
+     640
+    ]
+   },
+   "dtype": "float16",
+   "params": {
+    "q_lens": [
+     256,
+     384
+    ],
+    "kv_lens": [
+     256,
+     384
+    ],
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "kind": "smoke",
+   "precision_pass": true,
+   "reason": "second dtype of the smoke workload (same pytest.mark.smoke param)"
+  },
+  {
+   "benchmark_source": "benchmarks/ops/bench_mla_varlen_bwd.py::test_mla_varlen_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-8x4k-bfloat16",
+   "label": "ds-v3-8x4k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "q": [
+     32768,
+     128,
+     192
+    ],
+    "k": [
+     32768,
+     128,
+     192
+    ],
+    "v": [
+     32768,
+     128,
+     128
+    ],
+    "lse": [
+     128,
+     32768
+    ]
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "q_lens": [
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096
+    ],
+    "kv_lens": [
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096
+    ],
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128,
+    "launches": 4
+   },
+   "kind": "tune",
+   "tuning_status": "winner_merged",
+   "reason": "135.28 -> 133.13 ms (-1.59%, within the 2% tie band but every interleaved A/B run lower); target <=130 not met; aic_mte2_share 0.88 -> 0.91 is the wall."
+  },
+  {
+   "benchmark_source": "benchmarks/ops/bench_mla_varlen_bwd.py::test_mla_varlen_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-8x4k-float16",
+   "label": "ds-v3-8x4k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "q": [
+     32768,
+     128,
+     192
+    ],
+    "k": [
+     32768,
+     128,
+     192
+    ],
+    "v": [
+     32768,
+     128,
+     128
+    ],
+    "lse": [
+     128,
+     32768
+    ]
+   },
+   "dtype": "float16",
+   "params": {
+    "q_lens": [
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096
+    ],
+    "kv_lens": [
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096
+    ],
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128,
+    "launches": 4
+   },
+   "kind": "tune",
+   "tuning_status": "winner_merged",
+   "reason": "135.26 -> 133.17 ms (-1.55%); same geometry/dtype path as bf16; target <=130 not met."
+  },
+  {
+   "benchmark_source": "benchmarks/ops/bench_mla_varlen_bwd.py::test_mla_varlen_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-mixed-bfloat16",
+   "label": "ds-v3-mixed",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "q": [
+     32256,
+     128,
+     192
+    ],
+    "k": [
+     32256,
+     128,
+     192
+    ],
+    "v": [
+     32256,
+     128,
+     128
+    ],
+    "lse": [
+     128,
+     32256
+    ]
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "q_lens": [
+     512,
+     1024,
+     2048,
+     4096,
+     8192,
+     16384
+    ],
+    "kv_lens": [
+     512,
+     1024,
+     2048,
+     4096,
+     8192,
+     16384
+    ],
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128,
+    "launches": 4
+   },
+   "kind": "tune",
+   "tuning_status": "winner_merged",
+   "reason": "402.42 -> 384.25 ms (-4.52%), target <=380 missed by 1.1%. dk/dv bitwise vs production; aiv_vec_share 83.3% -> 17.0%; new wall is AIC fill aic_mte2_share 0.90 -> 0.94 (design-level: qT/doT second GM read, L0B has 4 KiB)."
+  },
+  {
+   "benchmark_source": "benchmarks/ops/bench_mla_varlen_bwd.py::test_mla_varlen_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "kimi-k2-4x8k-bfloat16",
+   "label": "kimi-k2-4x8k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "q": [
+     32768,
+     64,
+     192
+    ],
+    "k": [
+     32768,
+     64,
+     192
+    ],
+    "v": [
+     32768,
+     64,
+     128
+    ],
+    "lse": [
+     64,
+     32768
+    ]
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "q_lens": [
+     8192,
+     8192,
+     8192,
+     8192
+    ],
+    "kv_lens": [
+     8192,
+     8192,
+     8192,
+     8192
+    ],
+    "H": 64,
+    "D_qk": 192,
+    "D_v": 128,
+    "launches": 2
+   },
+   "kind": "tune",
+   "tuning_status": "winner_merged",
+   "reason": "138.61 -> 136.64 ms (-1.42%); aic_mte2_share 0.95 -> 0.96 already saturated; no regression."
+  }
+ ],
+ "skipped": [],
+ "probes_outside_benchmark": [
+  {
+   "case": "parity matrix (6 small + mixed/8x4k/1x16384 at H=128 + 2 smoke)",
+   "purpose": "dk/dv bitwise vs current production; dq_acc within DESIGN 8.2",
+   "kind": "parity"
+  },
+  {
+   "case": "interleaved A/B/A/B on ds-v3-mixed and ds-v3-8x4k",
+   "purpose": "rule out batch drift for the SIMD epilogue",
+   "kind": "ab"
+  }
+ ],
+ "task": "mla_varlen_bwd_perf5: SIMD epilogue port from MLADenseBwdOp perf4"
+}

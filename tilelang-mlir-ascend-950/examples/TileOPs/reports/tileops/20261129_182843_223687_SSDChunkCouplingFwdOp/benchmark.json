@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-29T18:29:48.361086+00:00",
+  "profiling_mode_requested": "msprof",
+  "environment": [
+    "- **Torch version**: 2.13.0+cpu",
+    "- **torch_npu version**: 2.13.0.rc1",
+    "- **NPU model**: Ascend950PR_9579",
+    "- **NPU count**: 1"
+  ],
+  "records": [
+    {
+      "operator": "SSDChunkCouplingFwdOp",
+      "case_id": "SSDChunkCouplingFwdOp-44a650f5f79b",
+      "config": {
+        "block_l": 64,
+        "block_n": 64,
+        "block_s": 64
+      },
+      "label": "mamba2-780m",
+      "params": {
+        "batch": 1,
+        "chunk_len": 256,
+        "d_state": 128,
+        "dtype": "float16",
+        "n_groups": 1,
+        "num_chunks": 16
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_182843_223687_SSDChunkCouplingFwdOp/artifacts/msprof/main_kernel_2jnid5bd",
+        "bandwidth_tbs": 0.6941913273750414,
+        "latency_us": 6.042,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 6.042,
+          "max_latency_us": 6.042,
+          "min_latency_us": 6.042,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {
+            "main_kernel": 6.042
+          },
+          "t_op_us": 6.042
+        },
+        "prof_mode": "msprof",
+        "tflops": 22.214122476001325
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "SSDChunkCouplingFwdOp",
+      "case_id": "SSDChunkCouplingFwdOp-97cc08fc6c95",
+      "config": {
+        "block_l": 64,
+        "block_n": 64,
+        "block_s": 64
+      },
+      "label": "mamba2-2p7b",
+      "params": {
+        "batch": 4,
+        "chunk_len": 256,
+        "d_state": 128,
+        "dtype": "bfloat16",
+        "n_groups": 1,
+        "num_chunks": 8
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_182843_223687_SSDChunkCouplingFwdOp/artifacts/msprof/main_kernel_wdw6jzye",
+        "bandwidth_tbs": 0.7503227191413239,
+        "latency_us": 11.18,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 11.18,
+          "max_latency_us": 11.18,
+          "min_latency_us": 11.18,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {
+            "main_kernel": 11.18
+          },
+          "t_op_us": 11.18
+        },
+        "prof_mode": "msprof",
+        "tflops": 24.010327012522364
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "SSDChunkCouplingFwdOp",
+      "case_id": "SSDChunkCouplingFwdOp-f370913b0762",
+      "config": {
+        "block_l": 64,
+        "block_n": 64,
+        "block_s": 64
+      },
+      "label": "mamba2-grouped-prefill",
+      "params": {
+        "batch": 3,
+        "chunk_len": 256,
+        "d_state": 128,
+        "dtype": "float16",
+        "n_groups": 8,
+        "num_chunks": 12
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_182843_223687_SSDChunkCouplingFwdOp/artifacts/msprof/main_kernel_e62vyjl9",
+        "bandwidth_tbs": 1.385427265119596,
+        "latency_us": 54.493999,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 54.493999,
+          "max_latency_us": 54.493999,
+          "min_latency_us": 54.493999,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {
+            "main_kernel": 54.493999
+          },
+          "t_op_us": 54.493999
+        },
+        "prof_mode": "msprof",
+        "tflops": 44.33367248382707
+      },
+      "tag": "tileops"
+    }
+  ]
+}

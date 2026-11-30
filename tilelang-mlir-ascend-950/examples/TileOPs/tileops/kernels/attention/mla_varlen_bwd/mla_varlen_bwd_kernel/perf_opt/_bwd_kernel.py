@@ -268,6 +268,32 @@ _RTOL_ACC = 1e-3  # DESIGN.md 8.2: float32 ``dq_acc`` relative tolerance
 _DEFAULT_DTYPE = "bfloat16"
 _SENTINEL = -12345.0
 
+# ---------------------------------------------------------------------------
+# SIMD epilogue gate (task perf5, ported verbatim from MLADenseBwdOp perf4)
+# ---------------------------------------------------------------------------
+# The epilogue fast arm becomes a raw ``T.simd`` chain.  The failure mode of
+# that surface (``_dq_land_kernel`` DESIGN E1) is a *silent* drop of the whole
+# SIMD body: the kernel still compiles and the output is the stale buffer.  The
+# gate makes that impossible to ship: the device source must contain the exp,
+# the narrowing convert and the packed store.
+_SIMD_TOKENS = ("vexp", "vcvt<", "vsts_pack_b32")
+_SRC_EVIDENCE = {}
+
+
+def _simd_body_gate(kernel, key):
+    if _BM != 64:
+        raise ValueError(f"SIMD epilogue needs _BM == 64 lanes, got {_BM}")
+    if not key[6]:  # a2_fast is False: the always-masked SIMT arm is the whole path
+        return None
+    src = kernel.get_kernel_source()
+    missing = [tok for tok in _SIMD_TOKENS if tok not in src]
+    if missing:
+        raise RuntimeError(
+            f"generated device code lost the SIMD epilogue ({key}): missing {missing}")
+    _SRC_EVIDENCE[key] = {"tokens": list(_SIMD_TOKENS),
+                          "lines": len(src.splitlines())}
+    return _SRC_EVIDENCE[key]
+
 
 def factory_config():
     """The **single source** of the kernel's build-time knobs (DESIGN.md 5.6 g).
@@ -554,12 +580,49 @@ def _bwd_kernel(
             fast = fast & (n0 + _BN - 1 <= m0 + shift)
         if a2_fast:
             if fast:
-                # Fast arm: the whole tile is visible and in range.
-                with T.SimtVF(threads=128):
-                    for i, j in T.Parallel(_HN, _BM):
-                        p = T.exp(st_u[i, j] * scale - lse_u[j])
-                        p16_u[i, j] = T.cast(p, dt)
-                        dsT_u[i, j] = T.cast(p * (dp_u[i, j] - dlt_u[j]), dt)
+                # Fast arm: the whole tile is visible and fully in range.
+                # SIMD (task perf5, ported from MLADenseBwdOp perf4): one key row
+                # of ``_BM = 64`` query columns is exactly one 2048-bit fp32
+                # register, and ``lse``/``delta`` are row-invariant vectors of the
+                # same width, so the whole arm is a per-row
+                # ``vld -> vaxpy -> vexp -> vcvt -> vsts`` chain.
+                # ``vcvt(part=0, sat=False)`` leaves one narrowed value per
+                # 32-bit word (its low half) and ``vsts(dist="PK_B32")`` packs
+                # those words dense, which is why the b16 store needs the **32-bit**
+                # lane mask ``pset(32, ...)`` (16-bit mask = half the slots written,
+                # see ``_dq_land_kernel`` repro CONST-950-vcvt-narrow-store-pack-b32).
+                #
+                # The argument is an **fma**, not a separate mul+sub: the frozen
+                # SIMT arm compiles `(st * scale) - lse` to a contracted
+                # multiply-add, and `vaxpy` reproduces it bitwise
+                # (TRAP-950-fma-contract-simt-ref: fma 786432/786432, mul+sub
+                # 4149/786432 differ by 1 ulp, => dk/dv not bitwise).  `vexp` on
+                # the identical argument is also bitwise equal to `expf`
+                # (786432/786432).
+                with T.SimdVF():
+                    _m32 = T.simd.pset(32, "PAT_ALL")
+                    _m16 = T.simd.pset(16, "PAT_ALL")
+                    _p32 = T.simd.alloc_local((1,), "float32")
+                    _nl = T.simd.alloc_local((1,), "float32")
+                    _nl[0] = T.simd.vneg(T.simd.vld(lse_u[0]))
+                    for _i in T.serial(_HN):
+                        _p32[0] = _nl[0]
+                        T.simd.vaxpy(_p32[0], T.simd.vld(st_u[_i, 0]), scale)
+                        _p32[0] = T.simd.vexp(_p32[0], _m32)
+                        T.simd.vsts(
+                            p16_u[_i, 0],
+                            T.simd.vcvt(_p32[0], dt, part=0, sat=False, mask=_m16),
+                            _m32, "PK_B32", extent=_BM)
+                        T.simd.vsts(
+                            dsT_u[_i, 0],
+                            T.simd.vcvt(
+                                T.simd.vmul(
+                                    _p32[0],
+                                    T.simd.vsub(T.simd.vld(dp_u[_i, 0]),
+                                                T.simd.vld(dlt_u[0]), _m32),
+                                    _m32),
+                                dt, part=0, sat=False, mask=_m16),
+                            _m32, "PK_B32", extent=_BM)
             else:
                 with T.SimtVF(threads=128):
                     for i, j in T.Parallel(_HN, _BM):
@@ -857,6 +920,7 @@ def _bwd_kernel(
                                     dv[own + i, h, d] = out_v[i, d]
 
     fn = tilelang.compile(_bwd_main, target="ascend")
+    _simd_body_gate(fn, (batch, heads, dim_qk, dim_v, is_causal, dtype, a2_fast))
     # Metadata of *this* artifact, read back by
     # ``assert_launch_consistency`` (DESIGN.md 5.6 g (3)): the grid the
     # host plans and the grid this program really launches must agree.

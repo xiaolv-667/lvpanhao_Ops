@@ -6,3 +6,9 @@
 {"action": "migration-phase", "phase_after": "INTEGRATE", "phase_before": "DEV_LOOP", "reason": null, "ts": "2026-11-23T13:50:55Z"}
 {"action": "migration-integrate", "phase_after": "INTEGRATE", "phase_before": null, "status": "pass", "ts": "2026-11-23T14:03:31Z"}
 {"action": "migration-phase", "phase_after": "DONE", "phase_before": "INTEGRATE", "reason": null, "ts": "2026-11-23T14:03:31Z"}
+{"action": "migration-init", "functions": ["_ssd_chunk_coupling_kernel"], "phase_after": "DEV_LOOP", "phase_before": null, "ts": "2026-11-29T17:40:25Z"}
+{"action": "migration-func", "func": "_ssd_chunk_coupling_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "in_progress", "ts": "2026-11-29T17:40:25Z"}
+{"action": "migration-func", "func": "_ssd_chunk_coupling_kernel", "phase_after": "DEV_LOOP", "phase_before": null, "status": "done", "ts": "2026-11-29T18:22:01Z"}
+{"action": "migration-phase", "phase_after": "INTEGRATE", "phase_before": "DEV_LOOP", "reason": null, "ts": "2026-11-29T18:22:05Z"}
+{"action": "migration-integrate", "phase_after": "INTEGRATE", "phase_before": null, "status": "pass", "ts": "2026-11-29T18:22:08Z"}
+{"action": "migration-phase", "phase_after": "DONE", "phase_before": "INTEGRATE", "reason": null, "ts": "2026-11-29T18:22:08Z"}

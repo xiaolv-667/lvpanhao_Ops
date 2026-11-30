@@ -1,0 +1,887 @@
+{
+  "schema_version": 2,
+  "operator": "MLADenseBwdOp",
+  "status": "passed",
+  "metadata": {
+    "run_id": "20261129_151029_929592_MLADenseBwdOp",
+    "generated_at": "2026-11-29T15:13:23.069205+00:00",
+    "project_root": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs",
+    "git_commit": "a5733722e6abc94c854b614b8463a720988ab14a",
+    "python": "3.12.15",
+    "platform": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+    "test_file": "tests/ops/test_mla_dense_bwd.py",
+    "benchmark_file": "benchmarks/ops/bench_mla_dense_bwd.py",
+    "prof_mode_requested": "msprof",
+    "kernel_name_requested": null,
+    "commands": {
+      "correctness": [
+        "/workspace/venv-ascend950/bin/python",
+        "-m",
+        "pytest",
+        "tests/ops/test_mla_dense_bwd.py",
+        "-sv",
+        "--junitxml=/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/pytest/correctness.xml"
+      ],
+      "benchmark": [
+        "/workspace/venv-ascend950/bin/python",
+        "-m",
+        "pytest",
+        "benchmarks/ops/bench_mla_dense_bwd.py",
+        "-sv",
+        "--junitxml=/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/pytest/benchmark.xml",
+        "-m",
+        "not smoke"
+      ]
+    },
+    "exit_codes": {
+      "correctness": 0,
+      "benchmark": 0
+    }
+  },
+  "setup": {
+    "metadata": {
+      "framework": "TileOPs Reporting 0.0.0",
+      "date": "2026-11-29T15:13:23.069205+00:00",
+      "evaluation_scope": "MLADenseBwdOp",
+      "benchmark": "TileOPs pytest operator suite",
+      "profiler": "msprof",
+      "run_id": "20261129_151029_929592_MLADenseBwdOp",
+      "git_commit": "a5733722e6abc94c854b614b8463a720988ab14a",
+      "correctness_target": "tests/ops/test_mla_dense_bwd.py",
+      "benchmark_target": "benchmarks/ops/bench_mla_dense_bwd.py"
+    },
+    "environment": {
+      "npu": "Ascend950PR_9579 x 1",
+      "cpu": "x86_64",
+      "cann": "9.2.1",
+      "driver": "25.7.rc1.10",
+      "pytorch": "2.13.0+cpu",
+      "pytorch_npu": "2.13.0rc1",
+      "tilelang": "0.1.15",
+      "python": "3.12.15",
+      "os": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+      "container": "container"
+    }
+  },
+  "summary": {
+    "correctness_passed": true,
+    "correctness_tests": 10,
+    "correctness_failed": 0,
+    "operator_count": 1,
+    "total_cases": 10,
+    "passed_cases": 10,
+    "failed_cases": 0,
+    "pass_rate": 1.0,
+    "benchmark_requested": true,
+    "benchmark_passed": true,
+    "benchmark_tests": 5,
+    "benchmark_failed": 0,
+    "invalid_acceptance_count": 0,
+    "case_count": 5,
+    "msprof_case_count": 5,
+    "profiler_fallback_count": 0,
+    "kernel_filter_fallback_count": 0,
+    "invalid_profile_count": 0
+  },
+  "correctness": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/pytest/correctness.xml",
+    "status": "passed",
+    "tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "nodeid": "tests.ops.test_mla_dense_bwd::test_mla_dense_bwd_op[smoke-bwd-bf16]",
+        "name": "test_mla_dense_bwd_op[smoke-bwd-bf16]",
+        "classname": "tests.ops.test_mla_dense_bwd",
+        "time_s": 2.177,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "max_abs_err": "3.12e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_dense_bwd::test_mla_dense_bwd_op[smoke-bwd-fp16]",
+        "name": "test_mla_dense_bwd_op[smoke-bwd-fp16]",
+        "classname": "tests.ops.test_mla_dense_bwd",
+        "time_s": 0.114,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "max_abs_err": "3.91e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_dense_bwd::test_mla_dense_bwd_op[full-bwd-s200]",
+        "name": "test_mla_dense_bwd_op[full-bwd-s200]",
+        "classname": "tests.ops.test_mla_dense_bwd",
+        "time_s": 0.104,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "max_abs_err": "1.56e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_dense_bwd::test_mla_dense_bwd_op[full-bwd-q128-kv320]",
+        "name": "test_mla_dense_bwd_op[full-bwd-q128-kv320]",
+        "classname": "tests.ops.test_mla_dense_bwd",
+        "time_s": 0.275,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "max_abs_err": "3.91e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_dense_bwd::test_mla_dense_bwd_op[full-bwd-q320-kv128]",
+        "name": "test_mla_dense_bwd_op[full-bwd-q320-kv128]",
+        "classname": "tests.ops.test_mla_dense_bwd",
+        "time_s": 0.104,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "max_abs_err": "1.56e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_dense_bwd::test_mla_dense_bwd_op[full-bwd-noncausal]",
+        "name": "test_mla_dense_bwd_op[full-bwd-noncausal]",
+        "classname": "tests.ops.test_mla_dense_bwd",
+        "time_s": 0.103,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "max_abs_err": "3.91e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_dense_bwd::test_mla_dense_bwd_op[full-bwd-sm-scale]",
+        "name": "test_mla_dense_bwd_op[full-bwd-sm-scale]",
+        "classname": "tests.ops.test_mla_dense_bwd",
+        "time_s": 0.1,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "max_abs_err": "1.56e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_dense_bwd::test_mla_dense_bwd_general_kernel",
+        "name": "test_mla_dense_bwd_general_kernel",
+        "classname": "tests.ops.test_mla_dense_bwd",
+        "time_s": 0.108,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "max_abs_err": "1.56e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_dense_bwd::test_mla_dense_bwd_rejects_a_token_major_lse",
+        "name": "test_mla_dense_bwd_rejects_a_token_major_lse",
+        "classname": "tests.ops.test_mla_dense_bwd",
+        "time_s": 0.002,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_mla_dense_bwd::test_mla_dense_bwd_eval_roofline",
+        "name": "test_mla_dense_bwd_eval_roofline",
+        "classname": "tests.ops.test_mla_dense_bwd",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      }
+    ]
+  },
+  "benchmark_tests": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/pytest/benchmark.xml",
+    "status": "passed",
+    "tests": 5,
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "nodeid": "benchmarks.ops.bench_mla_dense_bwd::test_mla_dense_bwd_bench[ds-v3-4k-bfloat16]",
+        "name": "test_mla_dense_bwd_bench[ds-v3-4k-bfloat16]",
+        "classname": "benchmarks.ops.bench_mla_dense_bwd",
+        "time_s": 26.708,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "tileops_latency_us": "207.8560"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_mla_dense_bwd::test_mla_dense_bwd_bench[ds-v3-4k-float16]",
+        "name": "test_mla_dense_bwd_bench[ds-v3-4k-float16]",
+        "classname": "benchmarks.ops.bench_mla_dense_bwd",
+        "time_s": 26.642,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "tileops_latency_us": "207.2550"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_mla_dense_bwd::test_mla_dense_bwd_bench[ds-v3-b2-8k-bfloat16]",
+        "name": "test_mla_dense_bwd_bench[ds-v3-b2-8k-bfloat16]",
+        "classname": "benchmarks.ops.bench_mla_dense_bwd",
+        "time_s": 54.641,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "tileops_latency_us": "958.3040"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_mla_dense_bwd::test_mla_dense_bwd_bench[kimi-k2-8k-bfloat16]",
+        "name": "test_mla_dense_bwd_bench[kimi-k2-8k-bfloat16]",
+        "classname": "benchmarks.ops.bench_mla_dense_bwd",
+        "time_s": 27.825,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "tileops_latency_us": "209.2720"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_mla_dense_bwd::test_mla_dense_bwd_bench[ds-v2-lite-3k-bfloat16]",
+        "name": "test_mla_dense_bwd_bench[ds-v2-lite-3k-bfloat16]",
+        "classname": "benchmarks.ops.bench_mla_dense_bwd",
+        "time_s": 21.374,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLADenseBwdOp",
+          "op_module": "tileops.ops.attention.mla_dense_bwd",
+          "tileops_latency_us": "72.3980"
+        }
+      }
+    ]
+  },
+  "performance": {
+    "source": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/benchmark.json",
+    "requested_prof_mode": "msprof",
+    "cases": [
+      {
+        "operator": "MLADenseBwdOp",
+        "case_id": "MLADenseBwdOp-2dde29e75a7b",
+        "label": "ds-v3-4k",
+        "params": {
+          "batch": 1,
+          "dim_qk": 192,
+          "dim_v": 128,
+          "dtype": "bfloat16",
+          "heads": 128,
+          "is_causal": true,
+          "seqlen_kv": 4096,
+          "seqlen_q": 4096,
+          "sm_scale": null
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 207.856003,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/artifacts/msprof/Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001_k_mo2eyv",
+        "msprof": {
+          "captured_op_count": 5,
+          "captured_op_names": [
+            "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001",
+            "ZerosLike_4_BYTES_high_performance_1",
+            "_bwd_main_kernel",
+            "_delta_main_kernel",
+            "_dq_land_main_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 207.856003,
+          "max_latency_us": 12140.834961,
+          "min_latency_us": 2.114,
+          "op_name": "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001",
+          "sample_count": 6,
+          "t_op_breakdown": {
+            "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.2669999999999995,
+            "ZerosLike_4_BYTES_high_performance_1": 207.856003,
+            "_bwd_main_kernel": 12140.834961,
+            "_delta_main_kernel": 186.359009,
+            "_dq_land_main_kernel": 400.519012
+          },
+          "t_op_us": 12939.835985
+        },
+        "acceptance": {
+          "class": "compute",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 12939.835985,
+          "roofline_flops": 1792646840320.0,
+          "roofline_bytes": 1344274432.0,
+          "arithmetic_intensity": 1333.5423166926678,
+          "metric": "MFU",
+          "value": 36.65001599723538,
+          "value_measured": 37.39191915507415,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [
+            "report-underreports: use t_op_us"
+          ],
+          "achieved_tflops": 138.53706046954971,
+          "achieved_tbps": 0.10388651243789317,
+          "mfu_ceiling_percent": 100.0,
+          "mu_value": 6.4929070273683225,
+          "mu_value_measured": 7.295401154346431,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "2026-11-25 Cube redesign: msprof aic_cube_ratio 25.5% / aiv_vec_ratio 44.3%; 93 TFLOP/s > Vector peak 47 → the FLOPs execute on Cube (24.6% of 378)."
+        }
+      },
+      {
+        "operator": "MLADenseBwdOp",
+        "case_id": "MLADenseBwdOp-4f18d71d7fe0",
+        "label": "ds-v3-4k",
+        "params": {
+          "batch": 1,
+          "dim_qk": 192,
+          "dim_v": 128,
+          "dtype": "float16",
+          "heads": 128,
+          "is_causal": true,
+          "seqlen_kv": 4096,
+          "seqlen_q": 4096,
+          "sm_scale": null
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 207.255005,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/artifacts/msprof/Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001_e_focxg8",
+        "msprof": {
+          "captured_op_count": 5,
+          "captured_op_names": [
+            "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001",
+            "ZerosLike_4_BYTES_high_performance_1",
+            "_bwd_main_kernel",
+            "_delta_main_kernel",
+            "_dq_land_main_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 207.255005,
+          "max_latency_us": 12146.907227,
+          "min_latency_us": 2.142,
+          "op_name": "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001",
+          "sample_count": 6,
+          "t_op_breakdown": {
+            "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.366,
+            "ZerosLike_4_BYTES_high_performance_1": 207.255005,
+            "_bwd_main_kernel": 12146.907227,
+            "_delta_main_kernel": 186.228989,
+            "_dq_land_main_kernel": 401.511993
+          },
+          "t_op_us": 12946.269214
+        },
+        "acceptance": {
+          "class": "compute",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 12946.269214,
+          "roofline_flops": 1792646840320.0,
+          "roofline_bytes": 1344274432.0,
+          "arithmetic_intensity": 1333.5423166926678,
+          "metric": "MFU",
+          "value": 36.63180395932185,
+          "value_measured": 37.373338452425536,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "float16"
+          },
+          "notes": [
+            "report-underreports: use t_op_us"
+          ],
+          "achieved_tflops": 138.4682189662366,
+          "achieved_tbps": 0.103834889401675,
+          "mfu_ceiling_percent": 100.0,
+          "mu_value": 6.489680587604687,
+          "mu_value_measured": 7.291775941128862,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "2026-11-25 Cube redesign: msprof aic_cube_ratio 25.5% / aiv_vec_ratio 44.3%; 93 TFLOP/s > Vector peak 47 → the FLOPs execute on Cube (24.6% of 378)."
+        }
+      },
+      {
+        "operator": "MLADenseBwdOp",
+        "case_id": "MLADenseBwdOp-e05b56840d90",
+        "label": "ds-v3-b2-8k",
+        "params": {
+          "batch": 2,
+          "dim_qk": 192,
+          "dim_v": 128,
+          "dtype": "bfloat16",
+          "heads": 128,
+          "is_causal": true,
+          "seqlen_kv": 8192,
+          "seqlen_q": 8192,
+          "sm_scale": null
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 958.304016,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/artifacts/msprof/Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001_vdt2liqv",
+        "msprof": {
+          "captured_op_count": 5,
+          "captured_op_names": [
+            "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001",
+            "ZerosLike_4_BYTES_high_performance_1",
+            "_bwd_main_kernel",
+            "_delta_main_kernel",
+            "_dq_land_main_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 958.304016,
+          "max_latency_us": 91863.703125,
+          "min_latency_us": 2.204,
+          "op_name": "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001",
+          "sample_count": 6,
+          "t_op_breakdown": {
+            "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.418,
+            "ZerosLike_4_BYTES_high_performance_1": 958.304016,
+            "_bwd_main_kernel": 91863.703125,
+            "_delta_main_kernel": 716.47998,
+            "_dq_land_main_kernel": 1602.719971
+          },
+          "t_op_us": 95145.625092
+        },
+        "acceptance": {
+          "class": "compute",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 95145.625092,
+          "roofline_flops": 14338887778304.0,
+          "roofline_bytes": 5377097728.0,
+          "arithmetic_intensity": 2666.6593213728547,
+          "metric": "MFU",
+          "value": 39.86895405268434,
+          "value_measured": 40.67601789990467,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [
+            "report-underreports: use t_op_us"
+          ],
+          "achieved_tflops": 150.7046463191468,
+          "achieved_tbps": 0.05651439803775187,
+          "mfu_ceiling_percent": 100.0,
+          "mu_value": 3.5321498773594917,
+          "mu_value_measured": 3.9687077273702154,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "2026-11-25 Cube redesign: msprof aic_cube_ratio 25.5% / aiv_vec_ratio 44.3%; 93 TFLOP/s > Vector peak 47 → the FLOPs execute on Cube (24.6% of 378)."
+        }
+      },
+      {
+        "operator": "MLADenseBwdOp",
+        "case_id": "MLADenseBwdOp-c80131794817",
+        "label": "kimi-k2-8k",
+        "params": {
+          "batch": 1,
+          "dim_qk": 192,
+          "dim_v": 128,
+          "dtype": "bfloat16",
+          "heads": 64,
+          "is_causal": true,
+          "seqlen_kv": 8192,
+          "seqlen_q": 8192,
+          "sm_scale": null
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 209.272003,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/artifacts/msprof/Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001_z79rjl_2",
+        "msprof": {
+          "captured_op_count": 5,
+          "captured_op_names": [
+            "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001",
+            "ZerosLike_4_BYTES_high_performance_1",
+            "_bwd_main_kernel",
+            "_delta_main_kernel",
+            "_dq_land_main_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 209.272003,
+          "max_latency_us": 22671.800781,
+          "min_latency_us": 2.178,
+          "op_name": "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001",
+          "sample_count": 6,
+          "t_op_breakdown": {
+            "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.479,
+            "ZerosLike_4_BYTES_high_performance_1": 209.272003,
+            "_bwd_main_kernel": 22671.800781,
+            "_delta_main_kernel": 188.05101,
+            "_dq_land_main_kernel": 403.145996
+          },
+          "t_op_us": 23476.74879
+        },
+        "acceptance": {
+          "class": "compute",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 23476.74879,
+          "roofline_flops": 3584721944576.0,
+          "roofline_bytes": 1344274432.0,
+          "arithmetic_intensity": 2666.6593213728547,
+          "metric": "MFU",
+          "value": 40.3948241410952,
+          "value_measured": 41.21253313180563,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [
+            "report-underreports: use t_op_us"
+          ],
+          "achieved_tflops": 152.69243525333985,
+          "achieved_tbps": 0.05725982094133061,
+          "mfu_ceiling_percent": 100.0,
+          "mu_value": 3.5787388088331626,
+          "mu_value_measured": 4.021054841385577,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "2026-11-25 Cube redesign: msprof aic_cube_ratio 25.5% / aiv_vec_ratio 44.3%; 93 TFLOP/s > Vector peak 47 → the FLOPs execute on Cube (24.6% of 378)."
+        }
+      },
+      {
+        "operator": "MLADenseBwdOp",
+        "case_id": "MLADenseBwdOp-fc86608b1f73",
+        "label": "ds-v2-lite-3k",
+        "params": {
+          "batch": 4,
+          "dim_qk": 192,
+          "dim_v": 128,
+          "dtype": "bfloat16",
+          "heads": 16,
+          "is_causal": true,
+          "seqlen_kv": 3072,
+          "seqlen_q": 3072,
+          "sm_scale": null
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 72.398003,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/artifacts/msprof/Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001_jxymh_np",
+        "msprof": {
+          "captured_op_count": 5,
+          "captured_op_names": [
+            "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001",
+            "ZerosLike_4_BYTES_high_performance_1",
+            "_bwd_main_kernel",
+            "_delta_main_kernel",
+            "_dq_land_main_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 72.398003,
+          "max_latency_us": 3602.75708,
+          "min_latency_us": 2.396,
+          "op_name": "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001",
+          "sample_count": 6,
+          "t_op_breakdown": {
+            "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.83,
+            "ZerosLike_4_BYTES_high_performance_1": 47.675999,
+            "_bwd_main_kernel": 3602.75708,
+            "_delta_main_kernel": 72.398003,
+            "_dq_land_main_kernel": 150.379013
+          },
+          "t_op_us": 3878.040095
+        },
+        "acceptance": {
+          "class": "compute",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 3878.040095,
+          "roofline_flops": 504235524096.0,
+          "roofline_bytes": 504102912.0,
+          "arithmetic_intensity": 1000.2630655226209,
+          "metric": "MFU",
+          "value": 34.39769523456619,
+          "value_measured": 35.09400485469911,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [
+            "report-underreports: use t_op_us"
+          ],
+          "achieved_tflops": 130.0232879866602,
+          "achieved_tbps": 0.12998909233814923,
+          "mfu_ceiling_percent": 100.0,
+          "mu_value": 8.124318271134326,
+          "mu_value_measured": 9.128447495656546,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "2026-11-25 Cube redesign: msprof aic_cube_ratio 25.5% / aiv_vec_ratio 44.3%; 93 TFLOP/s > Vector peak 47 → the FLOPs execute on Cube (24.6% of 378)."
+        }
+      }
+    ]
+  },
+  "operators": [
+    {
+      "operator": "MLADenseBwdOp",
+      "family": "attention",
+      "cases": 10,
+      "passed": 10,
+      "failed": 0,
+      "pass_rate": 1.0,
+      "avg_max_abs_err": 0.01316625,
+      "max_abs_err": 0.0312,
+      "performance_cases": 5
+    }
+  ],
+  "acceptance_summary": {
+    "MLADenseBwdOp": {
+      "classes": [
+        "compute"
+      ],
+      "cases": 5,
+      "metric": "MFU",
+      "best": 40.3948241410952,
+      "worst": 34.39769523456619,
+      "passed": 0,
+      "failed": 5,
+      "invalid": 0,
+      "blocked": 0,
+      "metrics": {
+        "MFU": {
+          "cases": 5,
+          "best": 40.3948241410952,
+          "worst": 34.39769523456619,
+          "passed": 0,
+          "failed": 5
+        }
+      },
+      "blocked_notes": [
+        "report-underreports: use t_op_us"
+      ]
+    }
+  },
+  "warnings": []
+}

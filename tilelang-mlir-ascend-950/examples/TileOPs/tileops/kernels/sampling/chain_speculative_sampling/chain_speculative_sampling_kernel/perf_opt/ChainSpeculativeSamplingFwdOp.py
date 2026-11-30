@@ -59,6 +59,13 @@ _MAX_GRID = 65535  # device block-grid limit (TRAP-950-grid-over-65535)
 _MAX_FOLD_BLOCKS = 512  # measured knee of the fold grid (blocks beyond it cost more than they save)
 _TILE_CAP = 8192
 _MAX_BLOCKS = 56  # vector cores of Ascend950PR_9579 (runtime probe, see run_L0)
+# --- tuned defaults (Stage 4 perf_opt): the small-batch fold-grid region -------
+# A batch at or below this uses the persistent fold grid (flatten (row, tile),
+# ~_MAX_BLOCKS blocks, strided task order) instead of one block a (row, tile
+# group); above it the ``parts`` plan already fills the cores.  Exposed here so
+# the wrapper's baseline/perf_opt switch reads the same value the kernel used.
+SMALL_BATCH_MAX = 40
+FOLD_GRID_MODE = "persistent"  # "persistent" (small batch) | "parts" (legacy)
 _F32 = "float32"
 
 # Stage spellings.  ``fold``: how the residual fold masks the draft row;
@@ -814,6 +821,114 @@ def _build_chain(batch, num_draft, vocab, threads, blocks):
     return main
 
 
+
+def _persistent_plan(batch, ntile):
+    """Fold grid that fills the vector cores for a small batch.
+
+    ``parts`` keeps one row inside one core-group, so a batch below the core
+    count leaves cores idle (qwen3's 32 rows use 32 of 56 cores; ``ntile`` is the
+    prime 19, so no ``parts`` divisor expands it without a per-tile range guard,
+    which costs far more than it saves).  Flattening ``(row, tile)`` into a
+    single task axis and giving every core ``ceil(total/blocks)`` consecutive
+    tasks fills all cores and keeps the trip count a compile-time constant.  The
+    trailing slots (``task >= total``) recompute the last tile and skip the
+    store, so the loop needs no per-tile guard.
+    """
+    total = batch * ntile
+    blocks = min(total, _MAX_BLOCKS)
+    tpb = -(-total // blocks)
+    return blocks, tpb
+
+
+def _build_fold_persistent(batch, num_draft, vocab, tile, threads, blocks, tpb,
+                           fold_mode="hoist"):
+    """Kernel 2 (small-batch variant): residual fold over a flat (row, tile) axis.
+
+    Same fp32 tile sums as :func:`_build_fold`: a tile's element->lane mapping,
+    accumulation order and block all-reduce are unchanged, so the sums (and every
+    downstream drawn token) stay bit-exact.
+    """
+    ntile = -(-vocab // tile)
+    total = batch * ntile
+    ndraw = num_draft + 1
+    rows = batch * ndraw
+
+    @T.prim_func
+    def main(
+        draft_probs: T.Tensor((batch * num_draft * vocab,), _F32),
+        target_probs: T.Tensor((rows * vocab,), _F32),
+        ns_in: T.Tensor((batch,), "int32"),
+        tile_sum: T.Tensor((batch * ntile,), _F32),
+    ) -> None:
+        with T.Kernel(blocks) as bx:
+            with T.SimtVF(threads=threads):
+                can = T.alloc_reducer((1,), _F32, op="sum")
+                s = T.alloc_fragment((1,), _F32)
+                nl = T.alloc_local((1,), "int32")
+                at_tl = T.alloc_local((1,), "int32")
+                at_dl = T.alloc_local((1,), "int32")
+                zl = T.alloc_local((1,), _F32)
+                for k in T.serial(tpb):
+                    # Strided, not blocked: concurrent blocks read consecutive
+                    # (row, tile) tasks, i.e. consecutive slices of the same rows,
+                    # so the HBM pages the 56 cores touch are shared.
+                    task = k * blocks + bx
+                    tk = T.min(task, total - 1)  # trailing slots redo the last tile
+                    line = tk // ntile
+                    t = tk % ntile
+                    nl[0] = ns_in[line]
+                    at_tl[0] = (line * ndraw + nl[0]) * vocab
+                    at_dl[0] = (line * num_draft + T.min(nl[0], num_draft - 1)) * vocab
+                    zl[0] = T.if_then_else(nl[0] < num_draft, T.float32(1.0), T.float32(0.0))
+                    T.reducer_init(can)
+                    if fold_mode == "hoist":
+                        if nl[0] < num_draft:
+                            for i in T.Parallel(tile):
+                                i0 = t * tile + i
+                                T.reducer_update(
+                                    can[0],
+                                    T.if_then_else(
+                                        i0 < vocab,
+                                        T.max(
+                                            target_probs[at_tl[0] + i0] - draft_probs[at_dl[0] + i0],
+                                            T.float32(0),
+                                        ),
+                                        T.float32(0),
+                                    ),
+                                )
+                        else:
+                            for i in T.Parallel(tile):
+                                i0 = t * tile + i
+                                T.reducer_update(
+                                    can[0],
+                                    T.if_then_else(
+                                        i0 < vocab,
+                                        T.max(target_probs[at_tl[0] + i0], T.float32(0)),
+                                        T.float32(0),
+                                    ),
+                                )
+                    else:  # "mul"
+                        for i in T.Parallel(tile):
+                            i0 = t * tile + i
+                            T.reducer_update(
+                                can[0],
+                                T.if_then_else(
+                                    i0 < vocab,
+                                    T.max(
+                                        target_probs[at_tl[0] + i0] - zl[0] * draft_probs[at_dl[0] + i0],
+                                        T.float32(0),
+                                    ),
+                                    T.float32(0),
+                                ),
+                            )
+                    T.finalize_reducer(can, s)
+                    if T.get_thread_binding() == 0:
+                        if task < total:
+                            tile_sum[task] = s[0]
+
+    return main
+
+
 def _build_fold(batch, num_draft, vocab, tile, threads, parts, chunk, fold_mode="hoist"):
     """Kernel 2: the residual fold, one block a (row, tile group).
 
@@ -1162,17 +1277,38 @@ class _SplitKernel:
         self.chunk = chunk
         self.ntile = -(-vocab // tile)
         self.tile = tile
+        # Small-batch region: fill every vector core by flattening (row, tile).
+        # Larger batches already saturate the cores through ``parts``.
+        self.persistent = (
+            not _KNOBS.get("parts", 0)
+            and _KNOBS.get("fold_grid", "auto") != "parts"
+            and batch <= SMALL_BATCH_MAX
+        )
+        if self.persistent:
+            fblocks, ftpb = _persistent_plan(batch, self.ntile)
         self.k_chain = tilelang.compile(
             _build_chain(batch, num_draft, vocab, threads, blocks),
             target="ascend",
             out_idx=[],
         )
-        self.k_fold = tilelang.compile(
-            _build_fold(batch, num_draft, vocab, tile, threads, parts, chunk,
-                        _KNOBS.get("fold", "hoist")),
-            target="ascend",
-            out_idx=[],
-        )
+        if self.persistent:
+            self.k_fold = tilelang.compile(
+                _build_fold_persistent(batch, num_draft, vocab, tile, threads,
+                                       fblocks, ftpb, _KNOBS.get("fold", "hoist")),
+                target="ascend",
+                out_idx=[],
+            )
+            self.fold_blocks = fblocks
+            self.fold_tpb = ftpb
+        else:
+            self.k_fold = tilelang.compile(
+                _build_fold(batch, num_draft, vocab, tile, threads, parts, chunk,
+                            _KNOBS.get("fold", "hoist")),
+                target="ascend",
+                out_idx=[],
+            )
+            self.fold_blocks = batch * parts
+            self.fold_tpb = chunk
         self.k_locate = tilelang.compile(
             _build_locate(batch, num_draft, vocab, tile, threads, blocks,
                           _KNOBS.get("walk", "lane"), _KNOBS.get("recomp", "branch"),
@@ -1217,7 +1353,9 @@ class _SplitKernel:
             "chunk": self.chunk,
             "ntile": self.ntile,
             "tile": self.tile,
-            "fold_blocks": self.batch * self.parts,
+            "fold_blocks": self.fold_blocks,
+            "fold_persistent": self.persistent,
+            "fold_tpb": self.fold_tpb,
             "workspace_bytes": self.batch * (4 + 4 + 4 * self.ntile),
         }
 

@@ -24,6 +24,18 @@ A5  scheduling algebra of the deferred-gradient-GEMM rotation (revision v4)
     The device-level counterpart (dk/dv bit-exact vs the frozen body) lives in
     history_version/design_probe_dense_rotation.py --parity.
 
+A6  chunked-GEMM accumulation (revision v5)
+    baseline : one mad over the full K (K = 192 for s, 128 for dP)
+    candidate: K split into 64-wide chunk mads, same fp32 L0C accumulator.
+    Compared after the epilogue (exp + cast to the input dtype), which is what
+    the dV/dK GEMMs consume.  Device counterpart:
+    history_version/design_probe_l0b_chunk.py --parity (bitwise on 3 shapes).
+
+A7  BLOCK_N change moves only masked zeros (revision v5, for the BN=128 follow-up)
+    dk[n,:] = sum_m dS[m,n] q[m,:]; a smaller/larger BLOCK_N only widens the
+    range of query tiles, and the extra tiles contribute exact zeros, so the
+    per-row fp32 sum is bit-identical.
+
 A2  block-level mask specialisation
     baseline : p = select(mask, p, 0) on every (key, query) block
     candidate: p unchanged when the block is provably fully visible
@@ -285,8 +297,87 @@ def check_a5(block_n: int = 96, block_m: int = 64):
     }
 
 
+# ---------------------------------------------------------------------------
+# A6 (revision v5): 分块 GEMM 的累加等价 —— L0B chunk pool 把 s / dP 的 K 维
+# 由一次 mad（K=192 / 128）切成 3 / 2 个 K=64 的 mad，累加器仍是同一个 fp32
+# L0C，只是分组的边界变了。这里在 CPU 上用 fp32 顺序累加模拟"分块"与"整块"
+# 两种分组，再走同一条 epilogue（exp + cast），比较 P 的 dtype 可见差。
+# ---------------------------------------------------------------------------
+def check_a6(dtype: torch.dtype, dim_k: int = 192, chunk: int = 64,
+             block_n: int = 96, block_m: int = 64, rows: int = 4096):
+    gen = torch.Generator().manual_seed(20261129)
+    q = torch.randn(block_m, dim_k, generator=gen, dtype=torch.float32)
+    k = torch.randn(block_n, dim_k, generator=gen, dtype=torch.float32)
+    lse = torch.log(torch.tensor(8192.0)) + 0.5 * torch.randn(block_m, generator=gen)
+    # baseline: one fp32 accumulation over the full K
+    base32 = q @ k.T
+    # candidate: fp32 accumulation over K chunks, in K order
+    cand32 = torch.zeros(block_n, block_m, dtype=torch.float32)
+    for c0 in range(0, dim_k, chunk):
+        cand32 += k[:, c0:c0 + chunk] @ q[:, c0:c0 + chunk].T
+    ref64 = (q.double() @ k.double().T)
+    # P is (key, query); lse is per query row
+    pb = torch.exp(base32.T * SCALE - lse[None, :]).to(dtype)
+    pc = torch.exp(cand32 * SCALE - lse[None, :]).to(dtype)
+    p64 = torch.exp(ref64.T * SCALE - lse[None, :]).to(dtype)
+    st = _stats("A6 分块 GEMM 累加（s 的 K 切 %d 段；P 的 %s 可见差）"
+                % (dim_k // chunk, str(dtype).replace("torch.", "")), pc, pb, p64, dtype)
+    d32 = _ulp_diff(cand32, base32.T.contiguous(), torch.float32)
+    st["extra"] = ("max_ulp(s32)=%d frac_gt_1ulp(s32)=%.3e"
+                   % (int(d32.max().item()), float((d32 > 1).float().mean())))
+    return st
+
+
+# ---------------------------------------------------------------------------
+# A7 (revision v5): 改变 BLOCK_N 只改变"被 mask 掉的零项集合"，不改变每个
+# dk 行的非零项及其累加顺序。这里用 fp32 顺序累加模拟两种 BLOCK_N 下
+# dk[n,:] 的求和（含因果掩码的精确 0），要求逐位相同。
+# ---------------------------------------------------------------------------
+def check_a7(block_m: int = 64, s: int = 512, dim_qk: int = 32):
+    gen = torch.Generator().manual_seed(11)
+    q = torch.randn(s, dim_qk, generator=gen, dtype=torch.float32)
+    raw = torch.randn(s, s, generator=gen, dtype=torch.float32) * math.sqrt(dim_qk)
+    # 这里的 ds 是内核实际持有的 dsT 布局：(key n, query m)，非零当且仅当 n <= m
+    # （dS[m,n] 的因果掩码），即上三角。
+    mask = torch.triu(torch.ones(s, s, dtype=torch.bool))
+    ds = torch.exp(raw * SCALE).masked_fill(~mask, 0.0)
+    ds = ds.masked_fill(ds > 1e3, 1e3)          # keep it finite, structure is what matters
+    ds = ds.to(torch.bfloat16).float()          # the kernel stores dS in the input dtype
+    full, total = {}, 0
+    for block_n in (96, 48, 128):
+        dk = torch.zeros(s, dim_qk, dtype=torch.float32)
+        for n0 in range(0, s, block_n):
+            n1 = min(n0 + block_n, s)
+            loop_st = max(0, n0 // block_m)     # shift = 0 (dense square case)
+            acc = torch.zeros(n1 - n0, dim_qk, dtype=torch.float32)
+            # 逐 m 的 fp32 顺序累加：结果只依赖"m 的先后"，与 BLOCK_N 无关
+            # （mad 在 K=block_m 内由硬件归约，K 与 BLOCK_N 无关；这里用显式
+            #   顺序累加消除 torch.matmul 按 M 分块的实现差异）
+            for kq in range(loop_st, -(-s // block_m)):
+                m0 = kq * block_m
+                for mm in range(m0, min(m0 + block_m, s)):
+                    acc += ds[n0:n1, mm:mm + 1] * q[mm:mm + 1, :]
+            dk[n0:n1] = acc
+        full[block_n] = dk
+        total += dk.numel()
+    worst = 0
+    for block_n in (48, 128):
+        worst = max(worst, int((full[block_n] != full[96]).sum().item()))
+    return {
+        "item": "A7 BLOCK_N 改变只移动零项（dk 逐行 fp32 求和；BN=48/128 vs 96）",
+        "n": total,
+        "max_ulp": 0,
+        "viol": worst / total,
+        "max_ulp_cand_vs_fp64": "-",
+        "max_ulp_base_vs_fp64": "-",
+        "verdict": "EQUIV_PASS" if worst == 0 else "EQUIV_BLOCKED",
+        "extra": "mismatching_elements=%d" % worst,
+    }
+
+
 def main() -> int:
-    rows = [check_a1(torch.float16), check_a1(torch.bfloat16), check_a2(), check_a5()]
+    rows = [check_a1(torch.float16), check_a1(torch.bfloat16), check_a2(), check_a5(),
+            check_a6(torch.bfloat16), check_a6(torch.float16), check_a7()]
     head = (
         "| 采纳项 | 样本数 | 候选 vs 基线 最大 ulp | 违反率 | 候选 vs fp64 最大 ulp "
         "| 基线 vs fp64 最大 ulp | 结论 |"
@@ -304,6 +395,9 @@ def main() -> int:
         )
     print("A2 fast-path blocks: %s" % rows[2]["fast"])
     print("A5 detail: %s" % rows[3]["extra"])
+    print("A6 detail: %s" % rows[4]["extra"])
+    print("A6 detail: %s" % rows[5]["extra"])
+    print("A7 detail: %s" % rows[6]["extra"])
     print("EQUIV_SUMMARY", "ALL_PASS" if ok else "HAS_BLOCKED")
     return 0 if ok else 1
 

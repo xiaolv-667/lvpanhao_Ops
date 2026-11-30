@@ -1,0 +1,4 @@
+ds-v3-mixed-bfloat16       T_op median=  384218.0 repeats=[384245.052, 384140.247, 384217.977] main=377740.7 us/it=2.8045 spread=0.03%
+ds-v3-8x4k-bfloat16        T_op median=  132982.3 repeats=[133043.471, 132973.249, 132982.271] main=126399.1 us/it=2.4543 spread=0.05%
+ds-v3-8x4k-float16         T_op median=  133035.1 repeats=[132937.184, 133060.121, 133035.084] main=126449.0 us/it=2.4562 spread=0.09%
+kimi-k2-4x8k-bfloat16      T_op median=  136616.7 repeats=[136616.732, 136762.248, 136462.269] main=133303.5 us/it=2.6314 spread=0.22%

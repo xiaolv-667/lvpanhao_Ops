@@ -1,0 +1,83 @@
+#include <tl_templates/ascend/common.h>
+#include <tl_templates/ascend/debug.h>
+__simt_vf__ __launch_bounds__(128) inline void main_kernel_simt_vf_0(__ubuf__ uint8_t* buf_dyn_shmem) {
+  #pragma unroll
+  for (int32_t i = 0; i < 12; ++i) {
+    float broadcast_var = float(0x1.279a74590331cp-4f/*7.216878e-02*/);
+    float2 _;
+      float2 v_ = (*(__ubuf__ float2*)(((__ubuf__ float*)buf_dyn_shmem) + ((i * 256) + (((int32_t)threadIdx.x) * 2))) * make_float2(broadcast_var, broadcast_var)) - *(__ubuf__ float2*)(((__ubuf__ float*)buf_dyn_shmem) + (((((int32_t)threadIdx.x) & 31) * 2) + 15360));
+      _.x = expf(v_.x);
+      _.y = expf(v_.y);
+    float2 p = _;
+    uint1 __1;
+      (reinterpret_cast<bfloat16x2_t*>(&__1))[0] = __float22bfloat162_rn(((float2*)(&p))[0]);
+    *(__ubuf__ uint1*)(((__ubuf__ bfloat16_t*)buf_dyn_shmem) + (((i * 256) + (((int32_t)threadIdx.x) * 2)) + 12288)) = __1;
+    uint1 __2;
+      float2 v__1 = p * (*(__ubuf__ float2*)(((__ubuf__ float*)buf_dyn_shmem) + (((i * 256) + (((int32_t)threadIdx.x) * 2)) + 3072)) - *(__ubuf__ float2*)(((__ubuf__ float*)buf_dyn_shmem) + (((((int32_t)threadIdx.x) & 31) * 2) + 15424)));
+      (reinterpret_cast<bfloat16x2_t*>(&__2))[0] = __float22bfloat162_rn(((float2*)(&v__1))[0]);
+    *(__ubuf__ uint1*)(((__ubuf__ bfloat16_t*)buf_dyn_shmem) + (((i * 256) + (((int32_t)threadIdx.x) * 2)) + 15360)) = __2;
+  }
+}
+
+#include <tl_templates/ascend/simd_inst.h>
+__simd_vf__ inline void main_kernel_simd_vf_0(__ubuf__ uint8_t* buf_dyn_shmem) {
+  vector_f32 pv[1];
+  vector_bool m = asc_create_mask_b32(PAT_ALL);
+  for (int32_t i = 0; i < 48; ++i) {
+    vector_bool v = asc_create_mask_b32(PAT_ALL);
+    pv[0] = simd_inst::vexp(simd_inst::vsub(simd_inst::vmuls(simd_inst::vlds_norm<float>((__ubuf__ float*)(&(((__ubuf__ float*)buf_dyn_shmem)[(i * 64)])), 0), float(0x1.279a74590331cp-4f/*7.216878e-02*/), v, MODE_ZEROING), simd_inst::vlds_norm<float>((__ubuf__ float*)(&(((__ubuf__ float*)buf_dyn_shmem)[15360])), 0), v, MODE_ZEROING), v, MODE_ZEROING);
+    vector_bool v_1 = asc_create_mask_b16(PAT_ALL);
+    simd_inst::vsts_pack_b32(simd_inst::vcvt<bfloat16_t>(pv[0], v_1, ROUND_R, RS_DISABLE, PART_EVEN, MODE_ZEROING), (__ubuf__ bfloat16_t*)(&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[((i * 64) + 18432)])), 0, m);
+    simd_inst::vsts_pack_b32(simd_inst::vcvt<bfloat16_t>(simd_inst::vmul(pv[0], simd_inst::vsub(simd_inst::vlds_norm<float>((__ubuf__ float*)(&(((__ubuf__ float*)buf_dyn_shmem)[((i * 64) + 3072)])), 0), simd_inst::vlds_norm<float>((__ubuf__ float*)(&(((__ubuf__ float*)buf_dyn_shmem)[15424])), 0), v, MODE_ZEROING), v, MODE_ZEROING), v_1, ROUND_R, RS_DISABLE, PART_EVEN, MODE_ZEROING), (__ubuf__ bfloat16_t*)(&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[((i * 64) + 21504)])), 0, m);
+  }
+}
+
+__simd_vf__ inline void main_kernel_simd_vf_1(__ubuf__ uint8_t* buf_dyn_shmem) {
+  vector_f32 qv[1];
+  vector_f32 pv[1];
+  vector_bool m = asc_create_mask_b32(PAT_ALL);
+  for (int32_t i = 0; i < 48; ++i) {
+    vector_bool v = asc_create_mask_b32(PAT_ALL);
+    qv[0] = simd_inst::vneg(simd_inst::vlds_norm<float>((__ubuf__ float*)(&(((__ubuf__ float*)buf_dyn_shmem)[15360])), 0), v, MODE_ZEROING);
+    simd_inst::vaxpy((&(qv[0])), simd_inst::vlds_norm<float>((__ubuf__ float*)(&(((__ubuf__ float*)buf_dyn_shmem)[(i * 64)])), 0), float(0x1.279a74590331cp-4f/*7.216878e-02*/), v, MODE_ZEROING);
+    pv[0] = simd_inst::vexp(qv[0], v, MODE_ZEROING);
+    vector_bool v_1 = asc_create_mask_b16(PAT_ALL);
+    simd_inst::vsts_pack_b32(simd_inst::vcvt<bfloat16_t>(pv[0], v_1, ROUND_R, RS_DISABLE, PART_EVEN, MODE_ZEROING), (__ubuf__ bfloat16_t*)(&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[((i * 64) + 24576)])), 0, m);
+    simd_inst::vsts_pack_b32(simd_inst::vcvt<bfloat16_t>(simd_inst::vmul(pv[0], simd_inst::vsub(simd_inst::vlds_norm<float>((__ubuf__ float*)(&(((__ubuf__ float*)buf_dyn_shmem)[((i * 64) + 3072)])), 0), simd_inst::vlds_norm<float>((__ubuf__ float*)(&(((__ubuf__ float*)buf_dyn_shmem)[15424])), 0), v, MODE_ZEROING), v, MODE_ZEROING), v_1, ROUND_R, RS_DISABLE, PART_EVEN, MODE_ZEROING), (__ubuf__ bfloat16_t*)(&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[((i * 64) + 27648)])), 0, m);
+  }
+}
+
+extern "C" __global__ __vector__ void main_kernel(__gm__ float* dlt, __gm__ float* dp, __gm__ bfloat16_t* ds_f, __gm__ bfloat16_t* ds_m, __gm__ bfloat16_t* ds_s, __gm__ float* lse, __gm__ bfloat16_t* p_f, __gm__ bfloat16_t* p_m, __gm__ bfloat16_t* p_s, __gm__ bfloat16_t* sent, __gm__ float* st) {
+  asc_init();
+  __ubuf__ uint8_t *buf_dyn_shmem = (__ubuf__ uint8_t *)0;
+  asc_copy_gm2ub_align((__ubuf__ uint8_t*)((&(((__ubuf__ float*)buf_dyn_shmem)[0]))), (__gm__ uint8_t*)((&(st[0]))), 1, 12288, 0, 0, 0, static_cast<asc_load_l2_cache_mode>(0), 12288, 12288);
+  asc_copy_gm2ub_align((__ubuf__ uint8_t*)((&(((__ubuf__ float*)buf_dyn_shmem)[3072]))), (__gm__ uint8_t*)((&(dp[0]))), 1, 12288, 0, 0, 0, static_cast<asc_load_l2_cache_mode>(0), 12288, 12288);
+  asc_copy_gm2ub_align((__ubuf__ uint8_t*)((&(((__ubuf__ float*)buf_dyn_shmem)[15360]))), (__gm__ uint8_t*)((&(lse[0]))), 1, 256, 0, 0, 0, static_cast<asc_load_l2_cache_mode>(0), 256, 256);
+  asc_copy_gm2ub_align((__ubuf__ uint8_t*)((&(((__ubuf__ float*)buf_dyn_shmem)[15424]))), (__gm__ uint8_t*)((&(dlt[0]))), 1, 256, 0, 0, 0, static_cast<asc_load_l2_cache_mode>(0), 256, 256);
+  asc_sync_notify(PIPE_MTE2, PIPE_V, static_cast<event_t>(2));
+  asc_copy_gm2ub_align((__ubuf__ uint8_t*)((&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[18432]))), (__gm__ uint8_t*)((&(sent[0]))), 1, 6144, 0, 0, 0, static_cast<asc_load_l2_cache_mode>(0), 6144, 6144);
+  asc_copy_gm2ub_align((__ubuf__ uint8_t*)((&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[21504]))), (__gm__ uint8_t*)((&(sent[0]))), 1, 6144, 0, 0, 0, static_cast<asc_load_l2_cache_mode>(0), 6144, 6144);
+  asc_sync_notify(PIPE_MTE2, PIPE_V, static_cast<event_t>(1));
+  asc_copy_gm2ub_align((__ubuf__ uint8_t*)((&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[24576]))), (__gm__ uint8_t*)((&(sent[0]))), 1, 6144, 0, 0, 0, static_cast<asc_load_l2_cache_mode>(0), 6144, 6144);
+  asc_copy_gm2ub_align((__ubuf__ uint8_t*)((&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[27648]))), (__gm__ uint8_t*)((&(sent[0]))), 1, 6144, 0, 0, 0, static_cast<asc_load_l2_cache_mode>(0), 6144, 6144);
+  asc_sync_notify(PIPE_MTE2, PIPE_V, static_cast<event_t>(0));
+  asc_sync_wait(PIPE_MTE2, PIPE_V, static_cast<event_t>(2));
+  asc_vf_call<main_kernel_simt_vf_0>(cce::dim3(128), buf_dyn_shmem);
+  asc_sync_notify(PIPE_V, PIPE_MTE3, static_cast<event_t>(2));
+  asc_sync_wait(PIPE_MTE2, PIPE_V, static_cast<event_t>(1));
+  main_kernel_simd_vf_0(buf_dyn_shmem);
+  asc_sync_notify(PIPE_V, PIPE_MTE3, static_cast<event_t>(1));
+  asc_sync_wait(PIPE_MTE2, PIPE_V, static_cast<event_t>(0));
+  main_kernel_simd_vf_1(buf_dyn_shmem);
+  asc_sync_notify(PIPE_V, PIPE_MTE3, static_cast<event_t>(0));
+  asc_sync_wait(PIPE_V, PIPE_MTE3, static_cast<event_t>(2));
+  asc_copy_ub2gm_align((__gm__ uint8_t*)((&(p_s[0]))), (__ubuf__ uint8_t*)((&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[12288]))), 1, 6144, static_cast<asc_store_l2_cache_mode>(4), 6144, 6144);
+  asc_copy_ub2gm_align((__gm__ uint8_t*)((&(ds_s[0]))), (__ubuf__ uint8_t*)((&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[15360]))), 1, 6144, static_cast<asc_store_l2_cache_mode>(4), 6144, 6144);
+  asc_sync_wait(PIPE_V, PIPE_MTE3, static_cast<event_t>(1));
+  asc_copy_ub2gm_align((__gm__ uint8_t*)((&(p_m[0]))), (__ubuf__ uint8_t*)((&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[18432]))), 1, 6144, static_cast<asc_store_l2_cache_mode>(4), 6144, 6144);
+  asc_copy_ub2gm_align((__gm__ uint8_t*)((&(ds_m[0]))), (__ubuf__ uint8_t*)((&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[21504]))), 1, 6144, static_cast<asc_store_l2_cache_mode>(4), 6144, 6144);
+  asc_sync_wait(PIPE_V, PIPE_MTE3, static_cast<event_t>(0));
+  asc_copy_ub2gm_align((__gm__ uint8_t*)((&(p_f[0]))), (__ubuf__ uint8_t*)((&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[24576]))), 1, 6144, static_cast<asc_store_l2_cache_mode>(4), 6144, 6144);
+  asc_copy_ub2gm_align((__gm__ uint8_t*)((&(ds_f[0]))), (__ubuf__ uint8_t*)((&(((__ubuf__ bfloat16_t*)buf_dyn_shmem)[27648]))), 1, 6144, static_cast<asc_store_l2_cache_mode>(4), 6144, 6144);
+}
+

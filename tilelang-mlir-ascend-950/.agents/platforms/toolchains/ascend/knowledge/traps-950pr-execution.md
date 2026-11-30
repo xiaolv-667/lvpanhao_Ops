@@ -257,3 +257,38 @@ latency samples」并把子进程输出截断到 400 字符，看起来像「该
 
 边界：结论限于 `target="ascend"` 的 SIMT 线程域（`T.SimtVF`）与 UB/GM int32 原子；不含 SIMD
 （`T.SimdVF`）形态，也不含「同一 kernel 内多层 `with T.SimtVF` 嵌套」的语义（嵌套未认证）。
+
+---
+id: TRAP-950-row-step-ne-bt-times-nsub
+kind: trap
+status: verified
+origin_task: rope-RoPEFwdOp-20261127T062711Z (Stage 4 round 7；现象最早记录于 round 5)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-27
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/TRAP-950-row-step-ne-bt-times-nsub.py
+apis: [T.Kernel, T.Pipelined, T.SimdVF, T.ceildiv]
+dtype: [bfloat16, float16]
+---
+
+# 复合分块：`step` 必须回写成 `bt × nsub`，否则静默行重叠/留缝
+
+一个 block 走 `nsub` 个子块、每子块 `bt` 行、grid 用 `ceildiv(tokens, step)` 时，**块实际覆盖的行数
+是 `bt·nsub`，而 stride 是 `step`**。若 `bt` 被 UB 包络 / pair 预算 / 语义上限夹小（`bt = min(_BT, ub_rows, budget_rows, step)`），
+朴素写法会让两者失配：
+
+- `nsub·bt > step` ⇒ 相邻块行范围**重叠**：同一行被旋转两次（RoPE 非幂等）⇒ 结果错；
+- `nsub·bt < step` ⇒ 块尾**留缝**：那些行完全没被处理 ⇒ 结果错。
+
+实测（RoPE phi-2 形状 tokens=1000 dim=80 rotary=32 bf16，`_BT_SHIFT=9`、`_STEP_SHIFT=9`，
+被 `ub_rows = 16384//2560 = 6` 夹成 `bt=6, nsub=2` ⇒ 实际 12 行 / stride 9）：
+
+| 版本 | L0 | 现象 |
+|---|---|---|
+| 朴素（`step` 不回写）| **12/13** | `L0-5` 11.2% 元素错，max |Δ| = 7.875 |
+| `step = bt * nsub`（1 行）| **13/13** | 修复 |
+
+这正是 round-5 记录的「phi 形状 `bt = step`（nsub=1）L0 失败、原因未定位」的真因：它其实与 nsub=1 无关，
+而是 `bt` 被夹小后 `nsub·bt ≠ step`。修复在 tuned 常数下是 no-op（`bt` 本来整除 `step`），
+所以不影响任何既有读数；回归方式：故意把一个 `_BT_*` 设为**不整除** `_STEP_*` 的值跑 L0。

@@ -61,6 +61,17 @@ dist/
 /tmp*/
 /tl_kernel-*/
 
+# ---- 一次性 benchmark / 调优工作区（目录名带随机后缀，可再生成） ----
+/pcw_bench_*/
+/rope_prod_*/
+/rope_sweep_*/
+
+# ---- msprof 原始 trace（单文件 100-340MB，超 GitHub 100MB 硬上限） ----
+# 优化结论与汇总 csv 照常入库，只挡原始采集
+**/OPPROF_*/
+**/visualize_data*
+**/*.bin
+
 # ---- agent 本地状态（会话产出，非项目内容） ----
 /.atomcode/
 

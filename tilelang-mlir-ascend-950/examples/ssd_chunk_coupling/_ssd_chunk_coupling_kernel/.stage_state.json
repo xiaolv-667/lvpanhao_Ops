@@ -1,24 +1,22 @@
 {
   "artifact_hashes": {
-    "examples/ssd_chunk_coupling/_ssd_chunk_coupling_kernel/DESIGN.md": "da9bac0c7361cae388a32ab571f634468b9b993b8b0ab9077842dca5b366ca7a",
-    "examples/ssd_chunk_coupling/_ssd_chunk_coupling_kernel/REVIEW.md": "2185746dcc8584008642fd288e31cabd91710e0262ab5a62c0c2fd38c569c991",
-    "examples/ssd_chunk_coupling/_ssd_chunk_coupling_kernel/_ssd_chunk_coupling_kernel.py": "47359c72e1f4c384b8fb6b7ea316e9ff9348cba4cc8488cabfcf4db7e8653882"
+    "examples/ssd_chunk_coupling/_ssd_chunk_coupling_kernel/DESIGN.md": "98f151a161c1f672e0c3101ef100cdb86e926033b0fb739e0a795a52b4c32d0b"
   },
   "budget": {
     "max_stage4_experiments": null,
     "max_subagent_dispatches": null,
     "max_wallclock_s": null
   },
-  "current_stage": 3,
+  "current_stage": 2,
   "design_md_path": "examples/ssd_chunk_coupling/_ssd_chunk_coupling_kernel/DESIGN.md",
   "env_check_passed": false,
   "failure_reason": null,
-  "final_artifact": "examples/ssd_chunk_coupling/_ssd_chunk_coupling_kernel/_ssd_chunk_coupling_kernel.py",
+  "final_artifact": null,
   "hardware_id": "ascend-950pr-9579",
   "kernel_opt_py_path": "examples/ssd_chunk_coupling/_ssd_chunk_coupling_kernel/perf_opt/_ssd_chunk_coupling_kernel.py",
   "kernel_py_path": "examples/ssd_chunk_coupling/_ssd_chunk_coupling_kernel/_ssd_chunk_coupling_kernel.py",
   "last_failure_reason": null,
-  "last_updated": "2026-11-23T13:50:50Z",
+  "last_updated": "2026-11-29T18:22:01Z",
   "max_retry": 3,
   "migration_mode": "harness",
   "operator_name": "_ssd_chunk_coupling_kernel",
@@ -29,27 +27,10 @@
     "last_improvement": 0.0
   },
   "perf_tuning_requested": null,
-  "phase": "DONE",
+  "phase": "REVIEW",
   "platform_config": {
     "hardware": "0f2c8d59d2fce13995a3266d66e34d18dc2b602d7533779b6455af426b727f1c",
     "toolchain": "02257b6fc82378310c1d827b0cb2ecddac03b18f2fdcd3c19072baf29cae0078"
-  },
-  "platform_runtime": {
-    "device": {
-      "cores": {
-        "cube": 28,
-        "vector": 56
-      },
-      "name": "Ascend950PR_9579"
-    },
-    "toolchain_stamp": {
-      "cann": "CANN9.2.1 /usr/local/Ascend/cann",
-      "compiler": "12.3.0",
-      "raw": "7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa",
-      "runtime_opp": "CANN9.2.1 /usr/local/Ascend/cann/lib64",
-      "tilelang": "0.1.15",
-      "tilelang_commit": null
-    }
   },
   "project_name": "ssd_chunk_coupling",
   "retry_count": 0,
@@ -73,11 +54,9 @@
     "5": 0
   },
   "stage_status": {
-    "1": "completed",
-    "2": "completed",
-    "3": "completed"
+    "1": "completed"
   },
-  "task_id": "ssd_chunk_coupling-_ssd_chunk_coupling_kernel-20261123T103707Z",
+  "task_id": "ssd_chunk_coupling-_ssd_chunk_coupling_kernel-20261129T174025Z",
   "toolchain_id": "ascend",
-  "user_requirement": "迁移 SSDChunkCouplingFwdOp 到 Ascend950PR（Cube，暂不做性能优化）"
+  "user_requirement": "设计修订（探针先行）：中 shape 并行度。2p7b 面板 32 / 780m 面板 16，均 < 28 vector 核；Stage 4 的块拆分（把 (b,c,g) 再切行）实测更差（每块固定 10-12us 启动 + 非整除守卫），故需设计层 split-K（沿 chunk 维分片 + 部分和归约）或其他提升并行度的任务映射。目标 2p7b 11.8-><=7.0us、780m 6.2-><=4.0us（约 2x），grouped-prefill（94.03% MFU）不回退。硬门槛：探针在部署体上同 session 交替 A/B 收益 >=25% 才修订。"
 }

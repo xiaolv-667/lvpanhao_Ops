@@ -51,6 +51,20 @@ frozen v3 body (``_case_rotation_parity``).
 cannot express a lagged consumer (Z3 reports ``unsat`` and degrades to a
 topological sort -- visible in the compile log, and not fatal by design).
 
+Operands (v5 = L0B capacity wall, DESIGN.md 6.3 "v5 statement structure" / 4.6 /
+15.1): the per-iteration ``kT (192,96)`` reload is gone.  ``k`` is copied **once
+per block** from L1 into a resident L0B tile ``b_k (96,192)`` and feeds ``dQ`` as
+``transpose_B=False`` (the source operator's own form, ``bwd.py:251``); the other
+four B operands (``q/do/doT/qT``) are cut into uniform ``(64,64)`` chunks that
+rotate through **three 8 KiB L0B slots**, and ``s``/``dP`` stream their K axis
+through three ``(96,64)`` L0A slots.  ``dK``/``dV`` split their N axis into
+three/two independent L0C accumulators because a L0C region cannot be
+column-sliced (``Ascend compact L0 region C requires zero origin on trailing
+axis``).  Capacity is byte-identical to v4 (L1 274,432 after dropping ``kT_s``;
+L0A 49,152; L0B 61,440; L0C 221,184) -- the chunk pool is a space-neutral
+re-arrangement; the win is one 36,864 B copy per iteration (design probe:
+1.880 -> 1.729 us/iteration on the production geometry).
+
 Two runtime facts measured on this toolchain shape the vector side and differ
 from the frozen DESIGN.md wording (see RETROSPECTIVE.md stage 3):
 
@@ -102,6 +116,7 @@ _TORCH_DTYPE = {"float16": torch.float16, "bfloat16": torch.bfloat16}
 _BN = 96  # key rows of one block (DESIGN.md 5.2)
 _BM = 64  # query rows of one block
 _HN = _BN // 2  # key rows per AIV (dual_copy 2:1 split)
+_CH = 64  # L0 chunk of the v5 pooled operands (DESIGN.md 6.3 / 4.6)
 _OOB_PAD = _BN  # sentinel rows appended to every output allocation
 _ATOL = 5e-3  # DESIGN.md 8.2 (max(5e-3, reference_tolerance))
 _RTOL = {"float16": 1e-3, "bfloat16": 1.6e-2}
@@ -298,7 +313,7 @@ def _geometry(batch, heads, dim_qk, dim_v, seq_q, seq_kv, is_causal):
 @functools.lru_cache(maxsize=64)
 def _bwd_kernel(
     batch, heads, dim_qk, dim_v, dense_seqlen_q, dense_seqlen_kv, is_causal, scale, dtype,
-    a2_fast=True, n_versions=2,
+    a2_fast=True, n_versions=2, slot_alias=False,
 ):
     """Frozen factory, signature-compatible with the source ``_bwd_kernel``.
 
@@ -311,6 +326,11 @@ def _bwd_kernel(
     ``n_versions`` is the v4 A/B interface only: the two versions are *static
     buffer names* (``_s0``/``_s1``), so exactly two are expressible and the key
     is not forwarded to any scheduler (DESIGN.md 13.3 item 2).
+    ``slot_alias`` is a build-time negative control: it rebinds the three v5
+    chunk slots of one side onto slot 0, so the second/third chunk of every GEMM
+    re-reads the first chunk.  The result *must* disagree with the golden
+    (``_case_slot_alias``); a matching result would mean the compiler fused the
+    pool back into a whole tile.
     """
     if n_versions != 2:
         raise ValueError(
@@ -332,6 +352,19 @@ def _bwd_kernel(
         )
     if dim_qk % 32 or dim_v % 16:
         raise ValueError(f"shape: dim_qk ({dim_qk}) must divide 32, dim_v ({dim_v}) must divide 16")
+    # v5 chunk pool (DESIGN.md 4.6): the three L0B slots / three L0A slots carry
+    # dim_qk/_CH and dim_v/_CH chunks, and dK/dV own one L0C accumulator per
+    # N chunk, so both extents must be a whole number of _CH chunks.
+    if dim_qk % _CH or dim_v % _CH:
+        raise ValueError(
+            f"shape: dim_qk ({dim_qk}) and dim_v ({dim_v}) must be multiples of the "
+            f"L0 chunk {_CH} (DESIGN.md 4.6 v5 pool)"
+        )
+    if dim_qk // _CH > 3 or dim_v // _CH > 2:
+        raise ValueError(
+            f"shape: dim_qk/_CH ({dim_qk // _CH}) must be <= 3 and dim_v/_CH ({dim_v // _CH}) "
+            f"<= 2 (three L0A/L0B slots, three dK and two dV L0C accumulators; DESIGN.md 4.6)"
+        )
 
     geo = _geometry(batch, heads, dim_qk, dim_v, seq_q, seq_kv, is_causal)
     ntiles, grid, loop_ed = geo["ntiles"], geo["grid"], geo["loop_ed"]
@@ -377,15 +410,46 @@ def _bwd_kernel(
         T.copy(delta[b, h, m0 : m0 + _BM], dlt_u)
 
     @T.macro
-    def _scores(k_s, v_s, q_s, do_s, a_k, b_lo, st_c, dpt_c, st_u, dp_u):
-        """GA(k): s^T and dP^T, cleared every iteration, landed as half tiles."""
-        T.copy(k_s, a_k)
-        T.copy(q_s, b_lo)
-        T.gemm(a_k, b_lo, st_c, transpose_B=True, clear_accum=True)
-        T.copy(v_s, a_k[0:_BN, 0:dim_v])
-        T.copy(do_s, b_lo[0:_BM, 0:dim_v])
-        T.gemm(a_k[0:_BN, 0:dim_v], b_lo[0:_BM, 0:dim_v], dpt_c, transpose_B=True,
-               clear_accum=True)
+    def _scores(k_s, v_s, q_s, do_s, a0, a1, a2, bs0, bs1, bs2, st_c, dpt_c, st_u, dp_u):
+        """GA(k): s^T and dP^T over K chunks, cleared every iteration.
+
+        ``s^T = k q^T`` reduces over ``dim_qk`` and ``dP^T = v do^T`` over
+        ``dim_v``; v5 streams both K axes through the three ``(96,64)`` L0A slots
+        and the three ``(64,64)`` L0B slots, one chunk pair per mad, with
+        ``clear_accum`` only on the first chunk of each accumulator (ascending K,
+        DESIGN.md 6.3 v5 / REVIEW "chunk rotation").
+        """
+        nk = dim_qk // _CH
+        nv = dim_v // _CH
+        # G1 s^T = k q^T, K = dim_qk -> nk chunk pairs (3 for D_qk=192).
+        T.copy(k_s[0:_BN, 0:_CH], a0)
+        T.copy(q_s[0:_BM, 0:_CH], bs0)
+        if nk > 1:
+            T.copy(k_s[0:_BN, _CH : 2 * _CH], a1)
+            T.copy(q_s[0:_BM, _CH : 2 * _CH], bs1)
+        if nk > 2:
+            T.copy(k_s[0:_BN, 2 * _CH : 3 * _CH], a2)
+            T.copy(q_s[0:_BM, 2 * _CH : 3 * _CH], bs2)
+        T.gemm(a0, bs0, st_c, transpose_B=True, clear_accum=True)
+        if nk > 1:
+            T.gemm(a1, bs1, st_c, transpose_B=True, clear_accum=False)
+        if nk > 2:
+            T.gemm(a2, bs2, st_c, transpose_B=True, clear_accum=False)
+        # G2 dP^T = v do^T, K = dim_v -> nv chunk pairs (2 for D_v=128); slots
+        # 0/1 are reused, and EP's consumption of st_u separates them from G1.
+        T.copy(v_s[0:_BN, 0:_CH], a0)
+        T.copy(do_s[0:_BM, 0:_CH], bs0)
+        if nv > 1:
+            T.copy(v_s[0:_BN, _CH : 2 * _CH], a1)
+            T.copy(do_s[0:_BM, _CH : 2 * _CH], bs1)
+        if nv > 2:
+            T.copy(v_s[0:_BN, 2 * _CH : 3 * _CH], a2)
+            T.copy(do_s[0:_BM, 2 * _CH : 3 * _CH], bs2)
+        T.gemm(a0, bs0, dpt_c, transpose_B=True, clear_accum=True)
+        if nv > 1:
+            T.gemm(a1, bs1, dpt_c, transpose_B=True, clear_accum=False)
+        if nv > 2:
+            T.gemm(a2, bs2, dpt_c, transpose_B=True, clear_accum=False)
         # L0C -> UB: each AIV receives its own 48 key rows.
         T.dual_copy(st_c, st_u)
         T.dual_copy(dpt_c, dp_u)
@@ -433,28 +497,47 @@ def _bwd_kernel(
         T.dual_copy(dsT_u, dsT_dst)
 
     @T.macro
-    def _gradients(pT_p, dsT_p, doT_p, qT_p, kT_s, a_k, a_t, b_hi, dq_c, dk_c, dv_c,
-                   dq_acc, b, m0_p, h, clear_prev):
+    def _gradients(pT_p, dsT_p, doT_p, qT_p, a0, a1, a_t, bs0, bs1, bs2, b_k,
+                   dq_c, dk_c0, dk_c1, dk_c2, dv_c0, dv_c1, dq_acc, b, m0_p, h,
+                   clear_prev):
         """GB(k): dV / dK (accumulate) and dQ (transpose_A reuse of dS^T).
 
         ``m0_p`` is the *lagged* query offset (``k``'s own, not the caller's) and
         ``clear_prev`` replaces ``clear_accum=(kq == loop_st)`` because the first
         iteration now initialises the accumulators one half body late.
+
+        v5 splits the N axis of ``dV``/``dV`` into two/three independent L0C
+        accumulators (a L0C region cannot be column-sliced, DESIGN.md 9.1 risk
+        22) and feeds their B operands from the pool slots; ``dQ``'s B is the
+        block-resident ``b_k`` with ``transpose_B=False``.
         """
-        T.copy(pT_p, a_k[0:_BN, 0:_BM])
-        T.copy(doT_p, b_hi[0:dim_v, 0:_BM])
-        T.gemm(a_k[0:_BN, 0:_BM], b_hi[0:dim_v, 0:_BM], dv_c, transpose_B=True,
-               clear_accum=clear_prev)
-        T.copy(dsT_p, a_k[0:_BN, 0:_BM])
-        T.copy(qT_p, b_hi[0:dim_qk, 0:_BM])
-        T.gemm(a_k[0:_BN, 0:_BM], b_hi[0:dim_qk, 0:_BM], dk_c, transpose_B=True,
-               clear_accum=clear_prev)
-        # Same dsT tile as dK's A operand; here the transpose is done by the
-        # L1 -> L0A transposing copy (MTE1), not by a vector scatter.
+        nv = dim_v // _CH
+        nk = dim_qk // _CH
+        # G3 dV = pT doT^T, N = dim_v -> one accumulator per N chunk.
+        T.copy(pT_p, a0)
+        T.copy(doT_p[0:_CH, 0:_BM], bs0)
+        if nv > 1:
+            T.copy(doT_p[_CH : 2 * _CH, 0:_BM], bs1)
+        T.gemm(a0, bs0, dv_c0, transpose_B=True, clear_accum=clear_prev)
+        if nv > 1:
+            T.gemm(a0, bs1, dv_c1, transpose_B=True, clear_accum=clear_prev)
+        # G4 dK = dsT qT^T, N = dim_qk -> one accumulator per N chunk.
+        T.copy(dsT_p, a1)
+        T.copy(qT_p[0:_CH, 0:_BM], bs0)
+        if nk > 1:
+            T.copy(qT_p[_CH : 2 * _CH, 0:_BM], bs1)
+        if nk > 2:
+            T.copy(qT_p[2 * _CH : 3 * _CH, 0:_BM], bs2)
+        T.gemm(a1, bs0, dk_c0, transpose_B=True, clear_accum=clear_prev)
+        if nk > 1:
+            T.gemm(a1, bs1, dk_c1, transpose_B=True, clear_accum=clear_prev)
+        if nk > 2:
+            T.gemm(a1, bs2, dk_c2, transpose_B=True, clear_accum=clear_prev)
+        # G5 dQ = dsT^T k: same dsT tile as dK's A operand (this is the source's
+        # transpose_A reuse); the transpose is done by the L1 -> L0A transposing
+        # copy (MTE1), not by a vector scatter.  B is the resident ``b_k``.
         T.copy(dsT_p, a_t)
-        # kT must be reloaded into b_hi AFTER qT/doT (DESIGN.md 9.2).
-        T.copy(kT_s, b_hi)
-        T.gemm(a_t, b_hi, dq_c, transpose_A=True, transpose_B=True, clear_accum=True)
+        T.gemm(a_t, b_k, dq_c, transpose_A=True, transpose_B=False, clear_accum=True)
         # dQ accumulates across blocks -> hardware store-atomic into fp32.
         T.set_atomic("add", "float32")
         T.copy(dq_c, dq_acc[b, m0_p : m0_p + _BM, h, :])
@@ -488,7 +571,6 @@ def _bwd_kernel(
             # ---- L1: key resident (load once per block) ----------------------
             k_s = T.alloc_l1((_BN, dim_qk), dt)
             v_s = T.alloc_l1((_BN, dim_v), dt)
-            kT_s = T.alloc_l1((dim_qk, _BN), dt)
             # ---- L1/UB: per-iteration operands, **two explicit versions** ---
             # ``*_s0`` = version A: written by half body A (``kq_a = loop_st+2i``)
             # and drained when ``n_it`` is odd; ``*_s1`` = version B (half body
@@ -514,37 +596,68 @@ def _bwd_kernel(
             dsT_s1 = T.alloc_l1((_BN, _BM), dt)
             lse_u1 = T.alloc_shared((_BM,), "float32")
             dlt_u1 = T.alloc_shared((_BM,), "float32")
-            # ---- L0A/L0B: explicit operands, one version (L0B has 4 KiB left) --
-            a_k = T.alloc_l0a((_BN, dim_qk), dt)  # K-major: k / v / pT / dsT
+            # ---- L0A/L0B: the v5 chunk pool (DESIGN.md 4.6 v5 table) ----------
+            # L0A 49,152 B (75%): three (96,64) K-chunk slots -- k / v in GA,
+            # pT / dsT in GB -- plus the MN-major a_t for dQ's transposed A.
+            # L0B 61,440 B (93.75%): b_k (96,192) resident (dQ's B) + three
+            # (64,64) slots rotating through q / do / doT / qT.
+            a0 = T.alloc_l0a((_BN, _CH), dt)
+            a1 = T.alloc_l0a((_BN, _CH), dt)
+            a2 = T.alloc_l0a((_BN, _CH), dt)
             a_t = T.alloc_l0a((_BN, _BM), dt)  # MN-major: dsT for dQ (trans_A)
-            b_lo = T.alloc_l0b((_BM, dim_qk), dt)  # q / do
-            b_hi = T.alloc_l0b((dim_qk, _BN), dt)  # qT / doT / kT (kT reloaded last)
+            b_k = T.alloc_l0b((_BN, dim_qk), dt)  # resident: dQ's B (trans_B=F)
+            bs0 = T.alloc_l0b((_BM, _CH), dt)
+            bs1 = T.alloc_l0b((_BM, _CH), dt)
+            bs2 = T.alloc_l0b((_BM, _CH), dt)
+            if slot_alias:
+                # Negative control only (see the factory docstring): all chunks
+                # land in slot 0, so chunks 1/2 re-read chunk 0.
+                a1 = a0
+                a2 = a0
+                bs1 = bs0
+                bs2 = bs0
             # ---- L0C accumulators -------------------------------------------
+            # 221,184 B (84.4%): dq (64,192) + dK 3x(96,64) + dV 2x(96,64) +
+            # st/dpt (96,64).  dK/dV need one accumulator per N chunk because a
+            # L0C region cannot be column-sliced (DESIGN.md 9.1 risk 22).
             st_c = T.alloc_l0c((_BN, _BM), "float32")
             dpt_c = T.alloc_l0c((_BN, _BM), "float32")
             dq_c = T.alloc_l0c((_BM, dim_qk), "float32")
-            dk_c = T.alloc_l0c((_BN, dim_qk), "float32")
-            dv_c = T.alloc_l0c((_BN, dim_v), "float32")
+            dk_c0 = T.alloc_l0c((_BN, _CH), "float32")
+            dk_c1 = T.alloc_l0c((_BN, _CH), "float32")
+            dk_c2 = T.alloc_l0c((_BN, _CH), "float32")
+            dv_c0 = T.alloc_l0c((_BN, _CH), "float32")
+            dv_c1 = T.alloc_l0c((_BN, _CH), "float32")
             # ---- UB: one half tile per AIV (dual_copy 2:1) ------------------
             # ``st_u/dp_u/p16_u/dsT_u`` stay single-version: their producer (the
             # fixpipe of GA) and consumer (EP) are in the same half body; the
             # only crossing hazard is the WAR of ``fixpipe(k+1)`` against
             # ``EP(k)``, which InsertSync inserts (DESIGN.md 4.5 / 7.2, risk 16).
+            # The v5 block tail lands dK/dV one N chunk at a time through the
+            # single (48,64) pair below (5 segments), so it needs *less* UB than
+            # the two whole-tile buffers v4 used.
             st_u = T.alloc_shared((_HN, _BM), "float32")
             dp_u = T.alloc_shared((_HN, _BM), "float32")
             p16_u = T.alloc_shared((_HN, _BM), dt)
             dsT_u = T.alloc_shared((_HN, _BM), dt)
-            tail_u = T.alloc_shared((_HN, dim_qk), "float32")
-            tailv_u = T.alloc_shared((_HN, dim_v), "float32")
-            out_k = T.alloc_shared((_HN, dim_qk), dt)
-            out_v = T.alloc_shared((_HN, dim_v), dt)
+            # Block tail: dK owns three N chunks and dV two, so the tail lands
+            # five segments through ONE (48,64) fp32 landing buffer and one
+            # (48,64) dtype buffer.  Measured at the production geometry, the
+            # shared pair is 6% faster than one pair per segment (the five
+            # WAR-separated chains still overlap better than five extra UB
+            # buffers cost in placement); see RETROSPECTIVE stage 3.
+            tail_u = T.alloc_shared((_HN, _CH), "float32")
+            out_c = T.alloc_shared((_HN, _CH), dt)
 
             # Whole-extent loads on the 4-D batch view: the OOB pass clamps the
             # DMA to this request's S_kv and fills zero; the mask arm drops the
             # padded rows (zero fill alone is not a zero gradient).
             T.copy(k[b, n0 : n0 + _BN, h, :], k_s)
             T.copy(v[b, n0 : n0 + _BN, h, :], v_s)
-            T.copy(k[b, n0 : n0 + _BN, h, :], kT_s, transpose=True)
+            # v5: k -> L0B ONCE per block (dQ's B operand).  This single copy is
+            # the whole gain of the chunk pool: v4 re-copied kT (36,864 B) into
+            # L0B every iteration (DESIGN.md 1.6.5 / 15.1).
+            T.copy(k_s, b_k)
 
             # IS_CAUSAL is a build-time constant: without the mask the loop must
             # start at 0 (DESIGN.md 3.3 note 4).
@@ -562,14 +675,16 @@ def _bwd_kernel(
                 m0_a = kq_a * _BM
                 _fill(q, dout, lse, delta, q_s0, do_s0, qT_s0, doT_s0,
                       lse_u0, dlt_u0, b, h, m0_a)
-                _scores(k_s, v_s, q_s0, do_s0, a_k, b_lo, st_c, dpt_c, st_u, dp_u)
+                _scores(k_s, v_s, q_s0, do_s0, a0, a1, a2, bs0, bs1, bs2,
+                        st_c, dpt_c, st_u, dp_u)
                 _epilogue(sid, st_u, dp_u, p16_u, dsT_u, lse_u0, dlt_u0,
                           pT_s0, dsT_s0, n0, m0_a)
                 # GB(k-1) reads version B, i.e. the previous half body.  The
                 # first iteration has no lagged predecessor.
                 if kq_a > loop_st:
-                    _gradients(pT_s1, dsT_s1, doT_s1, qT_s1, kT_s, a_k, a_t, b_hi,
-                               dq_c, dk_c, dv_c, dq_acc, b, m0_a - _BM, h,
+                    _gradients(pT_s1, dsT_s1, doT_s1, qT_s1, a0, a1, a_t,
+                               bs0, bs1, bs2, b_k, dq_c, dk_c0, dk_c1, dk_c2,
+                               dv_c0, dv_c1, dq_acc, b, m0_a - _BM, h,
                                kq_a - 1 == loop_st)
                 # ---- half body B (version B) -------------------------------
                 kq_b = kq_a + 1
@@ -577,12 +692,14 @@ def _bwd_kernel(
                     m0_b = kq_b * _BM
                     _fill(q, dout, lse, delta, q_s1, do_s1, qT_s1, doT_s1,
                           lse_u1, dlt_u1, b, h, m0_b)
-                    _scores(k_s, v_s, q_s1, do_s1, a_k, b_lo, st_c, dpt_c, st_u, dp_u)
+                    _scores(k_s, v_s, q_s1, do_s1, a0, a1, a2, bs0, bs1, bs2,
+                            st_c, dpt_c, st_u, dp_u)
                     _epilogue(sid, st_u, dp_u, p16_u, dsT_u, lse_u1, dlt_u1,
                               pT_s1, dsT_s1, n0, m0_b)
                     # GB(k-1) reads version A (this iteration's A half).
-                    _gradients(pT_s0, dsT_s0, doT_s0, qT_s0, kT_s, a_k, a_t, b_hi,
-                               dq_c, dk_c, dv_c, dq_acc, b, m0_b - _BM, h,
+                    _gradients(pT_s0, dsT_s0, doT_s0, qT_s0, a0, a1, a_t,
+                               bs0, bs1, bs2, b_k, dq_c, dk_c0, dk_c1, dk_c2,
+                               dv_c0, dv_c1, dq_acc, b, m0_b - _BM, h,
                                kq_b - 1 == loop_st)
 
             # ---- drain: GB(loop_ed-1) has no next iteration ------------------
@@ -592,36 +709,61 @@ def _bwd_kernel(
             # every even-length key block (DESIGN.md 3.3 note 10 / 9.2).
             last = loop_ed - 1
             if (n_it % 2) == 1:
-                _gradients(pT_s0, dsT_s0, doT_s0, qT_s0, kT_s, a_k, a_t, b_hi,
-                           dq_c, dk_c, dv_c, dq_acc, b, last * _BM, h,
+                _gradients(pT_s0, dsT_s0, doT_s0, qT_s0, a0, a1, a_t,
+                           bs0, bs1, bs2, b_k, dq_c, dk_c0, dk_c1, dk_c2,
+                           dv_c0, dv_c1, dq_acc, b, last * _BM, h,
                            last == loop_st)
             else:
-                _gradients(pT_s1, dsT_s1, doT_s1, qT_s1, kT_s, a_k, a_t, b_hi,
-                           dq_c, dk_c, dv_c, dq_acc, b, last * _BM, h,
+                _gradients(pT_s1, dsT_s1, doT_s1, qT_s1, a0, a1, a_t,
+                           bs0, bs1, bs2, b_k, dq_c, dk_c0, dk_c1, dk_c2,
+                           dv_c0, dv_c1, dq_acc, b, last * _BM, h,
                            last == loop_st)
 
             # ---- block tail: dk = scale * cast(dk_c), dv = cast(dv_c) --------
-            T.dual_copy(dk_c, tail_u)
-            T.dual_copy(dv_c, tailv_u)
-            with T.SimtVF(threads=128):
-                for i, d in T.Parallel(_HN, dim_qk):
-                    out_k[i, d] = T.cast(tail_u[i, d] * scale, dt)
-                for i, d in T.Parallel(_HN, dim_v):
-                    out_v[i, d] = T.cast(tailv_u[i, d], dt)
             # The store window is this request's row range, so the OOB clamp
             # crops it to S_kv: min(48, max(S_kv - sid*48 - n0, 0)).  A 3-D
             # packed view would clamp to B*S_kv and overwrite the next request.
+            # The five stores write disjoint column ranges of the same row
+            # window, so the 4-D clamp still crops to this request.
             kown = n0 + T.cast(sid, "int32") * _HN
-            T.copy(out_k, dk[b, kown : kown + _HN, h, :])
-            T.copy(out_v, dv[b, kown : kown + _HN, h, :])
+            T.dual_copy(dk_c0, tail_u)
+            with T.SimtVF(threads=128):
+                for i, d in T.Parallel(_HN, _CH):
+                    out_c[i, d] = T.cast(tail_u[i, d] * scale, dt)
+            T.copy(out_c, dk[b, kown : kown + _HN, h, 0:_CH])
+            if dim_qk // _CH > 1:
+                T.dual_copy(dk_c1, tail_u)
+                with T.SimtVF(threads=128):
+                    for i, d in T.Parallel(_HN, _CH):
+                        out_c[i, d] = T.cast(tail_u[i, d] * scale, dt)
+                T.copy(out_c, dk[b, kown : kown + _HN, h, _CH : 2 * _CH])
+            if dim_qk // _CH > 2:
+                T.dual_copy(dk_c2, tail_u)
+                with T.SimtVF(threads=128):
+                    for i, d in T.Parallel(_HN, _CH):
+                        out_c[i, d] = T.cast(tail_u[i, d] * scale, dt)
+                T.copy(out_c, dk[b, kown : kown + _HN, h, 2 * _CH : 3 * _CH])
+            T.dual_copy(dv_c0, tail_u)
+            with T.SimtVF(threads=128):
+                for i, d in T.Parallel(_HN, _CH):
+                    out_c[i, d] = T.cast(tail_u[i, d], dt)
+            T.copy(out_c, dv[b, kown : kown + _HN, h, 0:_CH])
+            if dim_v // _CH > 1:
+                T.dual_copy(dv_c1, tail_u)
+                with T.SimtVF(threads=128):
+                    for i, d in T.Parallel(_HN, _CH):
+                        out_c[i, d] = T.cast(tail_u[i, d], dt)
+                T.copy(out_c, dv[b, kown : kown + _HN, h, _CH : 2 * _CH])
 
     return tilelang.compile(_bwd_main, target="ascend")
 
 
-def _launch(batch, heads, dim_qk, dim_v, seq_q, seq_kv, is_causal, scale, dtype, a2_fast=True):
+def _launch(batch, heads, dim_qk, dim_v, seq_q, seq_kv, is_causal, scale, dtype, a2_fast=True,
+            slot_alias=False):
     """Compiled kernel for one geometry (same argument order as the factory)."""
     return _bwd_kernel(
-        batch, heads, dim_qk, dim_v, seq_q, seq_kv, is_causal, scale, dtype, a2_fast
+        batch, heads, dim_qk, dim_v, seq_q, seq_kv, is_causal, scale, dtype, a2_fast,
+        slot_alias=slot_alias,
     )
 
 
@@ -892,43 +1034,92 @@ def run_case(
     return True, info
 
 
-_V3_PATH = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "history_version",
-    "_bwd_kernel_impl_s3_v4_attempt1.py",
-)
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_ORACLE_PATHS = {
+    # pre-rotation body: the A5 rotation's bitwise oracle (v4 gate)
+    "v3": os.path.join(_HERE, "history_version", "_bwd_kernel_impl_s3_v4_attempt1.py"),
+    # rotation without the chunk pool: the v5 ulp oracle (J1/J3)
+    "v4": os.path.join(_HERE, "history_version", "_bwd_kernel_v4_rot_frozen.py"),
+}
+_ORACLE_MODS = {}
 
 
-def _load_v3():
-    """Frozen v3 (pre-rotation) factory: the bitwise ``dk/dv`` oracle.
+def _load_oracle(tag):
+    """Frozen reference body, or ``None`` when the copy is not shipped.
 
-    The rotation must not move ``dK``/``dV`` by a single bit: the three
-    gradient GEMMs keep their operand set and their accumulation order (the
-    gradient blocks are consumed in increasing query order), so a wrong version
-    shows up as a wholesale mismatch instead of rounding noise (A5 reading the
-    *current* half's P/dS is exactly that).  ``None`` when the frozen copy is
-    not shipped next to this file (e.g. inside the TileOPs package), in which
-    case the gate reports "skipped" instead of failing.
+    ``v3`` is the pre-rotation body and ``v4`` the rotated body without the v5
+    chunk pool.  Both are loaded from ``history_version`` next to this file; when
+    absent (e.g. inside the TileOPs package) the gate reports "skipped".
     """
-    if not os.path.exists(_V3_PATH):
-        return None
-    spec = importlib.util.spec_from_file_location("_bwd_kernel_v3_frozen", _V3_PATH)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    if tag in _ORACLE_MODS:
+        return _ORACLE_MODS[tag]
+    path = _ORACLE_PATHS[tag]
+    mod = None
+    if os.path.exists(path):
+        spec = importlib.util.spec_from_file_location(f"_bwd_kernel_oracle_{tag}", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    _ORACLE_MODS[tag] = mod
     return mod
+
+
+def _ulp_key(x, dtype):
+    """Monotone integer key of an IEEE value: one step == one ulp.
+
+    Raw bit patterns are not monotone across zero (``-0.0`` and ``+0.0`` are
+    adjacent, ``-1`` and ``+1`` are not), so the sign bit is mapped to the
+    ordered position: ``key = bits + 0x8000`` for non-negative values and
+    ``key = 0x10000 - bits`` for negative ones.
+    """
+    width = torch.int16 if dtype in (torch.float16, torch.bfloat16) else torch.int32
+    bits = x.contiguous().view(width).to(torch.int64)
+    if width is torch.int16:
+        bits = bits & 0xFFFF
+        sign = 0x8000
+        span = 0x10000
+    else:
+        bits = bits & 0xFFFFFFFF
+        sign = 0x80000000
+        span = 0x100000000
+    return torch.where(bits < sign, bits + sign, span - bits)
+
+
+def _ulp_diff(got, ref):
+    """Elementwise ulp distance (non-finite pairs of the same class count as 0)."""
+    a, b = got.to(ref.dtype), ref
+    both_finite = torch.isfinite(a) & torch.isfinite(b)
+    same_class = (torch.isnan(a) == torch.isnan(b)) & (torch.isinf(a) == torch.isinf(b))
+    diff = torch.where(both_finite, (_ulp_key(a, ref.dtype) - _ulp_key(b, ref.dtype)).abs(),
+                       torch.zeros((), dtype=torch.int64))
+    diff = torch.where(both_finite | same_class, diff, torch.full_like(diff, 1 << 20))
+    return diff
+
+
+def _ulp_stats(got, ref):
+    """``(max_ulp, frac_gt_1ulp, frac_bitwise, max_abs)`` of one dtype tensor pair."""
+    ulp = _ulp_diff(got, ref)
+    n = max(ref.numel(), 1)
+    max_abs = float((got.float() - ref.float()).abs().max()) if n else 0.0
+    return (int(ulp.max()), float((ulp > 1).sum()) / n, float((ulp == 0).sum()) / n, max_abs)
 
 
 def _case_rotation_parity(level, name, batch, seq, heads, dtype=_DEFAULT_DTYPE,
                           is_causal=True, reps=3, seed=51, chunk=4096,
-                          dim_qk=192, dim_v=128):
-    """L0-14/L0-15 gate: v4 vs the frozen v3 body, ``dk/dv`` bitwise, 3 reps.
+                          dim_qk=192, dim_v=128, oracle="v4"):
+    """v5 vs the frozen oracle body: ``dk/dv`` by ulp (J1), bitwise as J3.
 
-    Also asserts that the v4 body is reproducible across launches, so a race
-    introduced by the lagged consumer cannot hide behind a matching average.
+    The v5 chunk pool changes the *grouping* of the accumulation (s/dP split
+    their K axis, dK/dV their N axis), so "bit-identical" is a hardware
+    observation, not a mathematical guarantee (DESIGN.md 8.2 J1/J3).  The gate
+    is therefore ``max ulp <= 1`` on ``dk``/``dv``; a bitwise match is reported
+    as an extra acceptance item.  ``dq_acc`` is cross-block store-atomic and is
+    compared with a relative tolerance (J2).  The body must also be reproducible
+    across launches, so a race cannot hide behind a matching average.
     """
-    v3 = _load_v3()
-    if v3 is None:
-        _record(level, name, True, "skipped: frozen v3 copy not shipped")
-        print(f"       [skip] {_V3_PATH} absent", flush=True)
+    ora = _load_oracle(oracle)
+    if ora is None:
+        _record(level, name, True, f"skipped: frozen {oracle} copy not shipped")
+        print(f"       [skip] {_ORACLE_PATHS[oracle]} absent", flush=True)
         return True
     dev = "npu"
     dt = _TORCH_DTYPE[dtype]
@@ -938,42 +1129,94 @@ def _case_rotation_parity(level, name, batch, seq, heads, dtype=_DEFAULT_DTYPE,
     v = torch.randn((batch, seq, heads, dim_v), dtype=torch.float32, device=dev).to(dt)
     dout = torch.randn((batch, seq, heads, dim_v), dtype=torch.float32, device=dev).to(dt)
     lse, delta = _stats_npu(q, k, v, dout, is_causal, chunk=chunk)
-    fn4 = _launch(batch, heads, dim_qk, dim_v, seq, seq, is_causal, scale, dtype)
-    fn3 = v3._launch(batch, heads, dim_qk, dim_v, seq, seq, is_causal, scale, dtype)
+    fn5 = _launch(batch, heads, dim_qk, dim_v, seq, seq, is_causal, scale, dtype)
+    fn_o = ora._launch(batch, heads, dim_qk, dim_v, seq, seq, is_causal, scale, dtype)
     cu = torch.zeros(batch + 1, dtype=torch.int32, device=dev)
     worst_dq = 0.0
+    worst_ulp = {"dk": 0, "dv": 0}
+    worst_viol = 0.0
+    worst_bit = 1.0
     ok = True
     first = None
     for rep in range(reps):
-        dq4 = torch.zeros((batch, seq, heads, dim_qk), dtype=torch.float32, device=dev)
-        dk4 = torch.empty((batch, seq, heads, dim_qk), dtype=dt, device=dev)
-        dv4 = torch.empty((batch, seq, heads, dim_v), dtype=dt, device=dev)
-        fn4(q, k, v, dout, lse, delta, cu, cu, dq4, dk4, dv4)
-        dq3 = torch.zeros((batch, seq, heads, dim_qk), dtype=torch.float32, device=dev)
-        dk3 = torch.empty((batch, seq, heads, dim_qk), dtype=dt, device=dev)
-        dv3 = torch.empty((batch, seq, heads, dim_v), dtype=dt, device=dev)
-        fn3(q, k, v, dout, lse, delta, cu, cu, dq3, dk3, dv3)
+        dq5 = torch.zeros((batch, seq, heads, dim_qk), dtype=torch.float32, device=dev)
+        dk5 = torch.empty((batch, seq, heads, dim_qk), dtype=dt, device=dev)
+        dv5 = torch.empty((batch, seq, heads, dim_v), dtype=dt, device=dev)
+        fn5(q, k, v, dout, lse, delta, cu, cu, dq5, dk5, dv5)
+        dq_o = torch.zeros((batch, seq, heads, dim_qk), dtype=torch.float32, device=dev)
+        dk_o = torch.empty((batch, seq, heads, dim_qk), dtype=dt, device=dev)
+        dv_o = torch.empty((batch, seq, heads, dim_v), dtype=dt, device=dev)
+        fn_o(q, k, v, dout, lse, delta, cu, cu, dq_o, dk_o, dv_o)
         torch.npu.synchronize()
-        same_dk = bool(torch.equal(dk4, dk3))
-        same_dv = bool(torch.equal(dv4, dv3))
-        rel = float((dq4 - dq3).abs().max() / dq3.abs().max().clamp(min=1.0e-30))
+        stats = {"dk": _ulp_stats(dk5, dk_o), "dv": _ulp_stats(dv5, dv_o)}
+        rel = float((dq5 - dq_o).abs().max() / dq_o.abs().max().clamp(min=1.0e-30))
         worst_dq = max(worst_dq, rel)
+        for key, (max_ulp, viol, bitwise, max_abs) in stats.items():
+            worst_ulp[key] = max(worst_ulp[key], max_ulp)
+            worst_viol = max(worst_viol, viol)
+            worst_bit = min(worst_bit, bitwise)
+            if max_ulp > 1:
+                ok = False
+                _record(level, f"{name} rep{rep}", False,
+                        f"{key}: max_ulp={max_ulp} frac_gt_1ulp={viol:.3e} "
+                        f"max_abs={max_abs:.3e} (J1 gate is ulp<=1)")
         det = True
         if first is None:
-            first = (dk4.clone(), dv4.clone())
+            first = (dk5.clone(), dv5.clone())
         else:
-            det = bool(torch.equal(dk4, first[0]) and torch.equal(dv4, first[1]))
-        if not (same_dk and same_dv) or rel >= 1.0e-3 or not det:
+            det = bool(torch.equal(dk5, first[0]) and torch.equal(dv5, first[1]))
+        if rel >= 1.0e-3 or not det:
             ok = False
             _record(level, f"{name} rep{rep}", False,
-                    f"dk_bitwise={same_dk} dv_bitwise={same_dv} dq_rel={rel:.3e} "
-                    f"reproducible={det}")
+                    f"dq_rel={rel:.3e} reproducible={det}")
     if ok:
         _record(level, name, True)
     print(f"       B={batch} S={seq} H={heads} {dtype} causal={int(is_causal)} "
-          f"dk/dv bitwise vs v3 over {reps} reps, dq rel<={worst_dq:.3e}, "
-          f"v4 reproducible across launches", flush=True)
+          f"vs {oracle} over {reps} reps: dk max_ulp={worst_ulp['dk']} "
+          f"dv max_ulp={worst_ulp['dv']} frac_gt_1ulp<={worst_viol:.1e} "
+          f"bitwise>={worst_bit * 100:.4f}% dq rel<={worst_dq:.3e}", flush=True)
     del q, k, v, dout, lse, delta, cu
+    return ok
+
+
+def _case_slot_alias(level, name):
+    """Negative self-check: aliasing the pool slots must break ``dK``/``dV``.
+
+    ``_launch(..., slot_alias=True)`` rebinds ``a1/a2`` and ``bs1/bs2`` onto slot
+    0, so the second/third chunk of every GEMM reads the first chunk's data.  If
+    that variant still matched the golden, the compiler would have "optimised"
+    the slots back into a whole tile and the pool would be fictitious.  The
+    variants must differ and the geometry must not hit a golden blind spot, so
+    the case passes when the aliased build mismatches and the normal build
+    matches.
+    """
+    good, _ = run_case(level, name + "-normal", 1, 512, 512, 2, "bfloat16", seed=71)
+    fn = _launch(1, 2, 192, 128, 512, 512, True, 192**-0.5, "bfloat16", slot_alias=True)
+    dev = "npu"
+    dt = torch.bfloat16
+    scale = 192**-0.5
+    q = _randn((1, 512, 2, 192), "bfloat16", 71).to(dev)
+    k = _randn((1, 512, 2, 192), "bfloat16", 72).to(dev)
+    v = _randn((1, 512, 2, 128), "bfloat16", 73).to(dev)
+    dout = _randn((1, 512, 2, 128), "bfloat16", 74).to(dev)
+    dq_t, dk_t, dv_t, _ = golden_bwd_kernel(q.cpu(), k.cpu(), v.cpu(), dout.cpu(),
+                                           scale=scale, is_causal=True, dtype=dt)
+    lse, delta = _stats_npu(q, k, v, dout, True, chunk=512)
+    cu = torch.zeros(2, dtype=torch.int32, device=dev)
+    dq = torch.zeros((1, 512, 2, 192), dtype=torch.float32, device=dev)
+    dk = torch.empty((1, 512, 2, 192), dtype=dt, device=dev)
+    dv = torch.empty((1, 512, 2, 128), dtype=dt, device=dev)
+    fn(q, k, v, dout, lse, delta, cu, cu, dq, dk, dv)
+    torch.npu.synchronize()
+    d_dk, _, _ = _max_diff(dk.cpu(), dk_t)
+    d_dv, _, _ = _max_diff(dv.cpu(), dv_t)
+    broke = max(d_dk, d_dv) > 10 * _ATOL
+    ok = bool(good and broke)
+    _record(level, name, ok,
+            "" if ok else f"aliased slots dk={d_dk:.3e} dv={d_dv:.3e} (expected > "
+                          f"{10 * _ATOL:.1e})")
+    print(f"       slot alias negative check: aliased dk={d_dk:.3e} dv={d_dv:.3e} "
+          f"(must exceed {10 * _ATOL:.1e}); normal build passed={good}", flush=True)
     return ok
 
 
@@ -1194,6 +1437,12 @@ def run_L0():
              determinism=True)
     run_case("L0", "L0-20 rotation 4-D B=2 per-request", 2, 512, 512, 4, "bfloat16",
              seed=66, per_request=True, determinism=True)
+    # ---- v5 chunk-pool gates (DESIGN.md 6.3 / 8.2 J1-J3, REVIEW stage-3 1-3) --
+    # The pool slots are physically distinct: aliasing them must break dK/dV.
+    _case_slot_alias("L0", "L0-21 chunk-pool-slots-distinct")
+    # dK/dV ulp gate at the small geometry (J1) against the rotated v4 body.
+    _case_rotation_parity("L0", "L0-22 v5-vs-v4-ulp-small", 1, 512, 4,
+                          "bfloat16", True, reps=2, seed=67, chunk=512)
     _finish("L0", strict=True)
 
 
@@ -1207,12 +1456,17 @@ def run_L1():
     run_case("L1", "L1-5 fp16-non-causal-1024", 1, 1024, 1024, 4, "float16", seed=15,
              is_causal=False, repeat=2)
     run_case("L1", "L1-6 bf16-single-head", 1, 768, 768, 1, "bfloat16", seed=16, repeat=2)
-    # v4: the rotation must leave dK/dV bit-identical to the frozen v3 body at
-    # the production geometry (DESIGN.md 8.2 / REVIEW.md stage-3 item 7).
-    _case_rotation_parity("L1", "L1-7 rotation-vs-v3-b2-8k-causal", 2, 8192, 8,
-                          "bfloat16", True, reps=3, seed=17)
-    _case_rotation_parity("L1", "L1-8 rotation-vs-v3-b2-8k-non-causal", 2, 8192, 8,
-                          "bfloat16", False, reps=3, seed=18)
+    # v5: the chunk pool changes the *grouping* of the accumulation, so dK/dV are
+    # gated by ulp (J1) against both frozen bodies; a bitwise match is reported
+    # as the additional J3 item (DESIGN.md 8.2).
+    _case_rotation_parity("L1", "L1-7 v5-vs-v4-ulp-b2-8k-causal", 2, 8192, 8,
+                          "bfloat16", True, reps=3, seed=17, oracle="v4")
+    _case_rotation_parity("L1", "L1-8 v5-vs-v4-ulp-b2-8k-non-causal", 2, 8192, 8,
+                          "bfloat16", False, reps=3, seed=18, oracle="v4")
+    _case_rotation_parity("L1", "L1-9 v5-vs-v3-ulp-4k", 1, 4096, 4,
+                          "bfloat16", True, reps=2, seed=19, oracle="v3")
+    _case_rotation_parity("L1", "L1-10 v5-vs-v4-ulp-fp16", 1, 2048, 4,
+                          "float16", True, reps=2, seed=20, oracle="v4")
     _finish("L1", strict=True)
 
 
@@ -1242,6 +1496,22 @@ def run_boundary():
     run_case("boundary", "B-11 B=3 H=1", 3, 128, 128, 1, "float16", seed=41, per_request=True)
     run_case("boundary", "B-12 B=2 tail-32 non-causal", 2, 512, 512, 2, "bfloat16", seed=42,
              is_causal=False, per_request=True)
+    # ---- DESIGN.md 8.2 M-matrix rows the earlier suites did not name ---------
+    # M11: H=126 / H=127 (non power of two) -> the 4-D per-request store and the
+    # ``kown = n0 + sid*48`` edge; REVIEW stage-3 item 7.
+    run_case("boundary", "B-13 H=126 S=512", 1, 512, 512, 126, "bfloat16", seed=43,
+             per_request=True)
+    run_case("boundary", "B-14 H=127 S=512", 1, 512, 512, 127, "bfloat16", seed=44,
+             per_request=True)
+    # M12: S_kv % 96 == 1 -> a tail block with exactly one valid key row.
+    run_case("boundary", "B-15 S=193 tail-1-row", 1, 193, 193, 1, "bfloat16", seed=45)
+    # M13: S_q != S_kv and S_kv % 96 != 0 (tail block plus a non-zero shift).
+    run_case("boundary", "B-16 shift+ tail 300x400", 1, 300, 400, 2, "bfloat16", seed=46)
+    # M10: 320 % 96 != 0 with B=2 (4-D view) and with H=127 (report both).
+    run_case("boundary", "B-17 S=320 B=2", 2, 320, 320, 2, "bfloat16", seed=47,
+             per_request=True, determinism=True)
+    run_case("boundary", "B-18 S=320 H=127 tail", 1, 320, 320, 127, "float16", seed=48,
+             per_request=True)
     _finish("boundary", strict=False)
 
 

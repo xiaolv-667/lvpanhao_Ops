@@ -5,17 +5,11 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 71.799004,
-  "t_op_us": 3703.044,
+  "reported_us": 71.949997,
+  "t_op_us": 3132.877,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
-  "breakdown_us": {
-   "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 3.86,
-   "ZerosLike_4_BYTES_high_performance_1": 56.390999,
-   "_bwd_main_kernel": 3416.459961,
-   "_delta_main_kernel": 71.799004,
-   "_dq_land_main_kernel": 154.533997
-  },
+  "breakdown_us": {},
   "flops": 504235524096,
   "bytes": 504102912,
   "ai": 1000.2630655226209,
@@ -26,11 +20,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 136.167847156703,
-  "mfu_pct": 36.02323998854577,
+  "achieved_tflops": 160.94967230128893,
+  "mfu_pct": 42.57927838658437,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.1361320355116357,
-  "mu_pct": 8.50825221947723,
+  "achieved_tbps": 0.1609073431269757,
+  "mu_pct": 10.05670894543598,
   "note": "report-underreports"
  },
  {
@@ -39,17 +33,11 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 217.259995,
-  "t_op_us": 13158.864,
+  "reported_us": 207.231995,
+  "t_op_us": 10412.464,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
-  "breakdown_us": {
-   "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.219,
-   "ZerosLike_4_BYTES_high_performance_1": 217.259995,
-   "_bwd_main_kernel": 12334.894531,
-   "_delta_main_kernel": 185.746002,
-   "_dq_land_main_kernel": 416.743988
-  },
+  "breakdown_us": {},
   "flops": 1792646840320,
   "bytes": 1344274432,
   "ai": 1333.5423166926678,
@@ -60,11 +48,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 136.23112954551902,
-  "mfu_pct": 36.03998136124842,
+  "achieved_tflops": 172.1635630431839,
+  "mfu_pct": 45.54591614899045,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.10215733527180997,
-  "mu_pct": 6.384833454488122,
+  "achieved_tbps": 0.12910243708663746,
+  "mu_pct": 8.06890231791484,
   "note": "report-underreports"
  },
  {
@@ -73,17 +61,11 @@
   "dtype": "float16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 215.627014,
-  "t_op_us": 13168.978,
+  "reported_us": 207.763,
+  "t_op_us": 10409.367,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
-  "breakdown_us": {
-   "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.145,
-   "ZerosLike_4_BYTES_high_performance_1": 215.627014,
-   "_bwd_main_kernel": 12346.724609,
-   "_delta_main_kernel": 187.136002,
-   "_dq_land_main_kernel": 415.345001
-  },
+  "breakdown_us": {},
   "flops": 1792646840320,
   "bytes": 1344274432,
   "ai": 1333.5423166926678,
@@ -94,11 +76,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 136.126500570607,
-  "mfu_pct": 36.012301738255815,
+  "achieved_tflops": 172.2147808488647,
+  "mfu_pct": 45.559465833032995,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.10207887583816296,
-  "mu_pct": 6.379929739885185,
+  "achieved_tbps": 0.12914084442102775,
+  "mu_pct": 8.071302776314234,
   "note": "report-underreports"
  },
  {
@@ -107,17 +89,11 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 964.070007,
-  "t_op_us": 94130.114,
+  "reported_us": 955.367004,
+  "t_op_us": 74315.115,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
-  "breakdown_us": {
-   "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.734999999999999,
-   "ZerosLike_4_BYTES_high_performance_1": 964.070007,
-   "_bwd_main_kernel": 90796.625,
-   "_delta_main_kernel": 717.05603,
-   "_dq_land_main_kernel": 1647.628052
-  },
+  "breakdown_us": {},
   "flops": 14338887778304,
   "bytes": 5377097728,
   "ai": 2666.6593213728547,
@@ -128,11 +104,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 152.33050461137853,
-  "mfu_pct": 40.29907529401548,
+  "achieved_tflops": 192.947125875319,
+  "mfu_pct": 51.04421319452884,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.05712409657674435,
-  "mu_pct": 3.570256036046522,
+  "achieved_tbps": 0.07235537150504309,
+  "mu_pct": 4.5222107190651935,
   "note": "report-underreports"
  },
  {
@@ -141,17 +117,11 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 216.962006,
-  "t_op_us": 23776.831,
+  "reported_us": 205.956985,
+  "t_op_us": 18217.068,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
-  "breakdown_us": {
-   "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.718,
-   "ZerosLike_4_BYTES_high_performance_1": 216.962006,
-   "_bwd_main_kernel": 22955.150391,
-   "_delta_main_kernel": 187.283005,
-   "_dq_land_main_kernel": 412.718018
-  },
+  "breakdown_us": {},
   "flops": 3584721944576,
   "bytes": 1344274432,
   "ai": 2666.6593213728547,
@@ -162,11 +132,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 150.76533459208926,
-  "mfu_pct": 39.88500915134637,
+  "achieved_tflops": 196.77820692408184,
+  "mfu_pct": 52.057726699492555,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.056537156202792316,
-  "mu_pct": 3.5335722626745194,
+  "achieved_tbps": 0.07379203085558604,
+  "mu_pct": 4.612001928474127,
   "note": "report-underreports"
  },
  {
@@ -209,15 +179,15 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 31880.373047,
-  "t_op_us": 134392.538,
+  "reported_us": 31320.779297,
+  "t_op_us": 132052.528,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "ZerosLike_4_BYTES_high_performance_1": 1973.346069,
-   "_bwd_main_kernel": 127723.566406,
-   "_delta_main_kernel": 1410.166016,
-   "_dq_land_main_kernel": 3285.459961
+   "ZerosLike_4_BYTES_high_performance_1": 1971.638062,
+   "_bwd_main_kernel": 125453.787109,
+   "_delta_main_kernel": 1412.186035,
+   "_dq_land_main_kernel": 3214.917236
   },
   "flops": 14341174722560,
   "bytes": 10754195528,
@@ -226,11 +196,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 106.7110933966184,
-  "mfu_pct": 28.230447988523387,
+  "achieved_tflops": 108.6020456538166,
+  "mfu_pct": 28.73069990841709,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.08002077832498862,
-  "mu_pct": 5.001298645311789,
+  "achieved_tbps": 0.08143877027484142,
+  "mu_pct": 5.089923142177589,
   "note": "report-underreports"
  },
  {
@@ -239,15 +209,15 @@
   "dtype": "float16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 31879.59375,
-  "t_op_us": 134374.732,
+  "reported_us": 31366.96875,
+  "t_op_us": 132244.272,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "ZerosLike_4_BYTES_high_performance_1": 1979.462036,
-   "_bwd_main_kernel": 127702.404297,
-   "_delta_main_kernel": 1411.525024,
-   "_dq_land_main_kernel": 3281.34082
+   "ZerosLike_4_BYTES_high_performance_1": 1972.970947,
+   "_bwd_main_kernel": 125654.455079,
+   "_delta_main_kernel": 1405.26001,
+   "_dq_land_main_kernel": 3211.585938
   },
   "flops": 14341174722560,
   "bytes": 10754195528,
@@ -256,11 +226,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 106.72523390535682,
-  "mfu_pct": 28.23418886385101,
+  "achieved_tflops": 108.44458144379638,
+  "mfu_pct": 28.689042709999043,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.08003138204461271,
-  "mu_pct": 5.001961377788294,
+  "achieved_tbps": 0.08132069062404713,
+  "mu_pct": 5.082543164002946,
   "note": "report-underreports"
  },
  {
@@ -269,15 +239,15 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 98835.671875,
-  "t_op_us": 402647.725,
+  "reported_us": 94377.078125,
+  "t_op_us": 384707.377,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "ZerosLike_4_BYTES_high_performance_1": 1945.822998,
-   "_bwd_main_kernel": 396077.6875,
-   "_delta_main_kernel": 1396.625,
-   "_dq_land_main_kernel": 3227.589844
+   "ZerosLike_4_BYTES_high_performance_1": 1944.418091,
+   "_bwd_main_kernel": 378215.578125,
+   "_delta_main_kernel": 1392.052002,
+   "_dq_land_main_kernel": 3155.329102
   },
   "flops": 38226104254464,
   "bytes": 10586161208,
@@ -286,11 +256,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 94.93684391733642,
-  "mfu_pct": 25.115567173898523,
+  "achieved_tflops": 99.3641050524162,
+  "mfu_pct": 26.286800278416983,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.026291372188948416,
-  "mu_pct": 1.6432107618092757,
+  "achieved_tbps": 0.02751743749170274,
+  "mu_pct": 1.7198398432314213,
   "note": "report-underreports"
  },
  {
@@ -299,15 +269,15 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 1664.005005,
-  "t_op_us": 140154.597,
+  "reported_us": 1603.234985,
+  "t_op_us": 137447.396,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "ZerosLike_4_BYTES_high_performance_1": 969.713989,
-   "_bwd_main_kernel": 136792.125,
-   "_delta_main_kernel": 728.753052,
-   "_dq_land_main_kernel": 1664.005005
+   "ZerosLike_4_BYTES_high_performance_1": 970.545044,
+   "_bwd_main_kernel": 134145.34375,
+   "_delta_main_kernel": 728.271973,
+   "_dq_land_main_kernel": 1603.234985
   },
   "flops": 14338887778304,
   "bytes": 5377097768,
@@ -316,11 +286,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 102.30765226771582,
-  "mfu_pct": 27.065516472940693,
+  "achieved_tflops": 104.32273161563596,
+  "mfu_pct": 27.598606247522742,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.03836547556292562,
-  "mu_pct": 2.397842222682851,
+  "achieved_tbps": 0.03912113240546253,
+  "mu_pct": 2.445070775341408,
   "note": "report-underreports"
  },
  {
@@ -641,13 +611,13 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 174.854004,
-  "t_op_us": 532.831,
+  "reported_us": 175.281998,
+  "t_op_us": 531.982,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gemm_nt_kernel": 529.337006,
-   "silu_mul_kernel": 3.494
+   "gemm_nt_kernel": 528.482987,
+   "silu_mul_kernel": 3.499
   },
   "flops": 792834048,
   "bytes": 792752128,
@@ -657,11 +627,11 @@
    "H=7168 (hidden_states_shape[1])",
    "S=18432 (w_down_shape[1])"
   ],
-  "achieved_tflops": 1.4879653005778724,
-  "mfu_pct": 0.39364161390949004,
+  "achieved_tflops": 1.4903400253663102,
+  "mfu_pct": 0.39426984798050535,
   "mfu_ceiling_pct": 0.423324163474931,
-  "achieved_tbps": 1.4878115557712122,
-  "mu_pct": 92.98822223570075,
+  "achieved_tbps": 1.490186035189947,
+  "mu_pct": 93.13662719937167,
   "note": "report-underreports"
  },
  {
@@ -670,13 +640,13 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 26.98,
-  "t_op_us": 40.15,
+  "reported_us": 24.233,
+  "t_op_us": 37.256,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gate_up_fused_kernel": 26.98,
-   "gemm_nt_kernel": 13.17
+   "gate_up_fused_kernel": 24.233,
+   "gemm_nt_kernel": 13.023
   },
   "flops": 1510244352,
   "bytes": 47841280,
@@ -686,11 +656,11 @@
    "H=5120 (hidden_states_shape[1])",
    "S=1536 (w_down_shape[1])"
   ],
-  "achieved_tflops": 37.615052353673725,
-  "mfu_pct": 9.951072051236435,
+  "achieved_tflops": 40.536943096414,
+  "mfu_pct": 10.724059020215343,
   "mfu_ceiling_pct": 13.362035225048924,
-  "achieved_tbps": 1.1915636363636364,
-  "mu_pct": 74.47272727272727
+  "achieved_tbps": 1.284122825853554,
+  "mu_pct": 80.25767661584712
  },
  {
   "operator": "SharedExpertMLPFwdOp",
@@ -698,13 +668,13 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 43.548,
-  "t_op_us": 64.657,
+  "reported_us": 43.754002,
+  "t_op_us": 64.639,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gate_up_fused_kernel": 43.548,
-   "gemm_nt_kernel": 21.108999
+   "gate_up_fused_kernel": 43.754002,
+   "gemm_nt_kernel": 20.885
   },
   "flops": 2818965504,
   "bytes": 88997888,
@@ -714,11 +684,11 @@
    "H=7168 (hidden_states_shape[1])",
    "S=2048 (w_down_shape[1])"
   ],
-  "achieved_tflops": 43.59876807768329,
-  "mfu_pct": 11.534065629016743,
+  "achieved_tflops": 43.6109069877038,
+  "mfu_pct": 11.537276980874022,
   "mfu_ceiling_pct": 13.407204806321154,
-  "achieved_tbps": 1.3764617810362652,
-  "mu_pct": 86.02886131476656
+  "achieved_tbps": 1.3768450199772575,
+  "mu_pct": 86.0528137485786
  },
  {
   "operator": "SharedExpertMLPFwdOp",
@@ -726,13 +696,13 @@
   "dtype": "float16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 43.668999,
-  "t_op_us": 65.292,
+  "reported_us": 43.480999,
+  "t_op_us": 65.495,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gate_up_fused_kernel": 43.668999,
-   "gemm_nt_kernel": 21.622999
+   "gate_up_fused_kernel": 43.480999,
+   "gemm_nt_kernel": 22.014
   },
   "flops": 2818965504,
   "bytes": 88997888,
@@ -742,11 +712,11 @@
    "H=7168 (hidden_states_shape[1])",
    "S=2048 (w_down_shape[1])"
   ],
-  "achieved_tflops": 43.17474714129593,
-  "mfu_pct": 11.421890778120616,
+  "achieved_tflops": 43.04092750654138,
+  "mfu_pct": 11.38648875834428,
   "mfu_ceiling_pct": 13.407204806321154,
-  "achieved_tbps": 1.363074966705721,
-  "mu_pct": 85.19218541910756
+  "achieved_tbps": 1.3588501314428605,
+  "mu_pct": 84.92813321517879
  },
  {
   "operator": "SharedExpertMLPFwdOp",
@@ -754,13 +724,13 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 736.83197,
-  "t_op_us": 1107.166,
+  "reported_us": 745.932983,
+  "t_op_us": 1116.813,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gate_up_fused_kernel": 736.83197,
-   "gemm_nt_kernel": 370.334015
+   "gate_up_fused_kernel": 745.932983,
+   "gemm_nt_kernel": 370.880005
   },
   "flops": 360827584512,
   "bytes": 205520896,
@@ -770,11 +740,11 @@
    "H=7168 (hidden_states_shape[1])",
    "S=2048 (w_down_shape[1])"
   ],
-  "achieved_tflops": 325.9019780236475,
-  "mfu_pct": 86.21745450361044,
+  "achieved_tflops": 323.0868447887355,
+  "mfu_pct": 85.47271026157024,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.18562789932532114,
-  "mu_pct": 11.601743707832572
+  "achieved_tbps": 0.18402445011679966,
+  "mu_pct": 11.501528132299978
  },
  {
   "operator": "SharedExpertMLPFwdOp",
@@ -782,13 +752,13 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 808.446045,
-  "t_op_us": 1175.983,
+  "reported_us": 807.964966,
+  "t_op_us": 1176.064,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gate_up_fused_kernel": 808.446045,
-   "gemm_nt_kernel": 367.536987
+   "gate_up_fused_kernel": 807.964966,
+   "gemm_nt_kernel": 368.098999
   },
   "flops": 405931032576,
   "bytes": 807403520,
@@ -798,11 +768,11 @@
    "H=7168 (hidden_states_shape[1])",
    "S=18432 (w_down_shape[1])"
   ],
-  "achieved_tflops": 345.1844299875918,
-  "mfu_pct": 91.31863227184968,
+  "achieved_tflops": 345.1606754875786,
+  "mfu_pct": 91.31234801258694,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.6865775253804852,
-  "mu_pct": 42.911095336280326
+  "achieved_tbps": 0.6865302772881064,
+  "mu_pct": 42.90814233050665
  },
  {
   "operator": "EngramGateConvFwdOp",
@@ -918,12 +888,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 4.889,
-  "t_op_us": 4.889,
+  "reported_us": 4.865,
+  "t_op_us": 4.865,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_16bit_kernel": 4.889
+   "_16bit_kernel": 4.865
   },
   "flops": 0,
   "bytes": 1050624,
@@ -934,8 +904,8 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=2 (cache element width)"
   ],
-  "achieved_tbps": 0.2148954796481898,
-  "mu_pct": 13.430967478011864
+  "achieved_tbps": 0.21595560123329907,
+  "mu_pct": 13.497225077081191
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -943,12 +913,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 3.117,
-  "t_op_us": 3.117,
+  "reported_us": 3.218,
+  "t_op_us": 3.218,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_16bit_kernel": 3.117
+   "_16bit_kernel": 3.218
   },
   "flops": 0,
   "bytes": 524800,
@@ -959,8 +929,8 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=2 (cache element width)"
   ],
-  "achieved_tbps": 0.16836701957009945,
-  "mu_pct": 10.522938723131213
+  "achieved_tbps": 0.16308266003729024,
+  "mu_pct": 10.192666252330639
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -968,12 +938,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 3.351,
-  "t_op_us": 3.351,
+  "reported_us": 3.194,
+  "t_op_us": 3.194,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_16bit_kernel": 3.351
+   "_16bit_kernel": 3.194
   },
   "flops": 0,
   "bytes": 524800,
@@ -984,8 +954,8 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=2 (cache element width)"
   ],
-  "achieved_tbps": 0.15660996717397793,
-  "mu_pct": 9.788122948373621
+  "achieved_tbps": 0.16430807764558547,
+  "mu_pct": 10.269254852849091
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -993,12 +963,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 43.166,
-  "t_op_us": 43.166,
+  "reported_us": 43.368,
+  "t_op_us": 43.368,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_16bit_kernel": 43.166
+   "_16bit_kernel": 43.368
   },
   "flops": 0,
   "bytes": 67174400,
@@ -1009,8 +979,8 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=2 (cache element width)"
   ],
-  "achieved_tbps": 1.5561877403512026,
-  "mu_pct": 97.26173377195015
+  "achieved_tbps": 1.5489393100903892,
+  "mu_pct": 96.80870688064931
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -1018,12 +988,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 2.212,
-  "t_op_us": 2.212,
+  "reported_us": 1.866,
+  "t_op_us": 1.866,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_16bit_kernel": 2.212
+   "_16bit_kernel": 1.866
   },
   "flops": 0,
   "bytes": 7224,
@@ -1034,8 +1004,8 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=2 (cache element width)"
   ],
-  "achieved_tbps": 0.0032658227848101264,
-  "mu_pct": 0.2041139240506329
+  "achieved_tbps": 0.0038713826366559485,
+  "mu_pct": 0.24196141479099675
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -1068,12 +1038,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 19.621,
-  "t_op_us": 19.621,
+  "reported_us": 14.781,
+  "t_op_us": 14.781,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_fp8_kernel": 19.621
+   "_fp8_kernel": 14.781
   },
   "flops": 8388608,
   "bytes": 12615688,
@@ -1084,11 +1054,11 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=1 (cache element width)"
   ],
-  "achieved_tflops": 0.42753213393812756,
-  "mfu_pct": 0.9096428381662289,
+  "achieved_tflops": 0.5675264190514849,
+  "mfu_pct": 1.2075030192584786,
   "mfu_ceiling_pct": 2.2636072962691625,
-  "achieved_tbps": 0.6429686560318028,
-  "mu_pct": 40.18554100198767
+  "achieved_tbps": 0.8535070698870171,
+  "mu_pct": 53.34419186793856
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -1096,12 +1066,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 7.315,
-  "t_op_us": 7.315,
+  "reported_us": 5.655,
+  "t_op_us": 5.655,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_fp8_kernel": 7.315
+   "_fp8_kernel": 5.655
   },
   "flops": 2097152,
   "bytes": 3153928,
@@ -1112,11 +1082,11 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=1 (cache element width)"
   ],
-  "achieved_tflops": 0.286692002734108,
-  "mfu_pct": 0.6099829845406554,
+  "achieved_tflops": 0.37084916003536694,
+  "mfu_pct": 0.7890407660326956,
   "mfu_ceiling_pct": 2.2636029900060595,
-  "achieved_tbps": 0.431158988380041,
-  "mu_pct": 26.94743677375256
+  "achieved_tbps": 0.5577237842617153,
+  "mu_pct": 34.8577365163572
  },
  {
   "operator": "RoPEFwdOp",
@@ -1124,12 +1094,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 4.967,
-  "t_op_us": 4.967,
+  "reported_us": 3.482,
+  "t_op_us": 3.482,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 4.967
+   "main_kernel": 3.482
   },
   "flops": 196608,
   "bytes": 1052928,
@@ -1137,11 +1107,11 @@
   "roofline_assumptions": [
    "rows_read=32 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.03958284678880613,
-  "mfu_pct": 0.08421882295490665,
+  "achieved_tflops": 0.05646410109132683,
+  "mfu_pct": 0.12013638530069538,
   "mfu_ceiling_pct": 0.6356596365442214,
-  "achieved_tbps": 0.21198469901348907,
-  "mu_pct": 13.249043688343066
+  "achieved_tbps": 0.3023917288914417,
+  "mu_pct": 18.899483055715105
  },
  {
   "operator": "RoPEFwdOp",
@@ -1149,12 +1119,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 78.349998,
-  "t_op_us": 78.35,
+  "reported_us": 51.494999,
+  "t_op_us": 51.495,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 78.349998
+   "main_kernel": 51.494999
   },
   "flops": 12582912,
   "bytes": 67387392,
@@ -1162,11 +1132,11 @@
   "roofline_assumptions": [
    "rows_read=2048 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.16059875330181886,
-  "mfu_pct": 0.3416994751102529,
+  "achieved_tflops": 0.24435211660068196,
+  "mfu_pct": 0.5198981204269829,
   "mfu_ceiling_pct": 0.6356596365442214,
-  "achieved_tbps": 0.8600816045968501,
-  "mu_pct": 53.75510028730313
+  "achieved_tbps": 1.3086201244513083,
+  "mu_pct": 81.78875777820676
  },
  {
   "operator": "RoPEFwdOp",
@@ -1174,12 +1144,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 120.106003,
-  "t_op_us": 120.106,
+  "reported_us": 114.846001,
+  "t_op_us": 114.846,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 120.106003
+   "main_kernel": 114.846001
   },
   "flops": 62914560,
   "bytes": 169902080,
@@ -1187,11 +1157,11 @@
   "roofline_assumptions": [
    "rows_read=4096 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.5238252745784905,
-  "mfu_pct": 2.277501193819524,
+  "achieved_tflops": 0.5478167237185734,
+  "mfu_pct": 2.381811842254667,
   "mfu_ceiling_pct": 2.5759926208544717,
-  "achieved_tbps": 1.4146010670257674,
-  "mu_pct": 88.41256668911046
+  "achieved_tbps": 1.4793904752504181,
+  "mu_pct": 92.46190470315113
  },
  {
   "operator": "RoPEFwdOp",
@@ -1199,12 +1169,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 6.132,
-  "t_op_us": 6.132,
+  "reported_us": 5.714,
+  "t_op_us": 5.714,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 6.132
+   "main_kernel": 5.714
   },
   "flops": 983040,
   "bytes": 1327616,
@@ -1212,11 +1182,11 @@
   "roofline_assumptions": [
    "rows_read=64 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.1603131115459883,
-  "mfu_pct": 0.3410917266935921,
+  "achieved_tflops": 0.1720406020301015,
+  "mfu_pct": 0.3660438341065989,
   "mfu_ceiling_pct": 2.520698115220192,
-  "achieved_tbps": 0.21650619699934773,
-  "mu_pct": 13.531637312459232
+  "achieved_tbps": 0.23234441722086105,
+  "mu_pct": 14.521526076303815
  },
  {
   "operator": "RoPEFwdOp",
@@ -1224,12 +1194,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 76.059998,
-  "t_op_us": 76.06,
+  "reported_us": 57.286999,
+  "t_op_us": 57.287,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 76.059998
+   "main_kernel": 57.286999
   },
   "flops": 62914560,
   "bytes": 84967424,
@@ -1237,11 +1207,11 @@
   "roofline_assumptions": [
    "rows_read=4096 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.8271701505961123,
-  "mfu_pct": 1.759936490630026,
+  "achieved_tflops": 1.0982345226357555,
+  "mfu_pct": 2.336669197097352,
   "mfu_ceiling_pct": 2.520698115220192,
-  "achieved_tbps": 1.1171105210915204,
-  "mu_pct": 69.81940756822002
+  "achieved_tbps": 1.4831886027054761,
+  "mu_pct": 92.69928766909226
  },
  {
   "operator": "RoPEFwdOp",
@@ -1249,12 +1219,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 75.320999,
-  "t_op_us": 75.321,
+  "reported_us": 57.530998,
+  "t_op_us": 57.531,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 75.320999
+   "main_kernel": 57.530998
   },
   "flops": 62914560,
   "bytes": 84967424,
@@ -1262,11 +1232,11 @@
   "roofline_assumptions": [
    "rows_read=4096 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.8352857879646551,
-  "mfu_pct": 1.7772038041801173,
+  "achieved_tflops": 1.093576718415349,
+  "mfu_pct": 2.3267589753518068,
   "mfu_ceiling_pct": 2.520698115220192,
-  "achieved_tbps": 1.1280708584335162,
-  "mu_pct": 70.50442865209476
+  "achieved_tbps": 1.476898141068229,
+  "mu_pct": 92.3061338167643
  },
  {
   "operator": "RoPEFwdOp",
@@ -1274,12 +1244,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 12.546,
-  "t_op_us": 12.546,
+  "reported_us": 8.636,
+  "t_op_us": 8.636,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 12.546
+   "main_kernel": 8.636
   },
   "flops": 3072000,
   "bytes": 10308000,
@@ -1287,11 +1257,11 @@
   "roofline_assumptions": [
    "rows_read=1000 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.24485891917742708,
-  "mfu_pct": 0.5209764237817598,
+  "achieved_tflops": 0.35572024085224646,
+  "mfu_pct": 0.7568515762813754,
   "mfu_ceiling_pct": 1.0145394199093454,
-  "achieved_tbps": 0.8216164514586324,
-  "mu_pct": 51.351028216164515
+  "achieved_tbps": 1.1936081519221866,
+  "mu_pct": 74.60050949513666
  },
  {
   "operator": "EngramDecodeFwdOp",
@@ -1557,14 +1527,14 @@
   "operator": "SSDChunkCouplingFwdOp",
   "case": "mamba2-2p7b",
   "dtype": "bfloat16",
-  "unit": "vector",
-  "unit_peak_tflops": 47.0,
-  "reported_us": 11.808,
-  "t_op_us": 11.808,
+  "unit": "cube",
+  "unit_peak_tflops": 378.0,
+  "reported_us": 9.502,
+  "t_op_us": 9.502,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 11.808
+   "main_kernel": 9.502
   },
   "flops": 268435456,
   "bytes": 8388608,
@@ -1576,24 +1546,24 @@
    "x_shape=[4, 2048, 1, 128] (not used, kept for the scan formula)",
    "chunk_size=256 (the report calls the chunk length chunk_len)"
   ],
-  "achieved_tflops": 22.73335501355014,
-  "mfu_pct": 48.368840454362,
-  "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.7104173441734418,
-  "mu_pct": 44.401084010840115
+  "achieved_tflops": 28.250416333403496,
+  "mfu_pct": 7.473655114657009,
+  "mfu_ceiling_pct": 13.544973544973546,
+  "achieved_tbps": 0.8828255104188593,
+  "mu_pct": 55.1765944011787
  },
  {
   "operator": "SSDChunkCouplingFwdOp",
   "case": "mamba2-780m",
   "dtype": "float16",
-  "unit": "vector",
-  "unit_peak_tflops": 47.0,
-  "reported_us": 6.16,
-  "t_op_us": 6.16,
+  "unit": "cube",
+  "unit_peak_tflops": 378.0,
+  "reported_us": 6.077,
+  "t_op_us": 6.077,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 6.16
+   "main_kernel": 6.077
   },
   "flops": 134217728,
   "bytes": 4194304,
@@ -1605,24 +1575,24 @@
    "x_shape=[1, 4096, 1, 128] (not used, kept for the scan formula)",
    "chunk_size=256 (the report calls the chunk length chunk_len)"
   ],
-  "achieved_tflops": 21.78859220779221,
-  "mfu_pct": 46.358706825089804,
-  "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.6808935064935066,
-  "mu_pct": 42.555844155844156
+  "achieved_tflops": 22.086181997696233,
+  "mfu_pct": 5.842905290395829,
+  "mfu_ceiling_pct": 13.544973544973546,
+  "achieved_tbps": 0.6901931874280073,
+  "mu_pct": 43.137074214250454
  },
  {
   "operator": "SSDChunkCouplingFwdOp",
   "case": "mamba2-grouped-prefill",
   "dtype": "float16",
-  "unit": "vector",
-  "unit_peak_tflops": 47.0,
-  "reported_us": 54.664001,
-  "t_op_us": 54.664,
+  "unit": "cube",
+  "unit_peak_tflops": 378.0,
+  "reported_us": 45.168999,
+  "t_op_us": 45.169,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 54.664001
+   "main_kernel": 45.168999
   },
   "flops": 2415919104,
   "bytes": 75497472,
@@ -1634,18 +1604,20 @@
    "x_shape=[3, 3072, 8, 128] (not used, kept for the scan formula)",
    "chunk_size=256 (the report calls the chunk length chunk_len)"
   ],
-  "achieved_tflops": 44.195797230429584,
-  "mfu_pct": 94.03361112857357,
-  "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 1.3811186634509245,
-  "mu_pct": 86.31991646568277
+  "achieved_tflops": 53.486221910740156,
+  "mfu_pct": 14.149794156280466,
+  "mfu_ceiling_pct": 13.544973544973546,
+  "achieved_tbps": 1.6714444347106299,
+  "mu_pct": 104.46527716941436,
+  "note_detail": "achieved 1.67 TB/s > 1.6 peak; the byte model or the capture is inconsistent.",
+  "note": "physically-impossible"
  },
  {
   "operator": "SSDChunkCouplingFwdOp",
   "case": "ssd-chunk-coupling-smoke",
   "dtype": "float16",
-  "unit": "vector",
-  "unit_peak_tflops": 47.0,
+  "unit": "cube",
+  "unit_peak_tflops": 378.0,
   "reported_us": 2.68,
   "t_op_us": 2.68,
   "source": "recapture",
@@ -1664,8 +1636,8 @@
    "chunk_size=64 (the report calls the chunk length chunk_len)"
   ],
   "achieved_tflops": 0.19562985074626865,
-  "mfu_pct": 0.41623372499206096,
-  "mfu_ceiling_pct": 36.31205673758865,
+  "mfu_pct": 0.051753928768854145,
+  "mfu_ceiling_pct": 4.514991181657848,
   "achieved_tbps": 0.018340298507462684,
   "mu_pct": 1.1462686567164178
  },
@@ -1703,12 +1675,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 83.064003,
-  "t_op_us": 313.106,
+  "reported_us": 84.804001,
+  "t_op_us": 314.838,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 313.10599
+   "main_kernel": 314.83801700000004
   },
   "flops": 24821952,
   "bytes": 33097232,
@@ -1719,11 +1691,11 @@
    "target_probs_shape=[64, 2, 129280] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[64, 1] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.07927651591718192,
-  "mfu_pct": 0.34468050398774747,
+  "achieved_tflops": 0.07884038985037821,
+  "mfu_pct": 0.34278430369729657,
   "mfu_ceiling_pct": 5.21718700511427,
-  "achieved_tbps": 0.10570616039635652,
-  "mu_pct": 6.606635024772283,
+  "achieved_tbps": 0.1051246362030034,
+  "mu_pct": 6.570289762687712,
   "note": "report-underreports"
  },
  {
@@ -1732,12 +1704,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 86.249001,
-  "t_op_us": 346.093,
+  "reported_us": 85.776001,
+  "t_op_us": 345.357,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 346.092998
+   "main_kernel": 345.357007
   },
   "flops": 24822208,
   "bytes": 33099280,
@@ -1748,11 +1720,11 @@
    "target_probs_shape=[64, 4, 129280] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[64, 3] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.07172120829789223,
-  "mfu_pct": 0.31183134042561844,
+  "achieved_tflops": 0.07187405350660801,
+  "mfu_pct": 0.31249588481133916,
   "mfu_ceiling_pct": 5.216917998373904,
-  "achieved_tbps": 0.0956369536259731,
-  "mu_pct": 5.977309601623318,
+  "achieved_tbps": 0.09584076572681209,
+  "mu_pct": 5.990047857925755,
   "note": "report-underreports"
  },
  {
@@ -1761,12 +1733,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 43.518002,
-  "t_op_us": 140.193,
+  "reported_us": 44.59,
+  "t_op_us": 132.685,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 140.193
+   "main_kernel": 132.685001
   },
   "flops": 6156432,
   "bytes": 8209552,
@@ -1777,11 +1749,11 @@
    "target_probs_shape=[16, 5, 128256] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[16, 4] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.04391397573345316,
-  "mfu_pct": 0.1909303292758833,
+  "achieved_tflops": 0.046398854079972456,
+  "mfu_pct": 0.2017341481737933,
   "mfu_ceiling_pct": 5.216771030073049,
-  "achieved_tbps": 0.05855892947579407,
-  "mu_pct": 3.6599330922371296,
+  "achieved_tbps": 0.061872494540660246,
+  "mu_pct": 3.867030908791265,
   "note": "report-underreports"
  },
  {
@@ -1790,12 +1762,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 44.224998,
-  "t_op_us": 155.384,
+  "reported_us": 44.585999,
+  "t_op_us": 139.197,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 155.383997
+   "main_kernel": 139.197001
   },
   "flops": 6541345,
   "bytes": 8723736,
@@ -1806,11 +1778,11 @@
    "target_probs_shape=[17, 9, 128256] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[17, 8] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.04209793238875172,
-  "mfu_pct": 0.18303448864674662,
+  "achieved_tflops": 0.04699343342892854,
+  "mfu_pct": 0.2043192757779502,
   "mfu_ceiling_pct": 5.216229456697472,
-  "achieved_tbps": 0.05614307887832234,
-  "mu_pct": 3.508942429895146,
+  "achieved_tbps": 0.06267186747794946,
+  "mu_pct": 3.9169917173718414,
   "note": "report-underreports"
  },
  {
@@ -1819,12 +1791,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 84.848,
-  "t_op_us": 393.618,
+  "reported_us": 83.877998,
+  "t_op_us": 394.542,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 393.617989
+   "main_kernel": 394.541994
   },
   "flops": 24625728,
   "bytes": 32838160,
@@ -1835,11 +1807,11 @@
    "target_probs_shape=[64, 5, 128256] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[64, 4] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.06256250651186575,
-  "mfu_pct": 0.2720108978776771,
+  "achieved_tflops": 0.062415987079945674,
+  "mfu_pct": 0.271373856869329,
   "mfu_ceiling_pct": 5.216778655500584,
-  "achieved_tbps": 0.08342647164939404,
-  "mu_pct": 5.214154478087127,
+  "achieved_tbps": 0.08323108946420543,
+  "mu_pct": 5.201943091512839,
   "note": "report-underreports"
  },
  {
@@ -1848,12 +1820,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 191.371002,
-  "t_op_us": 399.591,
+  "reported_us": 191.507996,
+  "t_op_us": 401.474,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 399.591001
+   "main_kernel": 401.473998
   },
   "flops": 24576768,
   "bytes": 32774160,
@@ -1864,11 +1836,11 @@
    "target_probs_shape=[256, 2, 32000] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[256, 1] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.06150480851294247,
-  "mfu_pct": 0.26741221092583684,
+  "achieved_tflops": 0.06121633810018252,
+  "mfu_pct": 0.266157991739924,
   "mfu_ceiling_pct": 5.2165736931035065,
-  "achieved_tbps": 0.08201926449289583,
-  "mu_pct": 5.126204030805989,
+  "achieved_tbps": 0.08163457699195752,
+  "mu_pct": 5.102161061997344,
   "note": "report-underreports"
  },
  {
@@ -1877,12 +1849,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 47.284,
-  "t_op_us": 374.337,
+  "reported_us": 47.132999,
+  "t_op_us": 355.784,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 374.336977
+   "main_kernel": 355.783997
   },
   "flops": 14586208,
   "bytes": 19450640,
@@ -1893,11 +1865,11 @@
    "target_probs_shape=[32, 6, 151936] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[32, 5] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.03896544796855589,
-  "mfu_pct": 0.1694149911676343,
+  "achieved_tflops": 0.04099736953598843,
+  "mfu_pct": 0.1782494327651671,
   "mfu_ceiling_pct": 5.216757548516566,
-  "achieved_tbps": 0.051960242228488156,
-  "mu_pct": 3.2475151392805093,
+  "achieved_tbps": 0.054669800114702745,
+  "mu_pct": 3.4168625071689216,
   "note": "report-underreports"
  }
 ]

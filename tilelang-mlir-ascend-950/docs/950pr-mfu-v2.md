@@ -3,6 +3,7 @@
 > 基线 v1（未优化）已冻结：`docs/950pr-mfu-baseline-v1.md` / `examples/batch2/mfu_baseline_v1.json`。
 > 本文件记录 Stage 4 生产采纳后的结果；逐轮细节见 `docs/950pr-mfu-optimization-log.md`。
 > 日期：2026-11-25。硬件：Ascend950PR_9579（28 Cube / 56 Vector，128 GiB）。
+> **当前权威数字见 `docs/950pr-mfu-v3.md`（第三轮分区域优化后）**；本文件保留 v2 阶段的记录。
 
 ## 1. 总览
 
@@ -26,7 +27,7 @@
 - **2/11 达到 90% MFU**：SSD 94.03%、SharedExpert 91.32%；RoPE MBU 88.41%（实测峰值 93–97%，硬件边界）；
   MLA dense 40.30%、varlen 25.12%（Cube 化 + A5 多缓冲 + Stage 4 后）。
 - MLADense 的 MFU 从 67.0%（Vector）变为 24.6%（Cube）不是变差：T_op 455.3→154.4 ms（2.95×），分母从 47 换成 378。
-- 逐算子加速 1.06×–23.8×，**几何平均约 4.1×**（按各自主导 case）。
+- 逐算子加速 1.06×–23.8×，**几何平均约 3.93×**（按各自主导 case；v3 复核后更正）。
 - 全部 11 个：L0/L1 回归通过、输出逐位/容差不变、单算子报告 `status=passed`、`invalid_*` 为 0。
 
 ## 2. 口径与说明
@@ -50,12 +51,11 @@
 | 逐轮优化日志 | `docs/950pr-mfu-optimization-log.md`；各 `examples/{op}_perf/perf_opt/` |
 | 生产报告 | `examples/TileOPs/reports/tileops/2026112{4,5}_*` |
 
-## 4. 待办
+## 4. 待办（**已被 v3 取代，见 `docs/950pr-mfu-v3.md`**）
 
-1. **MLAVarlenBwd**：Cube 化 + Stage 4（stages=3）后 mixed **563.7 ms（3.07×）**、8x4k **168.5 ms（2.91×）**、
-   kimi 159.0 ms；MFU 17.94% / 22.53% / 23.85%。mixed 距 500 ms 目标差 13%，已按 `[DESIGN_LIMIT]` 归档：
-   残差来自「逐迭代单价随 request 长度分层」（16384 长请求 4.26 vs 4096 的 3.14 µs/迭代），属任务映射层。
-2. **MLADenseBwd**：Cube 化 154.4 ms / cube 24.6%；Stage 4 只拿到 −1%（stages=4 + 两处 buffer 版本），
-   已按 `[DESIGN_LIMIT]` 归档、**不采纳**（1% 在噪声内）；残差由迭代内跨核依赖链决定，需设计层改任务映射。
-2. 可选：Vector 峰值实测标定、fp32/fp8 Cube 峰值标定。
-3. 交付仓（`TileOPs-ascend950`）按约定不在本轮范围。
+> 本节的 MLA 两项已在后续完成：dense Cube 化 → A5 多缓冲 → Stage 4（94.13 ms / 40.30%）；varlen → A5 多缓冲 → Stage 4（402.65 ms / 25.12%）。
+> 第三轮“分区域优化”（PagedKV fp8、ChainSpec 小 B、SharedExpert decode 等）见 `docs/950pr-mfu-v3.md` 与
+> `docs/950pr-mfu-optimization-log.md` §11。
+
+1. 可选：Vector 峰值实测标定、fp32/fp8 Cube 峰值标定。
+2. 交付仓（`TileOPs-ascend950`）按约定不在本轮范围。

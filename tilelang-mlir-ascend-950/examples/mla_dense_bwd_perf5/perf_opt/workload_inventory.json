@@ -1,0 +1,209 @@
+{
+ "op": "MLADenseBwdOp",
+ "project": "TileOPs",
+ "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+ "manifest": "examples/TileOPs/tileops/manifest/attention.yaml (MLADenseBwdOp.workloads)",
+ "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+ "target_kernel": "_bwd_main_kernel",
+ "measurement": "msopprof Task Duration(us), one operator call per capture window (T_op = sum of the call's 6 launches: Range x2 + ZerosLike + _delta_main + _bwd_main + _dq_land_main); 8k = median of 3 interleaved A/B runs, others 1-2 independent runs",
+ "region_note": "Stage 4 residual-closing task: 8k implementation residual (measured 1.39 us/iter vs the AIC 1.317 us/iter floor). Baseline = deployment body perf_opt/_bwd_kernel.py (sha256 51dc0e81...). The only in-scope lever found is the per-block AIV tail (dk/dv epilogue cast+store); load balance and per-iteration body are already at their floor. Order: 8k first (target), then 4k/kimi/3k as no-regression guards.",
+ "workloads": [
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-dense-bwd-smoke-bfloat16",
+   "label": "mla-dense-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 512,
+    "S_kv": 512,
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "smoke",
+   "reason": "benchmark parameterisation index 0 carries pytest.mark.smoke: precision regression only, no performance record",
+   "precision_pass": true,
+   "precision_note": "verify_parity.py final vs baseline: dk/dv bitwise identical, dq max_abs_diff 1.526e-05, 0 cells over tol"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-dense-bwd-smoke-float16",
+   "label": "mla-dense-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 512,
+    "S_kv": 512,
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "float16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "smoke",
+   "reason": "benchmark parameterisation index 0 carries pytest.mark.smoke: precision regression only, no performance record",
+   "precision_pass": true,
+   "precision_note": "verify_parity.py final vs baseline: dk/dv bitwise identical, dq max_abs_diff 6.104e-05, 0 cells over tol"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-4k-bfloat16",
+   "label": "ds-v3-4k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 4096,
+    "S_kv": 4096,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "round-1 winner (SIMD block-tail cast, sha 83f4be75) REJECTED on a correctness regression: dk is a uniform bf16 0x7fff over the whole last key block for most tail geometries (S_kv 993..1056; probe S=1000/1008/1032/1040/1056, B=1, H=1..4, data-independent). Rolled back to sha 51dc0e81 (history_version/_bwd_kernel_pre_simdtail.py): repro geometry S=1008 B=1 H=1 -> 0 non-finite, two runs bitwise identical, dk/dv bitwise == rollback. Guarded variant (SIMD only when n0+_BN < S_kv) still corrupts dk, so no safe merge exists -> merge_blocked.",
+   "tuning_status": "merge_blocked",
+   "final_candidate_id": "final-simdtail",
+   "baseline_us": 10421.171,
+   "final_us": 10119.578,
+   "delta_pct": -2.89
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-4k-float16",
+   "label": "ds-v3-4k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 4096,
+    "S_kv": 4096,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "float16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "round-1 winner (SIMD block-tail cast, sha 83f4be75) REJECTED on a correctness regression: dk is a uniform bf16 0x7fff over the whole last key block for most tail geometries (S_kv 993..1056; probe S=1000/1008/1032/1040/1056, B=1, H=1..4, data-independent). Rolled back to sha 51dc0e81 (history_version/_bwd_kernel_pre_simdtail.py): repro geometry S=1008 B=1 H=1 -> 0 non-finite, two runs bitwise identical, dk/dv bitwise == rollback. Guarded variant (SIMD only when n0+_BN < S_kv) still corrupts dk, so no safe merge exists -> merge_blocked.",
+   "tuning_status": "merge_blocked",
+   "final_candidate_id": "final-simdtail",
+   "baseline_us": 10418.026,
+   "final_us": 10123.362,
+   "delta_pct": -2.83
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-b2-8k-bfloat16",
+   "label": "ds-v3-b2-8k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "B": 2,
+    "S_q": 8192,
+    "S_kv": 8192,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "round-1 winner (SIMD block-tail cast, sha 83f4be75) REJECTED on a correctness regression: dk is a uniform bf16 0x7fff over the whole last key block for most tail geometries (S_kv 993..1056; probe S=1000/1008/1032/1040/1056, B=1, H=1..4, data-independent). Rolled back to sha 51dc0e81 (history_version/_bwd_kernel_pre_simdtail.py): repro geometry S=1008 B=1 H=1 -> 0 non-finite, two runs bitwise identical, dk/dv bitwise == rollback. Guarded variant (SIMD only when n0+_BN < S_kv) still corrupts dk, so no safe merge exists -> merge_blocked.",
+   "tuning_status": "merge_blocked",
+   "final_candidate_id": "final-simdtail",
+   "baseline_us": 74412.718,
+   "final_us": 73426.813,
+   "delta_pct": -1.32
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "kimi-k2-8k-bfloat16",
+   "label": "kimi-k2-8k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 8192,
+    "S_kv": 8192,
+    "H": 64,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "round-1 winner (SIMD block-tail cast, sha 83f4be75) REJECTED on a correctness regression: dk is a uniform bf16 0x7fff over the whole last key block for most tail geometries (S_kv 993..1056; probe S=1000/1008/1032/1040/1056, B=1, H=1..4, data-independent). Rolled back to sha 51dc0e81 (history_version/_bwd_kernel_pre_simdtail.py): repro geometry S=1008 B=1 H=1 -> 0 non-finite, two runs bitwise identical, dk/dv bitwise == rollback. Guarded variant (SIMD only when n0+_BN < S_kv) still corrupts dk, so no safe merge exists -> merge_blocked.",
+   "tuning_status": "merge_blocked",
+   "final_candidate_id": "final-simdtail",
+   "baseline_us": 18225.726,
+   "final_us": 17922.77,
+   "delta_pct": -1.66
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v2-lite-3k-bfloat16",
+   "label": "ds-v2-lite-3k",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "B": 4,
+    "S_q": 3072,
+    "S_kv": 3072,
+    "H": 16,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "round-1 winner (SIMD block-tail cast, sha 83f4be75) REJECTED on a correctness regression: dk is a uniform bf16 0x7fff over the whole last key block for most tail geometries (S_kv 993..1056; probe S=1000/1008/1032/1040/1056, B=1, H=1..4, data-independent). Rolled back to sha 51dc0e81 (history_version/_bwd_kernel_pre_simdtail.py): repro geometry S=1008 B=1 H=1 -> 0 non-finite, two runs bitwise identical, dk/dv bitwise == rollback. Guarded variant (SIMD only when n0+_BN < S_kv) still corrupts dk, so no safe merge exists -> merge_blocked.",
+   "tuning_status": "merge_blocked",
+   "final_candidate_id": "final-simdtail",
+   "baseline_us": 3134.996,
+   "final_us": 3015.374,
+   "delta_pct": -3.82
+  }
+ ]
+}

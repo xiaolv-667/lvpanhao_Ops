@@ -534,3 +534,180 @@ T.simd.vsts(x_ub[i,h*dim], T.simd.vcvt(acc[0], dt, part=0, sat=False),
 
 实测（生产 report 口径，950PR，任务 `rope_perf5`）：GPT-J 6b prefill **78.58 → 60.44 µs**、
 phi-2 query-only **12.65 → 10.52 µs**、llama prefill-4k bf16 **75.70 → 62.02 µs**；34/34 精度通过。
+
+---
+id: PL-950-rope-whole-row-chunk
+kind: pattern
+status: verified
+origin_task: rope-RoPEFwdOp-20261127T032454Z (Stage 4 round 6)
+toolchain: TileLang ascend 0.1.15; CANN 9.2.1; 2026-11-27
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/PL-950-rope-whole-row-chunk.py
+apis: [T.copy, T.Pipelined, T.SimdVF, T.SimtVF, T.Parallel]
+dtype: [float32, float16, bfloat16]
+---
+
+# 列 chunk = 整行 ⇒ tile 成为连续 GM 段 + 表 gather 减份（RoPE 三路径 +5%~9%）
+
+**慢（before）**：按「若干 head 一个列 chunk」切分（b2-2k fp32：8 head = 1024 元素 = 4 KB），于是
+① 同一张 cos/sin 表被每个列 chunk 各 gather 一遍（q 4 份 + k 1 份 = 5 份/行）；
+② 每个 q tile 的 DMA 是 `nrows × 4 KB`、行跨度 16 KB 的多条小 burst。
+
+**快（after）**：让列 chunk 等于该张量的**整个行宽**（`hpc = heads`），并把行步长同比例缩小以保持块数：
+
+```python
+# 只改一个常量：每列 chunk 的元素数 = 该侧整行
+_HPC_ELEMS_WIDE = 4096     # fp32: 32 head × 128 = 整行 q（16 KB/行）
+_HPC_ELEMS_PRE  = 4096     # 16-bit NeoX 同上（8 KB/行）
+_HPC_ELEMS_ILV  = 4096     # gptj: 16 head × 256 = 整行（8 KB/行）
+# 行步长/子块同步调整（保持块数、UB 与流水）
+_BT_WIDE, _STEP_WIDE = 4, 32      # blocks 640 → 256
+_BT_ROT,  _STEP_PRE  = 8, 16      # blocks 384 → 512（step 16 保 decode 的 8 块）
+_BT_ILV,  _STEP_ILV  = 2, 4       # blocks 1024 → 1024（保 decode b32 的 16 块）
+```
+
+- **机制 1（连续 tile）**：chunk 宽度 == 行跨度 ⇒ 相邻行在 GM 上首尾相接，`T.copy` 退化为
+  单条 `nrows × chunk` 连续 burst（生成码里 `asc_copy_gm2ub_align(..., 1, n*chunk, ...)`）。
+- **机制 2（表 gather 减份，主导项）**：表读字节 ∝ 列 chunk 数（`CONST-950-rope-table-gather-share-r6`）。
+  b2-2k 从 10.1 MB/launch 降到 4.1 MB，去表 ablation 与纯拷贝地板重合（112.6 ≈ 112.4 µs）⇒ 该项就是全部差距。
+- **纯拷贝下 run 4 KB→16 KB 几乎不提速**（1.492→1.494 TB/s，`CONST-950-rope-stream-floor`），
+  所以「整行」的收益不是 burst 长度本身，而是**少 gather 几遍表**；别把它当成通用 DMA 结论。
+- **动态 tokens 的取舍（必读）**：tokens 是动态符号，一个二进制要同时服务 prefill（4096）与 decode（32–64）。
+  整行后每行 block 只剩 `2 × ceildiv(tokens, step)` 个，decode 会掉到 4 块：
+  gptj b32 4.42 µs（8 块）/ 3.49 µs（16 块，step 4）；llama decode-b64 7.88 µs（step 32，4 块）/
+  5.76 µs（step 16，8 块）。**块步长必须按最小 tokens 用例定**，prefill 侧的损失是这笔账的代价。
+- 前置条件：整行 ⇒ `cols_pad` 变大（fp32 4096 元素 = 16 KB/行），UB 预算按 `bt × cols × itemsize × stages` 复核
+  （b2-2k: 4×4096×4×3 = 192 KB + 表 16 KB < 248 KB；16-bit: 8×4096×2×3 = 192 KB + 8 KB）。
+- 负向边界：`_TAB_VEC` 4→8（每 lane 32 B）**更慢**（+10%）；`bt` 加倍（8 行/子块）在 fp32 上更慢（117.3 vs 114.2）。
+
+实测（生产 report 口径，950PR，任务 `rope_perf6`，同 session 与 round-5 内核对比）：
+b2-2k fp32 **119.81/119.22 → 114.60/114.66 µs（MBU 87.8% → 91.5%）**、
+prefill-4k bf16 **66.23/66.14 → 62.64/62.67**、fp16 **65.60/63.64 → 61.78/60.84**、
+gptj-6b-prefill **60.88/60.10 → 57.13/57.09**、decode-b64 **6.23/6.04 → 5.83/5.82**；
+phi-2 与 gptj decode-b32 设备码未变（b32 交错 A/B tie −1.7%）。精度 34/34。
+
+---
+id: PL-950-pipeline-nsub-equals-stages
+kind: pattern
+status: verified
+origin_task: rope-RoPEFwdOp-20261127T062711Z (Stage 4 round 7)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-27
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro-missing
+apis: [T.Pipelined, T.copy, T.SimdVF, T.SimdVF]
+dtype: [bfloat16, float16]
+---
+
+# `T.Pipelined` 的每块子块数必须等于 `num_stages`（npnir 后端只做多缓冲）
+
+`T.Pipelined(nsub, num_stages=N)` 在 ascend 后端**不做软件流水**（生成码是
+`sync_wait(MTE3→MTE2) → copy_gm2ub → sync_wait(MTE2→V) → compute → sync_wait(V→MTE3) → copy_ub2gm`，
+load 的发射排在上一子块 compute 之后，只有多缓冲版本）。等效的流水深度就是 `nsub`：
+**`nsub == N` 时 DMA 才能在块内与计算重叠**，`nsub < N` 无重叠，`nsub > N` 多一轮同步。
+
+RoPE（16-bit，vec 主导、块内 load→rotate→store 串行）在 950PR 上的实测：
+
+| 形态 | 每块行数 = bt·nsub | 块数 | 平台时延 | 块内 mte2 占空 | vec 占比 |
+|---|---|---:|---:|---:|---:|
+| prefill-4k（bt8, nsub=**2**）| 16 | 512 | 61.86 µs | 45.1% | 86.0% |
+| prefill-4k（bt8, nsub=**3**）| 24 | **342** | **57.70 µs（−6.7%）** | **53.5%** | 78.5% |
+| prefill-4k（bt10, nsub=3）| 30 | 274 | 58.49 | — | —（波量化 4.9→5 波抵消）|
+| prefill-4k（bt12, nsub=2, stages=2）| 24 | 342 | 59.43 | — | —（nsub≠stages）|
+| gptj-prefill（bt2, nsub=2）| 4 | 1024 | 57.89 | 46.0% | 76.6% |
+| gptj-prefill（bt2, nsub=**3**）| 6 | **684** | **51.37（−9.3%）** | 55.1% | 78.5% |
+| gptj-prefill（bt2, nsub=4/5）| 8 / 10 | 512 / 410 | 53.32 / 57.07 | — | —（偏离即回退）|
+
+用法：把 `_STEP_*`（= bt·nsub）当**派生量**，先定 bt（UB 包络/对齐），再取 `nsub = _NUM_STAGES`。
+配套：块数下降会同时改善波量化，但块数掉到 `< 核数` 或落入「k 波 + 小尾巴」区间会反噬（见 PL-950-small-shape-one-wave）。
+
+---
+id: PL-950-rope-register-lane-pattern
+kind: pattern
+status: verified
+origin_task: rope-RoPEFwdOp-20261127T062711Z (Stage 4 round 7)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-27
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro-missing
+apis: [T.SimdVF, T.simd.vselr, T.simd.vmul, T.simd.vcvt, T.simd.vld, T.simd.vsts]
+dtype: [bfloat16, float16]
+---
+
+# 按 lane 的 cos/sin 形态在寄存器里拼（`vselr` + 符号向量）取代标量 staging pass
+
+RoPE 的 GPT-J（相邻对）/ small-half NeoX（lo|hi 半区）两条寄存器旋转路径，需要「每个 lane 一条
+(c,s) 对」的形态：`cs2[j] = cos[j//2]`、`sn2[j] = ±sin[j//2]`（GPT-J）或 `cs2[j] = cos[j%half]`、
+`sn2[j] = -sin[j%half] (j<half) / +sin[j%half]`。常见写法是**每块用标量 SIMT 一次 (step×64) 的
+UB→UB 重排**（`if/else` + `%`/`//`），把这些形态物化到 `cs2_ub/sn2_ub`。
+
+改成寄存器现场拼（每块只在 preamble 建两个行不变的索引/符号向量，64 lane）：
+
+```python
+# preamble（每块一次，64 lane）
+idx_ub[j] = j ^ 1                     # 旋转伙伴（vselr）
+pat_ub[j] = j // 2                    # 表广播索引（GPT-J）
+sgn_ub[j] = -1.0 if j % 2 == 0 else 1.0     # float32
+# SimdVF 内每行（行级摊销到 16~32 个 head）
+c2 = vselr(vcvt(vld(cs_ub[row], dist="UNPK_B16"), "float32", part=0), pat)
+s2 = vmul(vselr(vcvt(vld(sn_ub[row], dist="UNPK_B16"), "float32", part=0), pat), sgn)
+```
+
+实测（950PR，生产 report，同 session 两臂）：
+
+| case | 物化到 UB（标量 pass）| 寄存器拼 | Δ | 标量占比/块 |
+|---|---:|---:|---:|---:|
+| phi-2 q-only bf16（rotary 32/80，32 head）| 10.19 µs | **8.21 µs** | **−19.5%**（含块数一波，见 PL-950-small-shape-one-wave）| 0.237 → 0.187 |
+| gptj-6b-prefill fp16（rotary 64/256，16 head）| 57.95 | **51.49** | **−11.2%**（含 nsub=3）| — |
+
+机制：省掉的是 (step×64) 个**标量** UB 读写 + 整除/分支，而新增的 3 条/行向量指令被「一行 16~32 个
+head」摊薄；`aiv_scalar_time` 与 `aiv_vec_time` 在 AIV 上**串行相加**（≈aiv_time），所以省标量直接省块时间。
+约束：`vselr` 的索引向量必须 64 lane 且与数据同 lane 宽度；符号向量用 float32（与算术同为 f32），
+不要把 ±1 塞进 16-bit（会多一次 vcvt）。
+
+---
+id: PL-950-runtime-variant-dispatch
+kind: pattern
+status: verified
+origin_task: rope-RoPEFwdOp-20261127T062711Z (Stage 4 round 7b)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-27
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro-missing
+apis: [T.dynamic, T.Pipelined, tilelang.compile]
+dtype: [bfloat16, float16]
+---
+
+# 「编译期常量 × 运行期符号」冲突 ⇒ 双编译 + 调用期分派（不要接受回退）
+
+当 tiling 的一个参数必须是编译期常量（`nsub` 静态 → 行步长 `step = bt·nsub` 静态），而 `tokens` 是
+`T.dynamic` 符号时，**大 shape 与小 shape 的最优常量相反**。此时不必二选一：
+
+```python
+def _program(units_per_block, staged, step_pre=_STEP_PRE):   # 同一 prim_func，参数化常量
+    ...
+if not uses_that_knob:                  # 其它几何仍只编译 1 份（零额外编译/内存）
+    return _program
+return _StepVariantProgram(small=_program(..., 16), large=_program(..., 24), threshold=384)
+
+class _StepVariantProgram:              # 交给上层的 callable 位置参数不变
+    def __call__(self, *a, **kw):
+        n = a[0].numel()                # host 事实，不进 kernel、不进采集窗口
+        return (self._large if n >= self._threshold else self._small)(*a, **kw)
+    def __getattr__(self, name):         # get_kernel_source 等自省转发
+        ...
+```
+
+RoPE 实测（生产 report，4 次中位）：decode-b64（64 token）**6.54 → 5.80 µs**，prefill-4k（4096）**57.39 µs（91.4% MBU）**，
+两者同时最优。阈值必须**实测**：64/128/256 处 16 行步长赢 3–9%，384 打平，512 起 24 行步长赢 5–34%（512 处 −34%）。
+
+适用条件与边界：
+- 冲突只来自**一个**编译期常量（可参数化的工厂参数），而不是 grid/shape 分派；
+- 分派只看 host 侧事实（张量 shape/元素数），**不改变 wrapper / op / 调用签名**；
+- 每份变体都要单独跑过精度套件（本例两份各 34/34），并保留分块不变量（`step = bt·nsub`）；
+- 编译开销：只在该几何真的用到这个旋钮时才翻倍（本例 16-bit NeoX 路径；fp32/交错/small-half 仍单份）。

@@ -57,3 +57,27 @@ SIMT VF（`T.SimtVF` / `T.Parallel`）的 per-lane 向量宽度在 codegen 中�
   则在文档与 `kb_lint` 侧显式声明「SIMT VF 恒 8 B/lane」，避免设计阶段把它当可调参数。
   预期收益：逐元素 epilogue 类区域的指令数按宽度线性下降（MLA-dense 4k 区域上限 −15.5% 的一部分
   即来自此）。外部 issue 发布须用户批准。
+
+## CG-950-l0-transpose-slice-epoch
+
+两条与 **L1→L0 转置拷贝 / 多缓冲展开** 有关的事实，实测于 950PR，来源任务
+mla_dense_bwd-_bwd_kernel-20261129T170207Z（Stage 1 设计探针）。
+
+**(a) 可用（正面结论，不是缺口）**：`T.copy(l1_src, l0b_region, transpose=True)` 可以写进 **L0B 的切片目的区**
+（如 `b_hi[0:dim_qk, 0:_BM]`，`b_hi` 为 `(192,96)`），编译通过且 `dk/dv` 与物化转置副本**逐位一致**。
+这与 varlen 探针的 `asc_copy_l12l0b_transpose` 结论一致，**推翻**「转置只能在 GM→L1 做」的旧前提。
+
+**(b) 缺口（V≥3 的 3/4 半体静态展开不可编译，几何相关，未 bisect）**：
+
+- `B=1/S=4096/H=128`：`prepare_multi_buffer.cc:1143 MaterializeCounterProtocol` —
+  `Check failed: (active_guard.same_as(guard.value())) is false: Shared counter storages must use one canonical epoch guard`；
+- `B=4/S=3072/H=16` 与 `B=1/S=384/H=1`：
+  `Ascend transposed L1->L0 copy writes T.FloorDiv(96,16)xT.FloorDiv(64,16) fractals, but destination region a_t only covers 6x4.
+  Pad the L0 allocation and copy destination region to cover the physical write; use the effective K only in T.gemm.`；
+- 可编过：`S=96/128/288/480`、`B=2/S=512/H=4`（因果+非因果）、`B=2/S=8192/H=128`、`B=1/S=8192/H=64`。
+
+**范围**：本条只说明「3 半体 + 切片转置 L0B 的组合」在这些几何上被编译器 pass 拒绝，**不影响已采纳设计**
+（部署体 V=2，全部几何均编过）。缺口的修复建议：`prepare_multi_buffer` 的 epoch guard 归一化，
+以及转置 L0 拷贝的 extent 证明考虑目的区切片。**未做最小反例缩减**（任务内无此预算），复现用
+`examples/mla_dense_bwd/_bwd_kernel/history_version/design_probe_norep_p3.py`（sha256 `ba314ef3…`）。
+工具链戳：TileLang ascend 0.1.15 + CANN 9.2.1 / Ascend950PR_9579。
