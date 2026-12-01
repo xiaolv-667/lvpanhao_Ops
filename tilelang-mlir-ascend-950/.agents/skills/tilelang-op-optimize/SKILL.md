@@ -73,6 +73,7 @@ description: "对精度已通过的 TileLang 算子做 Stage 4 性能调优，�
 - 不额外枚举 manifest 或测试案例，不提前运行正式 benchmark、接入 wrapper 或新增候选注入接口。TileOPs 原有 op 层分派保持不变，仅用来确定 workload 实际进入哪个 kernel。
 - 一个 optimizer subagent 逐 kernel、逐 workload 串行执行；采集工具的并发限制按平台规则。
 - 无效 profile 不能进入诊断。
+- **基线必须绑定「生效文件」的 sha**：baseline 与 candidate 的对比，两侧都要给出**实际被 import 的文件**的 sha256（`inspect.getsourcefile(工厂函数)` 后对文件算哈希），而不是目录路径或 `history_version/` 里的冻结件。冻结件只能作「数值等价 oracle」（用于证明重写不改数值），不能作性能基线——2026-11-29 实证：以 `history_version` 的 v4 冻结件为基线判 v5「−4%」，而相对 wrapper 实际生效的部署件是 **+28.7%**，方向反号导致整轮设计被误判为可采纳，回滚一轮。两 sha 不同源时，结论句必须写成「相对 <sha 前 8 位>」并注明它在部署链上的位置。
 - **每个 tune workload 的 baseline 采集完成后即向 `perf_opt/perf_records.jsonl` 追加一行**（append-only，字段契约见 `_shared/standards/signal-registry.md` §5）；完整清单写入 `perf_opt/workload_inventory.json`，供 gate 4 核对覆盖范围。
 - **设计估算 vs 实测偏差行（D-2 回填）**：`DESIGN.md` §1.6.0 含「设计期估算」行时，baseline 采集后在 `opt_log.md` Baseline 段追加**「设计估算 vs 实测」偏差行**（估算下界 vs baseline 实测时延；偏差 >2x 时注明失准项——流量/发射/容量）；该偏差行是 `[DESIGN_LIMIT]` 归因的量化证据（hardware-cost-model.md §3）。
 

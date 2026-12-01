@@ -73,6 +73,7 @@ Stage 1/3 产出的独立交付件（`examples/{op_slug}/{func}/DESIGN.md` 设�
 - 在集成包写 `integration_report.json`，格式为 `{"run_json": "examples/TileOPs/reports/tileops/<本次运行目录>/run.json"}`（仓库相对路径，正斜杠）。`integration_log.md` 同时记录本次 `run.json`、`report.md` 路径及结果；性能数字从 `run.json` 摘要引用，不另造数据。
 - `run.json` 的 `summary.correctness_passed=false` → 进入调试闭环；`status=passed` → 完成；`status=partial` 且正确性通过、benchmark 已运行 → 完成但明确标记 benchmark 无效/失败。report 的 `partial` 会使 CLI 返回非零，不能单凭退出码判定集成失败。命令未生成有效 `run.json` 时返回 `[INTEGRATE_FAIL]`，不得推断结果。
 - benchmark 失败或数值异常：记录并继续，**不修复、不重试**。
+- **profiler 不可用时按形态判定，不按「case 失败」一刀切**：`exit -11` = 工具自身 DBI 插桩崩溃（SIGSEGV），`TimeoutExpired` = 采集超限（当前实现硬编码 600 s），`captured_op_count` 小于该 op 的 launch 数 = 残采；三者都不是 kernel 失败。下结论前做两条对照：同机另一个算子 msprof 成功 + 本算子 smoke 成功；再做一个**判别实验**（把改动前的文件在内存里换回去跑同一条采集命令，两版同样失败 ⇒ 与本次改动无关）。判定后按三件套写进口径声明：① 判别实验结果；② 可比子集（msprof 有效的 case 才进基线对比，其余只用 events）；③ events 是 host 事件、含 launch 开销，与本批 msprof kernel-only 差 +2–7%、run-to-run 噪声 ±1–1.5%，**不可与 msprof 基线直接比、不可用于 sub-1% 的回归判定**；pre/post 用 events 时至少两次且正反序各一次。报告里"性能无效/不可比"与"集成失败"必须分开写。
 
 ### 调试闭环（≤ max_attempts）
 

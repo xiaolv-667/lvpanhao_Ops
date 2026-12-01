@@ -4310,32 +4310,6 @@ decided_by: evolver / human / -   # 裁决者
 - decided_by: -
 - decided_note: 与 VP-2026-0093（集成 config 衔接）、VP-2026-0154（execution 解释器）同属「测量链路可信度」族但机制不同：那条管口径一致，本条管注入点是否真被执行。
 
-## VP-2026-0187
-- type: R
-- title: 能力级负面结论须写成「已枚举路线 X/Y/Z 都失败 + 每条失败点」，并在同仓已采纳实现里检索同语义用法——一条 API 路线失败不等于能力不可表达
-- evidence:
-  - 证伪链：task mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（perf3）以 `vpack` 路线失败（`simd_inst.h:960 no matching function for call to 'asc_pack_to_low'`，bf16 不在 `pack_map`）判「Python SIMD 面不可表达 fp32→bf16 窄化」，把 −16% 上限记为不可达；而同一仓库的 `_dq_land_kernel` 早已用 `vcvt(part=0)+vsts(dist="PK_B32")+pset(32)` 稠密落盘（CONST-950-vcvt-narrow-store-pack-b32）
-  - 代价：task mla_dense_bwd-MLADenseBwdOp-20261126T170838Z（perf4）证伪后得 ds-v3-4k −15.9% / 8k −18.0% / kimi −18.1%，`dk/dv` 逐位（CG-950-simd-narrow-pack-bf16 已于 2026-11-26 撤销，条目保留 provenance）
-  - 现有规则覆盖不足：negative-claim-evidence.md §2 已要求「API 先枚举后检索」，但未要求（a）能力级否定必须列出**已尝试路线集**及各自失败点，（b）检索范围含**同仓已采纳实现**（pattern-library 条目 + examples/ 生产 `perf_opt/` + 邻近 kernel）
-- repro: repro/CONST-950-vcvt-narrow-store-pack-b32.py（知识域内已存在，证明等价路线可用且稠密）
-- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
-- hardware_id: ascend-950pr-9579
-- toolchain_id: ascend
-- target_doc: .agents/skills/_shared/standards/negative-claim-evidence.md
-- delta: |
-    动作: update（§2 规则要点第 5 条之后追加两条）
-    定位锚: "5. **代价类论断先查实测**：先查任务平台 knowledge.patterns 与 cost_measurements 中匹配型号、版本和 workload 的实测条目；已有匹配数字不得当作未实证假设，与匹配实测矛盾即 fail。其他组合的数字只作参考，不用于直接否决当前候选。"
-    new 文本: |
-      5. **代价类论断先查实测**：先查任务平台 knowledge.patterns 与 cost_measurements 中匹配型号、版本和 workload 的实测条目；已有匹配数字不得当作未实证假设，与匹配实测矛盾即 fail。其他组合的数字只作参考，不用于直接否决当前候选。
-      6. **能力级否定须写「已枚举路线集」**：断言「某能力在当前工具链不可表达」时，把尝试过的路线逐条列出（API 名 + 失败形态 + 失败层：签名缺失 / lowering 未实现 / 语义不等价），结论写成「已枚举的路线 X、Y、Z 都失败」，不写成「该能力不可表达」——一条 API 缺重载只否证该 API，不否证语义能力（2026-11-26 实证：`vpack` 无 bf16 重载 → 误判「SIMD 窄化不可表达」，实际同语义由 `vcvt(part=0)+vsts(PK_B32)` 实现，代价是一整轮 −16% 收益）。
-      7. **同仓同语义实现先检索**：下负面结论前，按能力语义（而非 API 名）在 ① pattern-library 条目、② `examples/` 下已生产采纳的 `perf_opt/` 实现、③ 本任务邻近 kernel 三处检索等价用法；检索结果与「不可表达」冲突时以实测实现为准，并把该实现作为等价路线证据引用。
-    动机: 本链路上「一条 API 失败 → 能力级否定 → 一个 −16% 方向被推迟一轮」，且同仓早已有可用实现；两条规则把「检索范围」与「结论措辞」同时约束住，成本是检查一遍仓库，收益是避免整轮无效设计。
-- status: pending
-- confirmations: -/-
-- created_by: task round4-simd-epilogue 2026-11-26
-- decided_by: -
-- decided_note: Tier 2 人工门。与 VP-2026-0180（能力缺口发现当轮登记）互补：那条管「何时写」，本条管「写之前要枚举到什么程度」；apply 时若 §2 已增条目，按当时原文重锚。
-
 ## VP-2026-0188
 - type: R
 - title: 新增代码路径的 L0 用例矩阵按「触发条件」展开，而不是按 size——`vcvt(part=0/1)` 语义误判在 L0（half=32）漏检、L1 才暴露
@@ -4383,6 +4357,34 @@ decided_by: evolver / human / -   # 裁决者
 - decided_by: -
 - decided_note: 证据来自同一算子族的两个任务（dense / varlen），按「不同任务」口径只计 1 次确认；目标文件为知识域（数据/陷阱类），达 2/2 后直接合入。
 
+## Decided（merged / rejected / expired / conflict 归档）
+
+## VP-2026-0187
+- type: R
+- title: 能力级负面结论须写成「已枚举路线 X/Y/Z 都失败 + 每条失败点」，并在同仓已采纳实现里检索同语义用法——一条 API 路线失败不等于能力不可表达
+- evidence:
+  - 证伪链：task mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（perf3）以 `vpack` 路线失败（`simd_inst.h:960 no matching function for call to 'asc_pack_to_low'`，bf16 不在 `pack_map`）判「Python SIMD 面不可表达 fp32→bf16 窄化」，把 −16% 上限记为不可达；而同一仓库的 `_dq_land_kernel` 早已用 `vcvt(part=0)+vsts(dist="PK_B32")+pset(32)` 稠密落盘（CONST-950-vcvt-narrow-store-pack-b32）
+  - 代价：task mla_dense_bwd-MLADenseBwdOp-20261126T170838Z（perf4）证伪后得 ds-v3-4k −15.9% / 8k −18.0% / kimi −18.1%，`dk/dv` 逐位（CG-950-simd-narrow-pack-bf16 已于 2026-11-26 撤销，条目保留 provenance）
+  - 现有规则覆盖不足：negative-claim-evidence.md §2 已要求「API 先枚举后检索」，但未要求（a）能力级否定必须列出**已尝试路线集**及各自失败点，（b）检索范围含**同仓已采纳实现**（pattern-library 条目 + examples/ 生产 `perf_opt/` + 邻近 kernel）
+- repro: repro/CONST-950-vcvt-narrow-store-pack-b32.py（知识域内已存在，证明等价路线可用且稠密）
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-26
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/skills/_shared/standards/negative-claim-evidence.md
+- delta: |
+    动作: update（§2 规则要点第 5 条之后追加两条）
+    定位锚: "5. **代价类论断先查实测**：先查任务平台 knowledge.patterns 与 cost_measurements 中匹配型号、版本和 workload 的实测条目；已有匹配数字不得当作未实证假设，与匹配实测矛盾即 fail。其他组合的数字只作参考，不用于直接否决当前候选。"
+    new 文本: |
+      5. **代价类论断先查实测**：先查任务平台 knowledge.patterns 与 cost_measurements 中匹配型号、版本和 workload 的实测条目；已有匹配数字不得当作未实证假设，与匹配实测矛盾即 fail。其他组合的数字只作参考，不用于直接否决当前候选。
+      6. **能力级否定须写「已枚举路线集」**：断言「某能力在当前工具链不可表达」时，把尝试过的路线逐条列出（API 名 + 失败形态 + 失败层：签名缺失 / lowering 未实现 / 语义不等价），结论写成「已枚举的路线 X、Y、Z 都失败」，不写成「该能力不可表达」——一条 API 缺重载只否证该 API，不否证语义能力（2026-11-26 实证：`vpack` 无 bf16 重载 → 误判「SIMD 窄化不可表达」，实际同语义由 `vcvt(part=0)+vsts(PK_B32)` 实现，代价是一整轮 −16% 收益）。
+      7. **同仓同语义实现先检索**：下负面结论前，按能力语义（而非 API 名）在 ① pattern-library 条目、② `examples/` 下已生产采纳的 `perf_opt/` 实现、③ 本任务邻近 kernel 三处检索等价用法；检索结果与「不可表达」冲突时以实测实现为准，并把该实现作为等价路线证据引用。
+    动机: 本链路上「一条 API 失败 → 能力级否定 → 一个 −16% 方向被推迟一轮」，且同仓早已有可用实现；两条规则把「检索范围」与「结论措辞」同时约束住，成本是检查一遍仓库，收益是避免整轮无效设计。
+- status: merged
+- confirmations: -/-
+- created_by: task round4-simd-epilogue 2026-11-26
+- decided_by: human
+- decided_note: Tier 2 人工门。与 VP-2026-0180（能力缺口发现当轮登记）互补：那条管「何时写」，本条管「写之前要枚举到什么程度」；apply 时若 §2 已增条目，按当时原文重锚。 | apply 2026-12-01：用户批准随「能力缺口族」批次合入（BRIEF_2026-12-01_gap_family §3 主推荐 0187+0190+0191，0180 单独 apply）。§8 预验证：锚命中 L15（§2 止于第 5 条，编号接续安全）；副本 standards_check PASS（lock 重生成后 dup_hits=0 / standards_refs=42）。落点 .agents/skills/_shared/standards/negative-claim-evidence.md §2 第 6/7 条。
+
 ## VP-2026-0190
 - type: R
 - title: 性能 A/B 的基线必须是「wrapper 实际 import 的文件」的 sha（`inspect` 取 `__module__`/`co_filename` 后算 sha256），history_version 冻结件只能当数值等价 oracle
@@ -4403,11 +4405,11 @@ decided_by: evolver / human / -   # 裁决者
       - 无效 profile 不能进入诊断。
       - **基线必须绑定「生效文件」的 sha**：baseline 与 candidate 的对比，两侧都要给出**实际被 import 的文件**的 sha256（`inspect.getsourcefile(工厂函数)` 后对文件算哈希），而不是目录路径或 `history_version/` 里的冻结件。冻结件只能作「数值等价 oracle」（用于证明重写不改数值），不能作性能基线——2026-11-29 实证：以 `history_version` 的 v4 冻结件为基线判 v5「−4%」，而相对 wrapper 实际生效的部署件是 **+28.7%**，方向反号导致整轮设计被误判为可采纳，回滚一轮。两 sha 不同源时，结论句必须写成「相对 <sha 前 8 位>」并注明它在部署链上的位置。
     动机: 性能结论的可比性由「被测文件同一性」决定，而目录名/文件名在换代后不可信（`perf_opt` 可被 baseline 覆盖、wrapper 可指向旧块）；一次 `inspect` + 哈希即可根除「相对上一版改进、相对部署面却回归」的反号结论。
-- status: pending
+- status: merged
 - confirmations: -/-
 - created_by: task mla_dense_bwd-20261201（Stage 5 v5 判决与 12-01 部署件验收两轮）2026-12-01
-- decided_by: -
-- decided_note: Tier 2 人工门。与 VP-2026-0186（op 级回归注入点 = wrapper 模块）、VP-2026-0187（integrator 只写 baseline 路径、生效路由是 perf_opt）同族，三条合起来才是「谁是生效源 → 怎么证明 → 怎么 A/B」的闭环。
+- decided_by: human
+- decided_note: Tier 2 人工门。与 VP-2026-0186（op 级回归注入点 = wrapper 模块）、VP-2026-0187（integrator 只写 baseline 路径、生效路由是 perf_opt）同族，三条合起来才是「谁是生效源 → 怎么证明 → 怎么 A/B」的闭环。 | apply 2026-12-01：用户批准随「能力缺口族」批次合入（BRIEF_2026-12-01_gap_family §3 主推荐 0187+0190+0191，0180 单独 apply）。§8 预验证：锚命中 L75，插入点下邻 perf_records 条目同级缩进不变；副本 standards_check PASS。落点 .agents/skills/tilelang-op-optimize/SKILL.md Phase 1「要求：」列表。
 
 ## VP-2026-0191
 - type: R
@@ -4428,13 +4430,11 @@ decided_by: evolver / human / -   # 裁决者
       - benchmark 失败或数值异常：记录并继续，**不修复、不重试**。
       - **profiler 不可用时按形态判定，不按「case 失败」一刀切**：`exit -11` = 工具自身 DBI 插桩崩溃（SIGSEGV），`TimeoutExpired` = 采集超限（当前实现硬编码 600 s），`captured_op_count` 小于该 op 的 launch 数 = 残采；三者都不是 kernel 失败。下结论前做两条对照：同机另一个算子 msprof 成功 + 本算子 smoke 成功；再做一个**判别实验**（把改动前的文件在内存里换回去跑同一条采集命令，两版同样失败 ⇒ 与本次改动无关）。判定后按三件套写进口径声明：① 判别实验结果；② 可比子集（msprof 有效的 case 才进基线对比，其余只用 events）；③ events 是 host 事件、含 launch 开销，与本批 msprof kernel-only 差 +2–7%、run-to-run 噪声 ±1–1.5%，**不可与 msprof 基线直接比、不可用于 sub-1% 的回归判定**；pre/post 用 events 时至少两次且正反序各一次。报告里"性能无效/不可比"与"集成失败"必须分开写。
     动机: 本链路上同一采集问题产生了两种命运（一个判 FAILED、一个仍标 valid），而缺失的替代口径让任务各自自拟、跨任务不可比；三件套把「工具坏了」「采不到」「kernel 慢」三种情形分开，成本是一次对照实验。
-- status: pending
+- status: merged
 - confirmations: -/-
 - created_by: task mla_varlen_bwd-20261201（Stage 5 round 1/2/3 三轮同源缺口）2026-12-01
-- decided_by: -
-- decided_note: Tier 2 人工门。与 VP-2026-0011（events 数据禁作 headroom 依据）、VP-2026-0110 族（多 kernel capture 结构性无效）互补：那两条管「口径不可比」，本条管「采集直接坏掉时怎么办」。能力侧的登记见 capability-gaps.md CG-950-msopprof-dbi-sigsegv。
-
-## Decided（merged / rejected / expired / conflict 归档）
+- decided_by: human
+- decided_note: Tier 2 人工门。与 VP-2026-0011（events 数据禁作 headroom 依据）、VP-2026-0110 族（多 kernel capture 结构性无效）互补：那两条管「口径不可比」，本条管「采集直接坏掉时怎么办」。能力侧的登记见 capability-gaps.md CG-950-msopprof-dbi-sigsegv。 | apply 2026-12-01：用户批准随「能力缺口族」批次合入（BRIEF_2026-12-01_gap_family §3 主推荐 0187+0190+0191，0180 单独 apply）。§8 预验证：锚命中 L75，插入点位于「第二步：运行单算子 report」列表内、调试闭环标题前；副本 standards_check PASS。落点 .opencode/agents/tilelang-op-integrator.md。
 
 ## VP-2026-0002
 - type: P
