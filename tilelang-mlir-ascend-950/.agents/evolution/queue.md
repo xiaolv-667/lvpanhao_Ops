@@ -41,6 +41,8 @@ decided_by: evolver / human / -   # 裁决者
 >
 > **E-3 更新（2026-11-26 蒸馏，round-4 聚合）**：同一批 33 条老化条目**距 90 天过期仅余 10 天（最早 2026-12-06）**，本轮 4 个 optimize 任务仍未命中其中任一条（无新增引用），**已到必须批量审批的时点**。本轮新增 8 条 pending（Tier 1 ×6〔VP-2026-0181..0186〕、Tier 2 ×2〔VP-2026-0187/0188〕），累计 **pending 174 条 / 其中 R 类 97 条**（存量 166 / 95 + 本轮 8 / 2）。本轮 R 类两条同为「负面结论 / 新路径验证」纪律族，建议与 VP-2026-0180（能力缺口发现当轮登记）、VP-2026-0053（参数分支 L0 门禁）并入同一审批组——四条合起来才构成「能力缺口：何时写 → 写到什么程度 → 新路径怎么验」的闭环。
 
+> **E-3 更新（2026-12-01 蒸馏，`dk` NaN / 能力缺口轮）**：33 条老化条目**距 90 天过期仅余 5 天（2026-12-06）**，本轮仍未命中其中任一条；本轮新增 3 条（Tier 1 ×1〔VP-2026-0189〕、Tier 2 ×2〔VP-2026-0190/0191〕），累计 **pending 177 条 / 其中 R 类 99 条**。**审批简报已逾期两轮**，建议 conductor 在下一次调度前先出批量简报；本轮优先推荐的审批组是「**能力缺口族**」：VP-2026-0180（发现当轮登记）+ VP-2026-0187（负面结论枚举路线集）+ VP-2026-0190（A/B 基线 sha）+ VP-2026-0191（profiler 不可用验收口径）——四条合起来覆盖「记什么 → 怎么写 → 相对谁测 → 测不到怎么办」，与本轮 3 条 CG 条目（msopprof / pass key / UB 分配计划）直接配套。
+
 ### Tier 1（P 类，2 次独立证据后合入）
 
 ## VP-2026-0003
@@ -4358,6 +4360,79 @@ decided_by: evolver / human / -   # 裁决者
 - created_by: task round4-simd-epilogue 2026-11-26
 - decided_by: -
 - decided_note: Tier 2 人工门。与 VP-2026-0053（参数分支 L0 等价门禁分层）相邻：那条管参数分支的等价性门禁，本条管新路径的**覆盖矩阵**。
+
+## VP-2026-0189
+- type: P
+- title: 尾几何扫描 + 显式非有限断言是两条独立检查——「两次运行字节一致」不能代替「非有限计数为 0」，确定性检测单独用会漏掉整块残留/NaN
+- evidence:
+  - task mla_dense_bwd_perf5（SIMD 块尾轮）`perf_opt/opt_log.md` §7.1：坏区 9 216 cell 与 seed 无关、同进程两次逐位相同（`runs SAME`），生产 10/10 与门禁全过都没抓到；`S_kv` 扫描表里 `1024` 干净而 `1000/1008/1032` 坏 ⇒ 扫描必须逐几何做，不能抽样
+  - task mla_dense_bwd（`dk` NaN 轮）RETROSPECTIVE「移植必要性证据」：`S=193,H=127` 移植前稳定 37 056 格 NaN，而 `S=97,H=127` 是 0（状态依赖）⇒ 复现几何要挑确定性坏的那一个
+  - task mla_varlen_bwd RETROSPECTIVE Stage 3：`[1]`(192 格) / `[96,97]`(18 624 格) 两个尾几何修复后非有限 0、`dq/dk/dv` 逐位一致
+  - 现行边界扫描的判读缺口：`examples/batch2/verify_edges/sweep.py` 的 `status=fail` 可能来自 1 个元素 1 ulp（`dq_acc` 原子序，F3），真正判据是「非有限 cell 数 + dk/dv 逐位」，只看 status 会同时漏真错与误报
+- repro: 复现条件——在尾几何（block 不整除的 `S_kv`）上同时做三件事：① 逐几何扫描而非抽样；② 显式统计 `~isfinite` 计数并要求为 0；③ 同一几何跑两次比字节——两次 SAME 仍可能是 NaN，三者互不替代
+- toolchain_stamp: tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa / 2026-11-30…12-01
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/traps-950pr-execution.md
+- delta: |
+    动作: add（新条目，kind=trap，repro-missing；合入时按 knowledge-entry-schema 补 front-matter）
+    条文要点：**确定性 ≠ 正确性**。同进程两次逐位一致、跨 seed 坏格数相同，只说明「缺陷是确定性的」，不说明「输出正确」——本例正好相反：坏区由 UB 分配残留决定，与输入无关，因而两次运行必然字节一致且都是 NaN。可用形态 = 三条独立检查并存：① 尾几何逐点扫描（`S_kv % block ≠ 0` 的每个点，不能抽样——`1024` 干净而 `1000/1008/1032` 坏）；② 显式非有限计数断言（`~isfinite` 必须为 0，不被「跑通了/没有崩溃」替代）；③ 确定性对照（两次运行字节比较）只用来判定「是否与输入/态序有关」，不作为正确性证据。判读既有扫描器时先读 `deterministic_diff_elements`：1 元素 1 ulp 的 `dq` 差是原子到达序（F3），不是本轮回归；只有「非有限 cell」与 `dk/dv` 逐位是判据。
+- status: pending
+- confirmations: 1/2
+- created_by: task mla_dense_bwd-20261201（`dk` NaN 修复 + SIMD 块尾回滚两轮）2026-12-01
+- decided_by: -
+- decided_note: 证据来自同一算子族的两个任务（dense / varlen），按「不同任务」口径只计 1 次确认；目标文件为知识域（数据/陷阱类），达 2/2 后直接合入。
+
+## VP-2026-0190
+- type: R
+- title: 性能 A/B 的基线必须是「wrapper 实际 import 的文件」的 sha（`inspect` 取 `__module__`/`co_filename` 后算 sha256），history_version 冻结件只能当数值等价 oracle
+- evidence:
+  - task mla_dense_bwd Stage 5（v5 采纳判决，2026-11-29）：Stage 3 用 `history_version/_bwd_kernel_v4_rot_frozen.py`（md5 `e0d6e9a7`）当 oracle，v5 相对它 −4.0%，但相对**当时部署面**（wrapper 生效的 `perf_opt`，11-27 已把 v4 再提速 25%）是 **+28.7%** ⇒ 整轮设计收益判断反号，v5 拒收回滚
+  - 同任务同轮次的对照：同一二进制下 host Event 与生产 msprof 一致（75.899 vs 73 978 µs，−2.5%；95.132 vs 95 146 µs，+0.01%）⇒ 「harness 与报告差 26%」全来自两边测的是不同 sha
+  - task mla_varlen_bwd Stage 5（2026-11-26）：`wrapper_rewritten: false` 掩盖「生效块仍是上一代 perf_opt」，若直接跑 report 会把 −18%/−22% 记成 0 收益（同一缺失的另一种形态）
+  - 现行流程缺口：Stage 3/4/5 都没有「基线文件同一性」的机检步骤，只有「记录 baseline 数字」
+- repro: 复现条件——任一含 baseline 与 candidate 的 A/B 结论，先 `inspect.getsourcefile(wrapper 调用的工厂函数)` 并对该文件算 sha256，与 candidate 文件 sha 并列写入结论；两 sha 不同源时该 A/B 只能表述为「相对 <sha 前 8 位>」
+- toolchain_stamp: 流程规则（无运行时依赖）；证据环境 tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579，2026-11-29…12-01
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/skills/tilelang-op-optimize/SKILL.md
+- delta: |
+    动作: update（Phase 1「要求：」列表追加一条，紧随 profile 有效性条）
+    定位锚: "- 无效 profile 不能进入诊断。"
+    new 文本: |
+      - 无效 profile 不能进入诊断。
+      - **基线必须绑定「生效文件」的 sha**：baseline 与 candidate 的对比，两侧都要给出**实际被 import 的文件**的 sha256（`inspect.getsourcefile(工厂函数)` 后对文件算哈希），而不是目录路径或 `history_version/` 里的冻结件。冻结件只能作「数值等价 oracle」（用于证明重写不改数值），不能作性能基线——2026-11-29 实证：以 `history_version` 的 v4 冻结件为基线判 v5「−4%」，而相对 wrapper 实际生效的部署件是 **+28.7%**，方向反号导致整轮设计被误判为可采纳，回滚一轮。两 sha 不同源时，结论句必须写成「相对 <sha 前 8 位>」并注明它在部署链上的位置。
+    动机: 性能结论的可比性由「被测文件同一性」决定，而目录名/文件名在换代后不可信（`perf_opt` 可被 baseline 覆盖、wrapper 可指向旧块）；一次 `inspect` + 哈希即可根除「相对上一版改进、相对部署面却回归」的反号结论。
+- status: pending
+- confirmations: -/-
+- created_by: task mla_dense_bwd-20261201（Stage 5 v5 判决与 12-01 部署件验收两轮）2026-12-01
+- decided_by: -
+- decided_note: Tier 2 人工门。与 VP-2026-0186（op 级回归注入点 = wrapper 模块）、VP-2026-0187（integrator 只写 baseline 路径、生效路由是 perf_opt）同族，三条合起来才是「谁是生效源 → 怎么证明 → 怎么 A/B」的闭环。
+
+## VP-2026-0191
+- type: R
+- title: profiler 不可用时的验收口径三件套（三种失败形态的判定表 + 判别实验 + events 口径噪声地板），不得用 events 数值冒充 msprof 基线
+- evidence:
+  - task mla_varlen_bwd Stage 5 round 2/3（2026-12-01）：`msopprof` 三形态——`exit -11`（DBI 插桩 SIGSEGV，单 case 3/3、`LAUNCH_COUNT=4` 同崩）/ `ds-v3-mixed` 19 s 写 6.7 GB 后卡死被 `timeout=600` 杀（`tileops/benchmark/msprof.py:569`）/ `LAUNCH_COUNT=2` 残采（`captured_op_count=2`，`t_op_us` 3 365 vs 应 ≈132 000）。判别实验：修复前内核（`53967036…`）同崩 ⇒ 与内核无关
+  - events 口径噪声：同 case 同内核两次差 1.1%，反序对照 +0.58% 反向 ⇒ 分辨率 ±1–1.5%；events 相对 msprof kernel-only 高 ~2–7%（8x4k 141 520 vs 132 053 µs）
+  - 现行流程只有「`TimeoutExpired` → case FAILED」「无样本 → 回退 events 仍算 valid」两种命运，同一采集问题两种结论；且「profiler 不可用」没有官方替代口径，每个任务各自自拟
+- repro: 复现条件——请求 `--prof-mode msprof` 失败时，按退出码/日志先归类（`-11` = 工具 DBI SIGSEGV；`TimeoutExpired` = 采集超限；`captured_op_count < 预期` = 残采），再跑两条对照（同机别的算子 msprof 成功 + 本算子 smoke 成功），最后才写口径声明
+- toolchain_stamp: 流程规则（无运行时依赖）；证据环境 tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 / msprof 25.7.rc1.10，2026-12-01
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .opencode/agents/tilelang-op-integrator.md
+- delta: |
+    动作: update（第二步「运行单算子 report」条目列表末尾追加一条）
+    定位锚: "- benchmark 失败或数值异常：记录并继续，**不修复、不重试**。"
+    new 文本: |
+      - benchmark 失败或数值异常：记录并继续，**不修复、不重试**。
+      - **profiler 不可用时按形态判定，不按「case 失败」一刀切**：`exit -11` = 工具自身 DBI 插桩崩溃（SIGSEGV），`TimeoutExpired` = 采集超限（当前实现硬编码 600 s），`captured_op_count` 小于该 op 的 launch 数 = 残采；三者都不是 kernel 失败。下结论前做两条对照：同机另一个算子 msprof 成功 + 本算子 smoke 成功；再做一个**判别实验**（把改动前的文件在内存里换回去跑同一条采集命令，两版同样失败 ⇒ 与本次改动无关）。判定后按三件套写进口径声明：① 判别实验结果；② 可比子集（msprof 有效的 case 才进基线对比，其余只用 events）；③ events 是 host 事件、含 launch 开销，与本批 msprof kernel-only 差 +2–7%、run-to-run 噪声 ±1–1.5%，**不可与 msprof 基线直接比、不可用于 sub-1% 的回归判定**；pre/post 用 events 时至少两次且正反序各一次。报告里"性能无效/不可比"与"集成失败"必须分开写。
+    动机: 本链路上同一采集问题产生了两种命运（一个判 FAILED、一个仍标 valid），而缺失的替代口径让任务各自自拟、跨任务不可比；三件套把「工具坏了」「采不到」「kernel 慢」三种情形分开，成本是一次对照实验。
+- status: pending
+- confirmations: -/-
+- created_by: task mla_varlen_bwd-20261201（Stage 5 round 1/2/3 三轮同源缺口）2026-12-01
+- decided_by: -
+- decided_note: Tier 2 人工门。与 VP-2026-0011（events 数据禁作 headroom 依据）、VP-2026-0110 族（多 kernel capture 结构性无效）互补：那两条管「口径不可比」，本条管「采集直接坏掉时怎么办」。能力侧的登记见 capability-gaps.md CG-950-msopprof-dbi-sigsegv。
 
 ## Decided（merged / rejected / expired / conflict 归档）
 

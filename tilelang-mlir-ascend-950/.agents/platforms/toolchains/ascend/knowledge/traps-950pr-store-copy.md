@@ -173,15 +173,15 @@ UB→GM 方向的区段截断不存在该行距问题（`L0-8b-k0-tails` 在 `am
 id: TRAP-950-partial-gm2ub-load
 kind: trap
 status: verified
-origin_task: batch2-20261123 (moe_permute_align / _make_small_batch_kernel Stage 3)
-toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-23
+origin_task: batch2-20261123 (moe_permute_align / _make_small_batch_kernel Stage 3)；第二证 mla_dense_bwd + mla_varlen_bwd 的 `dk` NaN 轮（2026-12-01，消费侧视角）
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-23 / 2026-12-01
 toolchain_stamp: a010a95909e4e752d0d0b602885eca4b6fab233edca2d3e540248ed71c2135dc
 toolchain_id: ascend
 hardware_id: ascend-950pr-9579
 repro: repro/TRAP-950-partial-gm2ub-load.py
-provenance: 溯源见 origin_task；首轮 L0 15/17 与修复后 31 例全过记录在 moe_permute_align/_make_small_batch_kernel/RETROSPECTIVE.md Stage 3
-apis: [T.copy, T.fill]
-dtype: [int32]
+provenance: 溯源见 origin_task；首轮 L0 15/17 与修复后 31 例全过记录在 moe_permute_align/_make_small_batch_kernel/RETROSPECTIVE.md Stage 3；第二证记录在 mla_dense_bwd / mla_varlen_bwd 的 RETROSPECTIVE.md「`dk` NaN 修复」轮（工作区归档，允许失效）
+apis: [T.copy, T.fill, T.if_then_else]
+dtype: [int32, float32, bfloat16]
 ---
 
 # GM→UB 部分块 T.copy 按 32 B 上取整并覆盖相邻槽
@@ -207,6 +207,22 @@ copy 与 fill 写域不相交 ⇒ 两者无依赖边，编译器不保证 fill �
 guard band（本 kernel 用 32）。
 
 边界：结论限于 GM→UB 的部分块搬运粒度；不含 UB→GM 写回路径。
+
+**补充（MLA bwd 2026-12-01，消费侧视角）**：一维 GM→UB 部分长度拷贝对「有效长度之后」的 lane
+**在任何情形下都不写 0**——32 B 上取整时被越界读到的垃圾覆盖（上表），长度恰为对齐值时则**完全不触及**、
+保留上一轮残留；两种情况尾 lane 都是「未定义」而非零填充（2-D / L1 拷贝才有 `asc_fill_l1`）。
+配套反例：**`T.fill(0)` + copy 的「先清零再拷」不可靠**——copy 的写回域超出有效长度，会把清零覆盖掉
+（MLA 轮实测 fill 未能消除症状），所以零填充只能发生在**消费侧**。
+
+后果形态（本次 NaN 的真因之一）：masked epilogue 在补齐的 query lane 上算 `pv*(dp − delta)`，`pv` 已被
+掩成 0，而 `delta` 的补齐 lane 正来自这种 1D 拷贝 ⇒ `0 × 未定义 = NaN`。只有 `dK` 中招（它沿补齐轴收缩，
+一列 NaN 污染整块 `dk`：dense `S=97,H=127` → 18 624 cell，varlen `[96,97],H=128` 同量级）；
+`dV` 用 `cast(pv)` 不与 `delta` 相乘 ⇒ 免疫；`dQ` 的 NaN 只落在不落盘的补齐行 ⇒ 免疫。
+判据是「污染张量是否沿补齐轴收缩」——沿补齐轴收缩的那一路才会炸。
+
+可用形态（消费侧）：在**算术结果**上做选择 `dsv = if_then_else(vis, pv*(dp − delta), 0)`，而不是只把概率
+置 0 再相乘；可见 lane 的计算式逐位不变（同一 fma、同一 cast）。溯源：mla_dense_bwd / mla_varlen_bwd 各
+1 处、共 4 行语义改动，两个 kernel 的 masked epilogue arm 均覆盖。
 
 ---
 id: TRAP-950-simd-strip-pitch
@@ -439,3 +455,35 @@ repro 待补说明：最小 repro 尚未独立化；任务内复现 = `perf_opt/
 `ascend.batch_schedule` 的跨 block barrier **未认证**）；(c) query-stationary 重算 dq 使每行块单写者
 （改 tile/GEMM 归属且算力翻倍）。判据：先数"每个目标元素的并发写者数"，>1 就必须有 grid 级顺序，
 否则 plain store 只能作为**已知不安全**的实验分支存在。
+
+---
+id: TRAP-950-dualcopy-no-cast
+kind: trap
+status: verified
+origin_task: shared_expert_mlp-SharedExpertMLPFwdOp-20261130T060342Z (Stage 4 round 4)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-30
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/TRAP-950-dualcopy-no-cast.py
+apis: [T.dual_copy, T.copy, T.alloc_l0c, T.alloc_shared, T.SimdVF]
+dtype: [float32, bfloat16]
+---
+
+# L0C fp32 累加器「暂存到 UB 再窄化落盘」在本工具链不存在
+
+想把 L0C fp32 累加器提前释放（让 GM 写回与下一个 tile 的 K 循环重叠），两条路都被编译期拒绝：
+
+| 路线 | 报错 | 出处 |
+|---|---|---|
+| `dual_copy(L0C fp32 → UB bf16)` | `src dtype (float32) != dst dtype (bfloat16). Type conversion during cc->ub dual-destination copy is NOT supported on dav-950` | `dual_copy` 校验 |
+| `dual_copy(L0C fp32 → UB fp32)` + `T.copy(UB fp32 → GM bf16)` | `T.copy() from dtype 'float32' to dtype 'bfloat16' outside a VF block is not allowed. DMA copies cannot perform type casting` | `vf_checker._check_copy`（语义检查） |
+
+fp32 中间态本身也装不下：256×256 fp32 = 256 KiB > UB 248 KiB。
+
+**可用形态**（repro 里两种都构建成功并逐位正确）：
+- 直接 `T.copy(L0C fp32 → GM bf16)`（fixpipe 自带窄化）—— 本平台所有生产 GEMM 的输出落盘；
+- UB 内 `T.SimdVF()` + `simd.vcvt` 窄化后 `dual_copy` 出（门控 epilogue 付的向量开销）。
+
+**边界**：同 dtype 的 `dual_copy`（fp32 L0C→fp32 UB）**不受影响**（`PL-950-mixed-epilogue` 与
+`gate_up` 的 gated epilogue 都在用）。此结论绑定工具链戳，CANN/TileLang 变更后按 `kb_stale_check` 重验。

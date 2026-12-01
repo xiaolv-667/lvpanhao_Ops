@@ -292,3 +292,54 @@ dtype: [bfloat16, float16]
 这正是 round-5 记录的「phi 形状 `bt = step`（nsub=1）L0 失败、原因未定位」的真因：它其实与 nsub=1 无关，
 而是 `bt` 被夹小后 `nsub·bt ≠ step`。修复在 tuned 常数下是 no-op（`bt` 本来整除 `step`），
 所以不影响任何既有读数；回归方式：故意把一个 `_BT_*` 设为**不整除** `_STEP_*` 的值跑 L0。
+
+---
+id: TRAP-950-passconfig-key-absent
+kind: trap
+status: verified
+origin_task: mla_dense_bwd-20261201（`dk` NaN 轮排查 planner 时的核验）；SSDChunkCouplingFwdOp 报告侧的 AttributeError 记录（2026-11-23 / 11-24 / 11-29 三次 run）
+toolchain: TileLang ascend 0.1.15 wheel（venv）vs dev root 源码树，CANN 9.2.1, 2026-12-01
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro-missing
+provenance: 溯源见 origin_task；逐项枚举输出（59 成员、无该 key、`ascend/pipeline.py` 无该 pass、dev root 的 key 与默认开启点）记入 capability-gaps.md CG-950-plan-update-pass-absent；任务侧 AttributeError 记录在 examples/TileOPs/reports/tileops/ 的 SSDChunkCouplingFwdOp run.json / report.md（工作区归档，允许失效）
+apis: [tilelang.PassConfigKey, tilelang.jit]
+dtype: []
+---
+
+# `pass_configs` 里写的 key 可能不属于当前这套 tilelang：先核对成员表，再相信「已关闭」
+
+同一台机器上有**两套 tilelang 实现**，pass 集合不同：
+
+| 实现 | `PassConfigKey` 成员数 | `TL_ENABLE_PLAN_AND_UPDATE_BUFFER_ALLOCATION` | `PlanAndUpdateBufferAllocationLocation` 在 npuir pipeline | `NPUIR_ENABLE_AUTO_MULTI_BUFFER` |
+|---|---:|:--:|:--:|:--:|
+| `/workspace/venv-ascend950/…/site-packages/tilelang`（wheel 0.1.15） | **59** | **不存在** | **没有**（`ascend/pipeline.py` 只有 `LowerOpaqueBlock` 等） | **不存在** |
+| 仓库 dev root 源码树 `tilelang/` | 含该 key（`transform/pass_config.py:45`） | 存在 | 有，`engine/phase.py:151` 在 `tl.enable_plan_and_update_buffer_allocation`（默认 **True**）下调用 | 有 |
+
+两种失效形态，外观完全不同：
+
+1. **硬失败**：`tilelang.PassConfigKey.<该 key>` 在 wheel 上抛
+   `AttributeError: type object 'PassConfigKey' has no attribute 'TL_ENABLE_PLAN_AND_UPDATE_BUFFER_ALLOCATION'`
+   ——kernel 在**装饰期**就炸，不是编译失败、也没有 IR。溯源：SSDChunkCouplingFwdOp 的三次报告
+   （`20261123_135138` / `20261124_150932` / `20261129_182552`）各记 4 例同一 AttributeError。
+2. **语义反转（更隐蔽）**：在 dev root 上同一行是有效的，而该 pass **默认开着**——所以「写了 `…: False`」
+   与「没写」只在 dev root 有意义差别，在 wheel 上根本执行不到。于是「本 kernel 已关闭 planner，故显式
+   workspace 安全」这类注释/结论，**其成立前提是运行解释器的 tilelang 是哪一套**，而不是代码文本。
+
+仓库内写该 key 的 5 处 `.py`（2 个 kernel × 双镜像 + 1 个 example，均 `…: False`）：
+
+- `examples/TileOPs/tileops/kernels/mamba/ssd_chunk_scan/ssd_chunk_scan_kernel/_ssd_chunk_scan_fwd_kernel.py:194`
+- 同目录 `perf_opt/_ssd_chunk_scan_fwd_kernel.py:213`
+- `examples/TileOPs/tileops/kernels/attention/multi_head_attention/multi_head_attention_kernel/_gqa_prefill_fwd_kernel.py:236`
+- 同目录 `perf_opt/_gqa_prefill_fwd_kernel.py:354`
+- `examples/deepseek_v4/example_sparse_attn_kernel_highperf.py:16`
+
+核验方式（静态，无需设备）：`python -c "from tilelang import PassConfigKey as P; print(len(list(P))); print('TL_ENABLE_PLAN_AND_UPDATE_BUFFER_ALLOCATION' in [m.name for m in P])"`
+在目标解释器下跑，并 `grep -n PlanAndUpdate <tilelang>/ascend/pipeline.py`。
+
+附带负向结果：`TL_DISABLE_SHARED_MEMORY_REUSE=True` 对 MLA `dk` NaN **无影响**（与默认设置逐位相同），
+该 NaN 与 shared-memory 复用无关；不要把它当排查方向。
+
+边界：本条只陈述「key/pass 属于哪套实现」与「据此产生的证据链缺口」，不否定该 pass 在 dev root 上的行为，
+也不否定 `NPUIR_ENABLE_AUTO_MULTI_BUFFER` 在 Expert 形态的用途。工具链变更后需重验成员表。

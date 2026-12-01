@@ -30,6 +30,7 @@
 - [CONST-950-packed-unitprice-vs-request-length：packed 变长注意力每迭代单价按 request 长度分层](constants.md)
 - [CONST-950-grid-tail-wave：28 核尾波代价（+6%）](constants.md)
 - [CONST-950-zeroslike-write-bw：`torch.zeros`(ZerosLike) 写-only 带宽 1.67–1.89 TB/s（≥400 MB），2.61 TB/s（<1.2×L2）](constants.md)
+- [TRAP-950-dualcopy-no-cast：L0C fp32 累加器不能经 UB 暂存再窄化（cc→ub 无转换、DMA 不转类型）](traps-950pr-store-copy.md)
 - [TRAP-950-cross-cta-first-write-owns：「首个写回块写非原子」在跨 CTA 归约上不成立（并发写者 1–86，plain store 晚到 4.6–85.6 µs；且破坏 store-atomic 契约）](traps-950pr-store-copy.md)
 - [CONST-950-simt-lane-vec-8b：SIMT VF per-lane 上限 8 B，`vectorized`/`coalesced_width` 注解均不改宽度](patterns-950pr-verified-forms.md)
 - [PL-950-region-roofline-triage：分区域调优的判据与顺序（达成率排序 → 每块成本回归 → 删算术天花板 → 按 vec 选形态）](../../../../skills/tilelang-op-optimize/references/iteration-diagnosis.md)
@@ -38,6 +39,7 @@
 - [PL-950-manual-sync：关闭自动调度后的单 tile Cube 管线同步](execution-patterns.md)
 - [PL-950-atomic-splitk：两个 Cube 核的 split-K 原子累加](execution-patterns.md)
 - [PL-950-persistent-grid-round-robin：独立输出面板轴的 persistent 28 块 + 轮转取号（仅 panels > 核数）](execution-patterns.md)
+- [PL-950-persistent-gemm-tile-loop：dense GEMM 的 tile 循环持久化到 28 块 + 轮转取号（每 tile 固定开销摊薄 45–100%）](execution-patterns.md)
 - [PL-950-conversion-layout：SIMT 转换特殊值与带广播的转置](numerical-boundaries.md)
 - [PL-950-simd-reduce：显式 SIMD 寄存器行归约](numerical-boundaries.md)
 - [PL-950-softmax-boundaries：FP32 softmax 的有限极值与非有限输入](numerical-boundaries.md)
@@ -132,3 +134,17 @@
   见 `TRAP-950-fma-contract-simt-ref` 的机制说明。
 - [已实测可用形态](patterns-950pr-verified-forms.md)：**PL-950-runtime-variant-dispatch**（「编译期常量 × 运行期符号」
   冲突时双编译 + 调用期按 host 事实分派：RoPE decode-b64 6.54 → 5.80 µs 且 prefill 保持 91.4%，阈值实测 384 tokens）
+
+## 2026-12-01 · MLA bwd `dk` NaN 轮 + profiler/pass 能力缺口
+
+- [能力缺口](capability-gaps.md)：**CG-950-msopprof-dbi-sigsegv**（msopprof DBI 插桩在大 packed 反向 case 上
+  `exit -11`：单 case 3/3、`LAUNCH_COUNT=4` 同样崩、`ds-v3-mixed` 600 s 超时；判别实验两版内核同崩 ⇒ 只能交 events
+  口径，相对 msprof 差 +2–7%、噪声 ±1–1.5%，sub-1% 判定失效）/ **CG-950-plan-update-pass-absent**（0.1.15 wheel 的
+  `PassConfigKey` 59 成员无 `TL_ENABLE_PLAN_AND_UPDATE_BUFFER_ALLOCATION`、`ascend/pipeline.py` 无该 pass；dev root
+  有且默认开启 ⇒ 仓库 5 处 `.py` 的「已关闭 planner」前提要按运行解释器重判）/ **CG-950-ub-alloc-shift-tail-residue**
+  （无关改动使 UB 分配计划平移 +24,576 B，末 key block 读到 `0x7fffffff` 残留；源码守卫实测无效，与 legacy
+  CG-2026-0008 同类合并）
+- [陷阱](traps-950pr-execution.md)：**TRAP-950-passconfig-key-absent**（两套 tilelang 的 pass 集合不同：wheel 上取该
+  key 硬 AttributeError、dev root 上默认开启——「写了 `…: False`」不等于「planner 已关」）
+- [陷阱](traps-950pr-store-copy.md)：**TRAP-950-partial-gm2ub-load** 第二证（1D 部分长度拷贝的尾 lane 不写 0、
+  `T.fill`+copy 也无效；`0 × 未定义 = NaN` 只污染沿补齐轴收缩的 `dk`，消费侧 `if_then_else` 修法）

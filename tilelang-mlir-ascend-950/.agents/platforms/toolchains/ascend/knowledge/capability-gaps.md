@@ -81,3 +81,132 @@ mla_dense_bwd-_bwd_kernel-20261129T170207Z（Stage 1 设计探针）。
 以及转置 L0 拷贝的 extent 证明考虑目的区切片。**未做最小反例缩减**（任务内无此预算），复现用
 `examples/mla_dense_bwd/_bwd_kernel/history_version/design_probe_norep_p3.py`（sha256 `ba314ef3…`）。
 工具链戳：TileLang ascend 0.1.15 + CANN 9.2.1 / Ascend950PR_9579。
+
+## GAP-950-dualcopy-l0c-cast —— L0C→UB 不能做 dtype 窄化（2026-11-30）
+
+来源任务 `shared_expert_mlp-SharedExpertMLPFwdOp-20261130T060342Z`（Stage 4 round 4）。想要
+「L0C fp32 累加器先暂存到 UB、让 GM 写回与下一个 tile 的 K 循环重叠」，两条路都被拒：
+
+1. 直接以**目标 dtype** 暂存：`dual_copy: src dtype (float32) != dst dtype (bfloat16). Type conversion
+   during cc->ub dual-destination copy is NOT supported on dav-950. Use a separate copy or cast inside
+   a VF block instead.`
+2. 以 **fp32** 暂存（`dual_copy` 接受），再让写回窄化：`[TileLang Semantic Check] T.copy() from dtype
+   'float32' to dtype 'bfloat16' outside a VF block is not allowed. DMA copies cannot perform type
+   casting — perform the cast inside a VF block (T.SimdVF() or T.SimtVF()) instead.`
+
+存活的窄化形态只有两种：直接 `T.copy(L0C fp32, GM bf16)`（fixpipe，本文档所有生产 GEMM 用的就是它），
+或 UB→UB 在 `T.SimdVF()` 内 `vcvt` 后再 `dual_copy` 出（gate/up 的门控 epilogue 付的就是这笔向量开销）。
+fp32 暂存本身也装不下 256×256（256 KiB > UB 248 KiB）。
+
+- 边界：**不**否定同 dtype 的 `dual_copy`（fp32 L0C→fp32 UB，各门控 epilogue 都在用），**不**否定直接
+  L0C→GM 落盘（repro 里 `direct` / `vfcast` 两形态都构建成功并逐位正确）。
+- repro：[repro/TRAP-950-dualcopy-no-cast.py](repro/TRAP-950-dualcopy-no-cast.py)（两侧断言 + 两种可用形态，已跑）。
+- 工具链戳：`7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa`；硬件 `ascend-950pr-9579`。
+
+## CG-950-msopprof-dbi-sigsegv —— DBI 插桩在大 packed 反向 case 上 SIGSEGV（2026-12-01）
+
+- **层**：msopprof（CANN profiler 的 DBI 二进制插桩阶段）。不是 TileLang、不是 kernel。
+- **形态一（SIGSEGV）**：只要插桩落到 `_bwd_main_kernel` / `_dq_land_main_kernel` 即崩。日志在
+  `[INFO] Start profiling … kernel: _dq_land_main_kernel` 之后给出 `BinaryInstrumentation.cpp: dump probe symbols failed`
+  / `generate link ordering file failed` / `New function context get failed, dbi mode 7`，随后 `exit -11`。
+  单 case `-k 8x4k-bfloat16` **3/3** 复现；`TILEOPS_MSPROF_LAUNCH_COUNT=4`（正好一整次调用的 4 个 launch）同样崩。
+- **形态二（残采，看起来"成功"）**：`TILEOPS_MSPROF_LAUNCH_COUNT=2` 时 `captured_op_count=2`
+  （只有 `ZerosLike`、`_delta_main_kernel`）、`t_op_us` 3 365 µs（应 ≈132 000）⇒ `--launch-count` 是**全局**
+  launch 计数，调小只会少采，不会绕开插桩。
+- **形态三（超时）**：`ds-v3-mixed` 约 19 s 写完 6.7 GB dump 后卡死，被框架硬编码
+  `subprocess.run(..., timeout=600)`（`tileops/benchmark/msprof.py:569`）杀掉；2/2 次全量 attempt 均 600 s。
+- **对照（排除工具/算子/环境）**：同机 dense `kimi-k2-8k` msprof 成功；同算子 `-m smoke`（小 packed case）
+  msprof 成功（5.2 / 4.86 ms）；环境 152 G 磁盘可用、inode 1%、NPU 空闲。
+- **判别实验（证明与内核改动无关）**：不改文件，`importlib` 载入修复前内核
+  `history_version/_bwd_kernel_pre_dkfix.py`（`53967036…`）替换 wrapper 全局工厂，跑同一条 msprof 路径
+  ⇒ **同样 `exit -11`**（34 s，回退 events `latency_us` 140 934.9）；修复后 `1053425b` 同样 `exit -11`。
+- **影响**：该算子只能交 events 口径（host 事件、含 launch 开销）。同一批 case 相对 msprof kernel-only 高 ~2–7%
+  （8x4k 141 520 vs 132 053 / mixed 393 809 vs 384 707 / kimi 143 090 vs 137 447 µs）；events 的 run-to-run 噪声
+  实测 ±1–1.5%（同 case 同内核两次差 1.1%，反序对照 +0.58% 反向）⇒ **sub-1% 的回归判定在该算子上失效**，
+  +1.0…+3.0% 的「delta」全在噪声内。
+- **绕法与验收口径**：性能基线沿用 2026-11-26 的 msprof 报告；「修复无回退」只用 msprof 有效子集
+  （8x4k bf16 +0.18% / fp16 −0.15%）作证据；events 报告仅作「4 case 都有数、无非有限」的完整性证明；
+  pre/post A/B 至少两次且正反序各一次。
+- **工具链戳**：TileLang ascend 0.1.15 + CANN 9.2.1 / Ascend950PR_9579（dav-3510）/ driver 25.7.rc1.10，2026-12-01。
+- **occurrences = 1（未达 recurring）**：`8x4k`/`kimi`/`mixed` 是同一任务内的 workload，dense 与 varlen 同属
+  一个算子族、同一工具链实例——按「同一任务反复命中只计 1」记为单次，但影响面覆盖所有「大 packed case +
+  多 launch」的长序列反向算子。
+- **proposal（单次登记，影响面大，建议内部再复现一次后对外提，须用户批准）**：目标层 msopprof（DBI 插桩）。
+  诉求一句话：**DBI 插桩在 >100 ms / 多 launch 的大 kernel 上不崩，或 `msopprof op` 提供关闭 DBI 的采样开关**。
+  证据：上面三形态 + 判别实验（两版内核同崩）；影响：MLA-varlen-bwd 的 sub-1% 回归门禁失效、
+  `ds-v3-mixed` 整 case FAILED；建议上游动作 ① 修 `BinaryInstrumentation` 在超大 kernel 上的 symbol dump /
+  function-context 分配；② 暴露 DBI 开关（当前 `msopprof op --help` 无该旋钮）并把 600 s 超时变成可配置；
+  ③ 让「插桩失败」与「kernel 失败」在报告层可区分（当前一个判 FAILED、一个回退 events 仍记 valid）。
+  外部 issue 发布须用户批准。
+
+## CG-950-plan-update-pass-absent —— 0.1.15 wheel 没有 `PlanAndUpdateBufferAllocationLocation` 及其 pass key（2026-12-01，纠正性事实）
+
+- **层**：TileLang 前端（`PassConfigKey` 枚举）+ npuir pipeline（pass 是否在链上）。平台 lock 记录的
+  **0.1.15 wheel**（`/workspace/venv-ascend950/lib/python3.12/site-packages/tilelang`）与仓库 dev root 源码树
+  （`tilelang/`）**不是同一套 pass 集合**。
+- **静态核验（本次逐项枚举/grep，非推演）**：0.1.15 wheel 的 `PassConfigKey` 共 **59** 个成员，
+  `TL_ENABLE_PLAN_AND_UPDATE_BUFFER_ALLOCATION` **不存在**（含 `PLAN` 的只有 `TL_ENABLE_REDUCER_PLAN_VERBOSE`
+  与 `TL_ENABLE_VECTORIZE_PLANNER_VERBOSE`），`NPUIR_ENABLE_AUTO_MULTI_BUFFER` 同样不在该 wheel 中；
+  wheel 的 `tilelang/ascend/pipeline.py` **没有** `PlanAndUpdateBufferAllocationLocation`（只有 `LowerOpaqueBlock` 等）。
+  对照 dev root：`tilelang/transform/pass_config.py:45` 定义该 key，`tilelang/engine/phase.py:151` 在
+  `pass_ctx.config.get("tl.enable_plan_and_update_buffer_allocation", True)` 下调用该 pass —— **默认开启**。
+- **运行期硬证据**：0.1.15 解释器下取该 key 直接
+  `AttributeError: type object 'PassConfigKey' has no attribute 'TL_ENABLE_PLAN_AND_UPDATE_BUFFER_ALLOCATION'`；
+  溯源 `examples/TileOPs/reports/tileops/2026112{3,4,9}_*_SSDChunkCouplingFwdOp/` 的 `run.json`+`report.md`
+  逐次记录（工作区归档，允许失效；同一 case 4 例全失败）。所以这个 pass_config 在 wheel 上**不是「关掉了
+  planner」，而是「写不出来」**；在 dev root 上它则是**默认开着**的开关。
+- **受影响的仓库内写点（5 处 .py = 2 个 kernel × 双镜像 + 1 个 example，均为 `…: False`）**：
+  `examples/TileOPs/tileops/kernels/mamba/ssd_chunk_scan/ssd_chunk_scan_kernel/_ssd_chunk_scan_fwd_kernel.py:194`、
+  同目录 `perf_opt/_ssd_chunk_scan_fwd_kernel.py:213`、
+  `examples/TileOPs/tileops/kernels/attention/multi_head_attention/multi_head_attention_kernel/_gqa_prefill_fwd_kernel.py:236`、
+  同目录 `perf_opt/_gqa_prefill_fwd_kernel.py:354`、
+  `examples/deepseek_v4/example_sparse_attn_kernel_highperf.py:16`。
+- **为什么这条要上报**：上述 kernel 的 DESIGN/opt_log 里「planner / auto-multi-buffer 已关闭，所以显式
+  workspace 安全」（PL-1.16 / Expert 硬边界族）的表述，其**运行前提只在 dev root 成立**。任何以「该 pass 已关」
+  为前提的性能或正确性结论，须先声明跑的是哪套 tilelang（`tilelang.__file__`）、该 key 是否存在。
+- **附带负向结果（同轮实测）**：`TL_DISABLE_SHARED_MEMORY_REUSE=True` 对 MLA `dk` NaN **无影响**
+  （输出与默认设置逐位相同）⇒ 该 NaN 不是 shared-memory 复用别名冲突，不要沿这个方向排查。
+- **边界**：本条不否定该 pass 在 dev root 上的存在与效果，也不否定 `NPUIR_ENABLE_AUTO_MULTI_BUFFER` 在 Expert
+  形态的用途；只陈述「哪套实现里有它、wheel 上没有」以及由此产生的证据链缺口。
+- **工具链戳**：TileLang ascend 0.1.15 wheel（59 成员）vs dev root 源码树，CANN 9.2.1 / Ascend950PR_9579，2026-12-01。
+- **occurrences = 1**（同一轮核验 + 同一算子族的报告记录），但**影响 3 个算子已发表结论的适用域**，按高优先级处理。
+- **proposal（recurring 判据不足但影响面大，须用户先确认口径再定是否对外）**：目标层 TileLang 发布/文档。
+  诉求一句话：**`PassConfigKey` 成员表跨实现一致（或在文档/发布说明里冻结 0.1.15 的成员表），并给 npuir pass
+  清单一份版本化说明**。证据：wheel 59 成员且无该 key；`ascend/pipeline.py` 无该 pass；SSDChunkCoupling 报告
+  的 AttributeError。影响：kernel 侧「关闭 planner」写法在 wheel 上不可用、在 dev root 上默认开启，同一份 kernel
+  在两条链路上语义不同。建议上游动作 ① 文档明确「0.1.15 无此 key」；② 或补齐开关并保持向后兼容；
+  ③ 发布说明列出 pass 集差异。外部 issue 发布须用户批准。
+
+## CG-950-ub-alloc-shift-tail-residue —— UB 分配计划随无关改动平移，末 key block 读到 `0x7fffffff` 残留（planner 层，未定位到具体 pass）
+
+- **缺什么能力**：无法固定或查询 UB 分配计划。UB buffer 的落位（byte offset 与复用重叠）会因**源码中无关的
+  指令形态变化**（本例：epilogue 改成 SIMD 块尾 cast）整体平移，源码侧没有固定手段；平移后某个 buffer 的初值来自
+  残留，算子不可控。
+- **实测（dense，`S_kv ∈ 993…1056` 尾几何）**：坏值**不是算术 NaN**而是**单一 bit pattern 的残留字**——9 216 个
+  cell 只有 1 种取值，bf16 `0x7fff` = fp32 `0x7fffffff`；相邻正常 tile 数值正常 ⇒ 末 key block 的 dK 暂存拿到
+  未初始化 fp32。与输入无关（seed 1/2/3 坏 cell 数相同）、同进程两次逐位相同、跨进程/跨几何位置不同。
+- **生成码逐条否证**：extent 常量越界（否证——块尾是行内常量 48 行，写回才带运行期行数）、`vcvt/vsts` 语义/越界
+  （否证——`dv` 同形指令逐位正确）、事件 id/同步缺失（否证——85 notify / 85 wait 与 intra-core event id 逐条一致）、
+  UB 容量溢出（否证——≈155 KB < 248 KB）。**唯一真实码级差异 = UB 分配计划平移 +24,576 B**：`out_v`
+  79 872 → 104 448、`st_u1/dp_u1` 移到 79 872..104 448、`lse_u/dlt_u` 129 536 → 154 112。
+- **源码守卫无效**：把最后一个 key tile 整块回落到原 SIMT cast 后，生成码确实是 `if (block_idx==10) simt`，
+  但结果**仍**是同一坏区、`dk` crc 与未守卫版**完全相同** ⇒ 垃圾在 cast **之前**已在 `tail_u`/`dk_c` 里，
+  块尾 cast 只是如实窄化。「仅严格内部块走 SIMD」的更严守卫在 `S=1008` 仍 9 216 非有限 cell（gate 不过）。
+- **判据补充**：末块即使是**整块**也不安全（`S_kv=1056=11*96` 失败、`2016=21*96` 干净）⇒ 不是「是否整除」。
+- **当前唯一绕法**：整体回滚到 SIMD 块尾之前（`51dc0e81…`；回滚后同几何 0 非有限、两进程 crc 相同），
+  并把尾几何扫描（`S=992/1000/1008/1016/1024/1032/1056…`）作为采纳门禁。
+- **同类条目合并**：与 legacy 登记簿 `.agents/evolution/capability-gaps.md` 的 **CG-2026-0008**（BishengIR per-AIV
+  UB 分配差、无逐 buffer 分配清单查询）属同一能力类——「UB 分配计划不可见、不可固定」；那条是 910B2C 上的
+  **差值**形态（×1.10–1.12），本条是 950PR 上的**平移**形态。两者合并到本条 proposal。尾 lane 未定义这一旁证机制
+  见 [TRAP-950-partial-gm2ub-load](traps-950pr-store-copy.md)。
+- **工具链戳**：TileLang ascend 0.1.15 + CANN 9.2.1 / Ascend950PR_9579，
+  `7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa`，2026-11-30。
+- **occurrences**：本条形态 **1**（dense 单任务、多几何）；能力类按 legacy CG-2026-0008 的 2 任务判据已 recurring
+  ⇒ 合并后按 **recurring** 处理。
+- **proposal（recurring 类，须用户批准后对外）**：目标层 BishengIR（UB 分配计划可见性与可固定性）。诉求一句话：
+  **提供逐 buffer 的 UB 分配清单（名/偏移/尺寸/复用关系）与冻结分配计划的开关，使无关改动不再静默平移落位**。
+  证据：本条 +24 576 B 平移与 `0x7fffffff` 残留（三版生成码对照）+ legacy CG-2026-0008 的差值与「预算表 ≠
+  可编译证明」。影响：一个已采纳的 −15% 级 SIMD epilogue 优化因此整轮回滚，且无源码级绕法。建议上游动作
+  ① `--dump-ub-allocation` 逐 buffer 清单；② 冻结分配计划选项（供 A/B 与回归用）；③ debug 模式把 UB 预填
+  sentinel，使残留可检测。issue 草稿（`[npuir]` 前缀，须用户批准后建）：`[npuir] UB 分配计划随无关改动平移、
+  末块残留学 0x7fffffff；无逐 buffer 清单、无固定分配选项`。
