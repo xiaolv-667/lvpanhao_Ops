@@ -95,6 +95,7 @@ description: "对 Stage 1 产出的算子设计文档（DESIGN.md）进行风险
 | Golden 函数 | §8.1 含 PyTorch 参考实现草案 |
 | L0 测试计划 | §8 含 L0 门槛测试计划：具体规则 shape（block 整除）、dtype、按算子类别的精度标准（atol/rtol） |
 | 精度标准 | 按 dtype 给出 atol/rtol（fp16 默认 1e-2，fp32 默认 1e-4） |
+| bf16 输出门禁 | bf16 输出（softmax 权重加权类尤甚）的 §8.2 门限须评估 golden 自身「P 量化到输入 dtype 的 1-ulp 翻转」在窄域大 \|v\| 位形下的放大：tier-2 绝对下限取 `max(5e-3, 2·flip_rel·vmax)`（bf16 randn 域 ≈4e-2）；未重校门禁前的过渡机制 = tier-3 窄域分类（发生率 ≤0.01% + 放大包络 `2·flip_rel·\|v\|max` + lse 门不受影响 + 逐例上报——丢 mask 类真实缺陷 79.8% mismatch 仍为响亮失败）。定位侧以元素级 fp64 对照判偏离侧（实证 kernel 4.3e-4 vs golden 5.8e-3：golden 是偏离方）；定征顺序见 `tilelang-error-fixer` skill「Precision failure triage order」〔合入台账：证据 1/2，经用户豁免合入（2026-12-01，aging33 Batch 3，`tier: 1-exempt (user-approved 2026-12-01)`）；origin_task: multi_head_attention-_gqa_prefill_fwd_kernel-20260907T115424Z；toolchain: tilelang dev root build 2026-09-07（HEAD 21586b5）+ CANN 8.5.0 + Ascend910B2C〕 |
 
 ### 维度 7：完整性与一致性（建议级）
 

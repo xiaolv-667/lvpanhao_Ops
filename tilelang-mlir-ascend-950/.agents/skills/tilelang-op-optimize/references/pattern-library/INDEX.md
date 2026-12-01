@@ -47,6 +47,7 @@
 | PL-1.14-mte3-strided-ws | 跨引擎 ws 中继写侧必须块连续（band 化 MTE3 3× 回退；读侧逐块入 L1 band 列偏移区两全） | verified |
 | PL-1.19-scatter-col-write-amplification | (M,1) 列切片 UB→GM 写 42× 放大 → 扁平 chunk-major 连续写 | verified |
 | PL-1.20-nsplit-perrow-partial | Expert 单 launch N-split：per-row partial + block_barrier + lane-0 dim-0 merge（小 M、大 N；tn/num_blocks 按单波 V-core 利用率调优） | verified |
+| PL-1.21-vec-persistent-template | 纯 Vector 一维逐元素 persistent 模板：核数 `min(ceil(N/block), aicore×2)` + `T.serial` 静态边界 grid-stride + 尾块零起点切片 | verified |
 
 ### attention.md — Expert persistent / attention 族
 
@@ -54,7 +55,7 @@
 |----|--------|------|
 | PL-1.7-expert-persistent-boundary | Expert persistent vs 简单 tiling 收益分界：长 KV 1.57–1.63x 提速、短 KV ~1.31x 回退 | verified |
 | PL-1.8-bf16-cube-direct | bf16 Cube 直连链实测可用且无延迟税（含两轮负向断言被推翻的证伪更正） | verified |
-| PL-1.9-blockwidth | 块宽摊减律 + cbuf 硬上限 + wide 单槽 + 工厂分派 + H=1 任务平衡 | verified |
+| PL-1.9-blockwidth | 块宽摊减律 + cbuf 硬上限 + wide 单槽 + 工厂分派 + H=1 任务平衡 + 多槽装载尾块守卫不变式 | verified |
 | PL-1.9-hardlimits | 第二轮硬上限测绘：L0C/L1 端口/发射/fabric 常数 + f16 softmax 链（数字见条目） | verified |
 | PL-1.9-twophase | 两相位重构达标 + morph 阶梯方法 + causal 域画像与宽块解锁反转（第五轮） | verified |
 | PL-1.11-causal-mask-scalartrap | 第五轮 causal 域 14.2x：vcmp int16 全形态标量化陷阱 + 算术惩罚掩码 + zbuf l1_b 零初始化（NaN 边界）+ UB ×1.10–1.12 开销 | verified |

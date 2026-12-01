@@ -24,6 +24,34 @@ Before answering, follow AGENTS.md section "Docs Auto Routing Rules (Mandatory)"
 4. Capture evidence: logs, IR snapshot, failing stage
 5. Propose minimal patch and validate
 
+## Precision failure triage order
+
+For a precision-class failure, run this order before touching partitioning,
+tiling or memory-level structure — it is what separates a rounding-path
+property from a structural defect (cost in the source task: an entire
+investigation pass over the wrong axis):
+
+1. **dtype isolation** — record which dtype fails and which pass bit-exact.
+   All dtypes failing points to a structural / synchronization defect
+   (tiling, flags, memory level); a single sub-fp32 dtype failing points to
+   the statistics of the rounding path.
+2. **Independence check** — if the violation rate is invariant across shape /
+   `block_size` / core count, the defect is a pure rounding-path property and
+   tiling, core split and synchronization are excluded from the search.
+3. **golden opmath domain probe** — a few lines of script establish the actual
+   compute domain of the golden (e.g. a torch CPU op is commonly fp32 opmath +
+   a single round-back for fp16); only then choose kernel-native domain vs
+   fp32 transit (`pattern-library` PL-1.17).
+
+Practice evidence (merged 2026-12-01 with user exemption, evidence 1/2,
+`tier: 1-exempt (user-approved 2026-12-01)`; originally queued as
+VP-2026-0006, target this section's skill): lerp_tensor Stage 3 —
+fp16 ≈0.125 % violations, bf16 bit-exact, fp32 all pass, violation rate
+independent of shape, while the initial suspicion was the partitioning /
+core-split path. Source: task
+`lerp_tensor-_make_lerp_tensor_kernel-20260907T010433Z`; toolchain
+tilelang-mlir-dev dev root build (2026-09-07) / Ascend910B2C / CANN 8.5.0.
+
 ## NPUIR-specific checks
 
 - verify default vector API style uses v-prefix ops

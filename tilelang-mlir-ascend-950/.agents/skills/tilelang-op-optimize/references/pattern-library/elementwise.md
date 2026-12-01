@@ -19,7 +19,7 @@ repro: repro-missing
 
 - **copy-only 探针标定法**：与目标 kernel 同结构（同 persistent/分块/映射）的 3 载入 + 2 vadd 保活（DCE-proof）+ 1 写出探针，一步判定计算链暴露量。lerp_tensor（3 输入 1 输出，7-pass fp32-transit 链）：≥16M 全 dtype delta ≤1.1us（16M 仅 0.34us）——**auto multi-buffer 将全部向量 pass 隐藏于 MTE2 窗口内**，计算链优化在该区间 ROI≈0，直接进入搬运效率维度。
 - **MTE2 有效带宽随总流量退化**（4-set 轮换，fp16 bs4096，48 vector core）：1M 33.9 → 16M 30.2 → 64M 20.9 → 256M 18.4 GB/s/core；256M 的 3:1 R/W 混合全流量 ~1.26 TB/s 为该设备地板——**"~1.8 TB/s 峰值参考"对混合读写流量不可达**（不要据其估算大 N headroom）。1M 档读带宽含 L2 成分。
-- **访问模式**：grid-stride（48 核聚集于 48×tile 移动窗口）实测优于每核连续分块 +3.2%（256M）——HBM 混合流下聚集窗口访问更优，"连续流 DRAM 局部性"直觉反向（详见 bottleneck-patterns BP 候选）。
+- **访问模式**：grid-stride（48 核聚集于 48×tile 移动窗口）实测优于每核连续分块 +3.2%（256M）——HBM 混合流下聚集窗口访问更优，"连续流 DRAM 局部性"直觉反向（本条即该 BP 视图的承载处；对应提案 VP-2026-0004 于 2026-12-01 因与 PL-1.6 重复而拒绝，不单独立条）。
 - **标量削减判定式**：mte2_ratio ≥0.95（搬运饱和）时 per-tile 标量/分支开销已被隐藏——静态尾块（去 T.min）全档 tie/-0.6%，guard-free 预判 <0.3%；此类优化仅在 mte2_ratio <0.9 的流水浅区（如 1M 档 0.70–0.84）可能有收益。
 - 溯源：lerp_tensor optimize 任务（2026-09-07），`examples/TileOPs/tileops/kernels/elementwise/lerp_tensor/lerp_tensor_kernel/perf_opt/opt_log.md`；tilelang 0.1.2+ed787bb / Ascend910B2C / CANN 8.5.0。
 
@@ -146,3 +146,27 @@ N-split fused 分支须以 `TILELANG_ASCEND_MODE=expert` 编译；其他不依�
 
 `tn` 与 `num_blocks` 是该结构的调优参数：默认应让 `nchunk` 落在单波、且
 V-core 利用率合理的区间；需针对目标形状和当前工具链以完整单 launch 路径测量。
+
+---
+
+id: PL-1.21-vec-persistent-template
+kind: pattern
+family: [elementwise, vector]
+apis: [T.Kernel, T.serial, T.copy, T.min]
+dtype: [fp16, bf16, fp32]
+device: 910B2C
+status: verified
+origin_task: lerp_tensor-_make_lerp_tensor_kernel-20260907T010433Z（Stage 1 分核三要素 + Stage 4 persistent/grid-stride 实测）
+toolchain: tilelang-mlir-dev dev root build（2026-09-07）/ Ascend910B2C（aicore=24，纯 Vector 翻倍 48 vector cores）/ CANN 8.5.0
+repro: repro-missing
+---
+
+### 1.21 纯 Vector 一维逐元素 persistent 模板（核数 / grid-stride / 尾块零起点切片）
+
+- **核数**：`num_kernels = min(ceil(N/block_size), aicore×2)`——纯 Vector kernel 取 48（24×2）；物理核数与纯 Vector 翻倍规则见 ascend-constraints.md「物理核数限制」行（本条只交叉引用，不重复）。
+- **核内循环**：`T.serial(ceil(num_logical/num_kernels))` 静态边界（N 由工厂特化保证编译期常量，可直接 `T.ceildiv` + `min` 求值——host 层常量折叠，见 PL-1.5）；`block_id = i×num_kernels + cid`，`if block_id < num_logical` 屏蔽越界。该映射即 grid-stride 的聚集移动窗口，访问模式数据与反直觉结论见 PL-1.6。
+- **尾块**：`tail = T.min(block_size, N−t0)`，零起点切片 `T.copy(x[t0:t0+tail], x_ub[0:tail])`——v-prefix 整 buffer 操作对 UB 陈旧段一并计算、只拷出 `[0:tail]`，正确性无碍（官方先例 `examples/elementwise/vec_add_1d.py` 尾块处理段）。
+- **提取期口径**：TileOPs wrapper 的 E3/E4 适配注释（`threads=` 取代一类）是提取期笼统预估，核数 / grid 取值以 DESIGN.md 分核三要素为准（`threads=` 在 npuir 无效果，见 traps-compiler.md TRAP-threads-kwarg-noop）。
+- **实测**：persistent nc=48 在 lerp_tensor 全档贴 copy 地板（copy-only 探针 delta ≤1.1µs @16M）；grid-stride 为实测最优访问模式。
+- 溯源：lerp_tensor Stage 1/4（2026-09-07），`examples/TileOPs/tileops/kernels/elementwise/lerp_tensor/lerp_tensor_kernel/perf_opt/opt_log.md`。
+- 合入台账：证据 1/2，经用户豁免合入（2026-12-01，aging33 Batch 3，`tier: 1-exempt (user-approved 2026-12-01)`）。

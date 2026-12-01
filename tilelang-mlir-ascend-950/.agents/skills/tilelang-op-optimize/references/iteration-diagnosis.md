@@ -139,6 +139,17 @@ current best 是哪个版本
 
 **续调任务（基线 = 上轮终值）的额外前置**（2026-09-09 attention expert 第二轮实证）：开调前完成两项复核——① 上轮交付测试驱动完整性：确认 run/case 分派逻辑与上轮终版一致（用户可能手改交付物——实证：run_fa_tuned 仅余 1 case、main 绕过 `--level` 分派；恢复后 `--level all` 全过再开调）；② 基线重采对账：重采上轮终值 workload 与上轮记录对账，偏差 ≤ 噪声阈值（实证 4 case ≤0.4%）才算谱系/环境一致，超阈值先查谱系与环境再开调。
 
+### 精度失败的误差结构定征
+
+精度 FAIL 的误差**空间分布**是「竞态 / 同步缺陷」与「系统性状态缺陷」的判别器（2026-09-09 attention expert 第二轮实证）：
+
+- **全块均匀且可复现**（各块 / 各核一致）→ 排除竞态假设，指向跨迭代状态覆盖：online 递推的 rescale 因子（running max/sum 的 α、ell）在流水 deferral 生命周期内被后继迭代写入（v10_dp 首版：alpha/ellcur 跨 defer-2 生命周期被 V1(j) 覆盖）。
+- **部分核 / 非确定分布** → 竞态 / 同步方向（flag 协议、握手窗口）。
+- 修复形态：递推状态跨 deferral 按流水深度 ping-pong 多路；v-op codegen 拒绝多维 UB 切片操作数，平铺多 buffer + 运行时索引三分支是合法形态（pattern-library §1.9 `sync_block_wait` 行）。
+- 与元素级 fp64 对照法的关系：先判分布定缺陷类别，再下钻元素级对照定偏离侧（互补，非替代）；定征顺序（dtype 隔离 → 无关性 → golden opmath 域）见 `tilelang-error-fixer` skill「Precision failure triage order」。
+
+〔合入台账：证据 1/2，经用户豁免合入（2026-12-01，aging33 Batch 3，`tier: 1-exempt (user-approved 2026-12-01)`）；origin_task: multi_head_attention-_gqa_prefill_fwd_kernel-20260909T033622Z；toolchain: tilelang 0.1.2+3a214cde7aa4f54fc4a103f0f324a43341122d68 / CANN 8.5.0 / Ascend910B2C / 2026-09-09〕
+
 ### 分区域调优的诊断顺序（PL-950-region-roofline-triage）
 
 一次任务同时覆盖多个 shape 区域（大 / 中 / 小，或按 dtype 分区）时，第三轮 6 个任务的共同有效顺序是下面四步。
