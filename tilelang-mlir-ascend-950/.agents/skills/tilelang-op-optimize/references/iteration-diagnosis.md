@@ -117,6 +117,14 @@ Task Duration 与理论时间差距
 - 尾块与分支：是否存在明显 tail block、mask、if branch 或空 block。
 - 冗余访问：是否有中间结果写回 GM 后又读回，或重复读取同一批 GM 数据。
 
+### 参考实现对照（morph ladder）
+
+仓库内存在同族参考实现（`examples/` 同 API 结构先例）且本方 kernel 结构移植/重写后性能显著不达预期（>1.3x）时，在逐项排查 op 形态 / pass_configs / 装载写法（含逐字转录参考 body）均无差异后，**优先切换 morph 阶梯定位，不在形态学排查上继续消耗实验分支**（2026-09-09 attention expert 第三轮实证：4 个形态学分支 no_gain 后 morph 阶梯一轮定位毒化点；且 `[DESIGN_LIMIT]` 地板归因若做此对照，-20% transpose 毒化税在第二轮即被发现）：
+
+1. 在参考实现上逐级叠加本方契约增量（输入布局 → 输出契约 → 逐 op），每级一个实测点，二分定位差异源——**单 op / 单开关的无罪结论不可外推为组合无罪**（编译级阈值效应：活跃源 transpose 单 op 无罪、死源无罪、4 个平凡 vadd 无罪，任意含活跃源 transpose 的组合全部 2.6x 劣化，pattern-library §2）。
+2. 对照点分级：契约级（输入/输出布局）先于 op 级；write-only 探针（只写不算）区分「计算成本」与「数据流形态触发」。
+3. 纪律：perf-only 探针（故意破坏输出只测性能）在记录中显式标注；morph/探针脚本与实测点矩阵记入 opt_log 当轮（perf_records.jsonl 不收录非本算子 dispatch 的探针行）；scratch 探针结论须镜像回 opt_log 才可作为证据引用。
+
 ### 已知迭代结论
 
 每轮必须读 `opt_log.md` 中已有结论：
@@ -128,6 +136,8 @@ Task Duration 与理论时间差距
 current best 是哪个版本
 本轮 profile 相比上一轮 profile 哪些指标发生变化
 ```
+
+**续调任务（基线 = 上轮终值）的额外前置**（2026-09-09 attention expert 第二轮实证）：开调前完成两项复核——① 上轮交付测试驱动完整性：确认 run/case 分派逻辑与上轮终版一致（用户可能手改交付物——实证：run_fa_tuned 仅余 1 case、main 绕过 `--level` 分派；恢复后 `--level all` 全过再开调）；② 基线重采对账：重采上轮终值 workload 与上轮记录对账，偏差 ≤ 噪声阈值（实证 4 case ≤0.4%）才算谱系/环境一致，超阈值先查谱系与环境再开调。
 
 ### 分区域调优的诊断顺序（PL-950-region-roofline-triage）
 

@@ -40,7 +40,7 @@ TileOPs 迁移/集成场景读取迁移后的 benchmark 参数化入口，展开
 perf_opt/profiles/{profile_stage}/{kernel_id}/{workload_id}_{candidate_id}/
 ```
 
-新建 平台采集工具 输出目录后，先确保 group/other 不可写，例如 `chmod 700 {output_dir}`；否则某些环境会拒绝采集或写入失败。
+新建 平台采集工具 输出目录后，先确保该目录**及其父目录**（至少直接父目录）group/other 不可写，例如 `chmod 700 {output_dir}` 并同步检查父目录；平台采集工具的权限校验覆盖父目录——仅叶子目录 700 而父目录 group-writable 时采集仍被拒（2026-09-08 expert Stage 4 实证：8/8 baseline 首采失败，父目录收紧后一次通过）。
 
 如果 平台采集工具 在输出目录下生成 `OPPROF_xxx` 子目录，记录实际 `raw_profile_dir`。
 
@@ -90,3 +90,15 @@ perf_opt/logs/{profile_stage}/{run_id}.log
 ```text
 PERF_DATA_COLLECTED
 ```
+
+---
+
+## 6. 探针 kernel 测硬件上限（DESIGN_LIMIT 证据 / 设计空间测绘）
+
+适用：调优目标涉及硬天花板判定（设计层归因、`[DESIGN_LIMIT]` 反馈、结构方向投入前的可行性测绘）时，在迭代候选之外用探针 kernel 把硬件/编译器上限测成可算术的数字。标准形态（2026-09-09 attention expert 第二轮实证：一轮测绘直接支撑 `[DESIGN_LIMIT]` 判定）：
+
+1. **复刻目标数据流的最小探针**：与目标 kernel 同结构的装载/gemm/访问模式，多模式对照（single / shared / distinct / ping-pong 双槽）区分 fabric、端口、容量因子——四模式同耗时 ⇒ 端口读写串行（双槽不能解除），非 fabric 争用。
+2. **编译失败报错反推容量上限**：刻意压限触发 BishengIR `overflow, requires N bits while M bits available` 报错（L0C cc / L1 cbuf / UB），从报错文本反推硬容量与 bm/bn 联合约束式。
+3. **真实 kernel 计数器反推双证**：探针值须与真实 kernel 的平台采集计数器反推值互证（如 L1 r+w 流量 ÷ (mte2+mte1) 时间 = 端口带宽）；单源探针结论降级为待证。
+4. **探针纪律**：跨引擎探针必须带 Cube→Vector flag 同步（缺同步的数值崩坏是探针自身竞态而非 API 缺陷，pattern-library §1.9）；探针 kernel 保留 ≥1 个输入 tensor（§2 零输入行）。
+5. **归宿**：探针结论回写 pattern-library §1（数据侧）；触及编译器能力缺口时登记 `.agents/evolution/capability-gaps.md`；探针 kernel 脚本与日志入 `perf_opt/logs/`（jsonl 不收录非本算子分支的探针行，证据存日志与 opt_log 当轮表）。

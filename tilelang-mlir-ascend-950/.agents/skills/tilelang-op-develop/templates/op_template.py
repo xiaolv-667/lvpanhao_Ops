@@ -48,6 +48,12 @@ def add_kernel(M, N, block_M, block_N, in_dtype="float32", out_dtype="float32"):
 
 
 # ---------- hierarchical testing ----------
+# Case-signature rule: when a kernel's case parameters grow beyond ~4
+# positional args, or contain several same-type integers (shape / dims /
+# head counts), pass them as kwargs (or wrap a case tuple) at every call
+# site -- transposed positional args (heads<->seq) pass silently on
+# all-MHA shapes and only crash on GQA/dispatch variants (2026-09-07
+# attention expert task: 2 of 13 hand-written calls transposed).
 def _run_case(M, N, dtype, tag):
     a = torch.randn(M, N, dtype=dtype, device="npu")
     b = torch.randn(M, N, dtype=dtype, device="npu")

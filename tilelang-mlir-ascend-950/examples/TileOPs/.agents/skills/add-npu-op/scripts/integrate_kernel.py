@@ -425,6 +425,14 @@ def run(args):
         dst = target_dir / src.name
         integrated[src.stem] = dst
         print(f"[copy] {src} -> {dst}")
+        perf_dst = target_dir / "perf_opt" / src.name
+        if perf_dst.exists() and perf_dst.stat().st_mtime < src.stat().st_mtime:
+            print(
+                f"[warn] stale perf_opt lineage: {perf_dst} predates the "
+                f"baseline source {src}; it likely derives from a previous "
+                f"task lineage -- verify lineage (mtime / origin task) "
+                f"before activating the perf_opt import"
+            )
         design_src = find_design_doc(src)
         design_dst: Path | None = None
         if design_src is not None:

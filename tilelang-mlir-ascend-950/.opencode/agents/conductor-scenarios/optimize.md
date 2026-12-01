@@ -25,7 +25,7 @@ INIT --> TUNING --> 精度回归 --> DONE / FAILED
 ## 3. 预检必需字段（Primary 上下文收集，缺失时问用户）
 
 - kernel 路径（可自动定位，见 §2 两类目录规则）；
-- 性能目标类型 / 数值 / baseline（字段与默认值同 `conductor-scenarios/new-op.md` §5 调优必要信息收集表，缺省 `best_effort`）；
+- 性能目标类型 / 数值 / baseline（字段与默认值同 `conductor-scenarios/new-op.md` §5 调优必要信息收集表，缺省 `best_effort`）。**baseline 口径标注**：来自 Stage 5 bench（`prof_mode=events`，host 侧 wall、含端到端派发开销）的数值仅趋势参考、禁止作为 headroom 依据——kernel 时延唯一口径为平台采集工具的 kernel-only `Task Duration`（pattern-library §2 已弃用 event 口径；两口径方向可相反：lerp_tensor 2026-09-07 events 判 1M 慢于 torch、msprof kernel-only 判快 2.0–2.3x）；透传给 optimizer 的 events 基线须附此标注。
 - TileOPs 集成算子的 benchmark 参数化入口（`benchmarks/ops/bench_*.py::test_*`，定位到实际对应该算子的测试函数）；从迁移后的 benchmark 定位，无法确定或有多个候选而无法区分时先解决入口歧义，不得用 manifest 或 DESIGN.md 的 shape 代填；
 - 回归入口（见 §4）。
 

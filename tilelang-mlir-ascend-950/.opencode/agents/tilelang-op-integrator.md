@@ -59,6 +59,7 @@ Stage 1/3 产出的独立交付件（`examples/{op_slug}/{func}/DESIGN.md` 设�
 - 脚本末行输出 `[json] {...}` 摘要（含 `design_docs` 映射），捕获供日志。
 - 若脚本报 `[error]`（找不到 conductor 产物 / wrapper 缺 extracted import）：属集成前置条件不满足 → 返回 `[INTEGRATE_FAIL]` + 错误详情，不做手工绕过。
 - 若脚本报 `[warn] no DESIGN.md ...`（某函数产物目录无 DESIGN.md）：harness 流程不应出现（Stage 1 门禁保证存在）；出现时记录到 `integration_log.md` 的 issues 并继续，不手工补拷贝。
+- 脚本完成后、第二步 pytest 前，对集成的 kernel 文件执行 `bash format.sh --files <integrated files>`（TileOPs rule set B 对集成包生效，conductor 产物目录不受其约束）并修复 lint 违反（如 B023 循环变量闭包绑定用 default-arg 绑定：`def _to_npu(t, _dt=torch_dtype): ...`）；format/lint 修改记入 `integration_log.md` History（mod 条目）并在 `history_version/` 留 pre-fix 备份——幂等重跑 integrate_kernel.py 会整文件覆盖这些修复，重跑前须先备份；若修改触及 pytest 不覆盖的内嵌 L0 测试代码，须单独复跑内嵌 L0。
 
 ### 第二步：运行单算子 report
 
