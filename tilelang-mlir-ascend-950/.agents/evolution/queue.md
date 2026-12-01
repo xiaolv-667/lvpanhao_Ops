@@ -4332,6 +4332,35 @@ decided_by: evolver / human / -   # 裁决者
 - decided_by: -
 - decided_note: 证据来自同一算子族的两个任务（dense / varlen），按「不同任务」口径只计 1 次确认；目标文件为知识域（数据/陷阱类），达 2/2 后直接合入。
 
+## VP-2026-0192
+- type: R
+- title: 两处「见 negative-claim-evidence.md 第 6 条」指针已错指（第 6 条现为「能力级否定枚举路线集」）——语义所指「前序实证证据边界」从未落盘；校正 = 先落该条为 §2 第 8 条再统一改指针
+- evidence:
+  - 错指位 1：`.agents/skills/_shared/standards/perf-feedback.md` L14「实测外推的地板只对实测过的结构族有效（前序实证证据边界，见 negative-claim-evidence.md 第 6 条）」——2026-12-01 机械核对：该文件 §2 现为 1–7 条，第 6 条 =「能力级否定须写『已枚举路线集』」（VP-2026-0187 于 2026-12-01 合入占用），与句意不符
+  - 错指位 2：`.agents/skills/tilelang-op-optimize/SKILL.md` L117（简报所记 L116 因 VP-2026-0190 插入而 +1）同句同指，且额外挂「/ queue VP-2026-0025」——VP-2026-0025 至今 pending，属第二处悬空引用
+  - 校正选项核验（2026-12-01）：§2 第 5 条 =「代价类论断先查实测」，与「实测外推地板只对实测结构族有效」不是同一命题 ⇒ 直接改指「第 5 条」会二次错指；真正对应该语义的条文从未合入——其载体正是 aging 33 中的 VP-2026-0025（原拟编号恰为第 6 条，故两处指针在 2026-09-09 写作时「前瞻」指向它）
+  - 双重债务：本条与 VP-2026-0025（2026-12-07 到期）互为前置——只改指针不改内容 = 指向不存在的规则；只合内容不改指针 = 文档仍指错条
+- repro: `grep -n "negative-claim-evidence.md 第 6 条" .agents/skills/_shared/standards/perf-feedback.md .agents/skills/tilelang-op-optimize/SKILL.md` + `sed -n '9,18p' .agents/skills/_shared/standards/negative-claim-evidence.md`（当前 7 条，无「前序实证证据边界」条）
+- toolchain_stamp: none（文档一致性修正，无运行时依赖；核对于 2026-12-01，HEAD 14c44ef）
+- hardware_id: none
+- toolchain_id: ascend
+- target_doc: .agents/skills/_shared/standards/negative-claim-evidence.md（另两处指针同步改：perf-feedback.md L14、tilelang-op-optimize/SKILL.md L117）
+- delta: |
+    动作: update（推荐方案 A；方案 B 仅作备选，不推荐）
+    **方案 A（推荐，与 VP-2026-0025 合并处置）**
+    A1. `negative-claim-evidence.md` §2 在现第 7 条之后 add 第 8 条：
+        8. **前序实证的证据边界**：归档工件/前序任务的「N/M 实证通过」只证明其实测过的实现路径可行，不得外延为替代路径不可行——引用前序结论做负向断言时降级为「该路径已验证」并为替代路径另行举证；从前序任务继承的负向断言同样须亲自打开所引文档复核到具体表格行/限制条款（2026-09-07 attention expert 实证：bf16 负向断言跨两轮存活并驱动整条载体链重设计，文档 §2.2.1 实为 bf16 可用，推翻后直连形态 bf16/fp16 延迟差 ≤0.2%）。
+        定位锚: "7. **同仓同语义实现先检索**：下负面结论前，按能力语义（而非 API 名）在 ① pattern-library 条目、② `examples/` 下已生产采纳的 `perf_opt/` 实现、③ 本任务邻近 kernel 三处检索等价用法；检索结果与「不可表达」冲突时以实测实现为准，并把该实现作为等价路线证据引用。"
+    A2. `perf-feedback.md` L14 指针：`第 6 条` → `第 8 条`（定位锚: 该行原文「……（前序实证证据边界，见 [negative-claim-evidence.md](negative-claim-evidence.md) 第 6 条）：冻结设计族的局部地板 ≠ 绝对地板……」）
+    A3. `tilelang-op-optimize/SKILL.md` L117 指针：`第 6 条 / queue VP-2026-0025` → `第 8 条`（删去 queue 引用；定位锚: 「……实测外推的地板只对实测过的结构族有效（前序实证证据边界，见 negative-claim-evidence.md 第 6 条 / queue VP-2026-0025）：……")
+    **方案 B（备选，不推荐）**：不动内容，仅把两处指针改为「第 5 条 + 第 7 条」并注明「外推边界由两条例约束」——会在文档里写入一条不存在的对应关系，且 VP-2026-0025 到期后内容永久丢失。
+    验收：`grep -rn "第 6 条" .agents/skills/_shared/standards/perf-feedback.md .agents/skills/tilelang-op-optimize/SKILL.md` 为 0；`negative-claim-evidence.md` §2 条数为 8；`standards_check.py check` PASS（哈希锁仅该标准文件变更）。
+- status: pending
+- confirmations: -/-
+- created_by: evolver 2026-12-01 aging33 审批简报（BRIEF_2026-12-01_aging33 §4），用户口头同意补提案
+- decided_by: -
+- decided_note: Tier 2 人工门（改共享标准 + 两处 SKILL 指针）。E-4 预验证要求：副本 apply → `standards_check.py update` + `check`、`kb_lint --files` 三文件；A1 与 VP-2026-0025 同批执行时按「0025 内容 + 本条指针」一次落盘、一次快照，避免中间态（规则已落而指针仍指向第 6 条）。
+
 ## Decided（merged / rejected / expired / conflict 归档）
 
 ## VP-2026-0187
