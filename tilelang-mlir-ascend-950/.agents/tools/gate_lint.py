@@ -36,7 +36,13 @@ REPO_TOP_DIRS = ("docs", "examples", "testing", ".agents")
 
 PLACEHOLDER_PATTERNS = ("待补充", "待填写", "TODO", "FIXME", "{placeholder}")
 # Curly-brace groups containing CJK chars, e.g. "{算子名称}" / "{如: ...}".
-TEMPLATE_BRACE_RE = re.compile(r"\{[^{}\n]*[\u4e00-\u9fff][^{}\n]*\}")
+# CJK-brace groups that look like unfilled template slots. Set/math notation
+# with CJK members and list separators (e.g. "{零, 有限真实数据}") is legitimate
+# prose, not a template variable; likewise math superscript/subscript braces
+# (e^{...}, _{...}, _{\text{...}}): skip such groups before matching.
+TEMPLATE_BRACE_RE = re.compile(
+    r"(?<![\\^_])(?<!\\text)\{(?![^{}\n]*[,、;；∈≤≥])[^{}\n]*[\u4e00-\u9fff][^{}\n]*\}"
+)
 # Angle-bracket groups containing CJK chars — unfilled <...> template slots in
 # perf_feedback.md (whose schema template uses <...> placeholders).
 TEMPLATE_ANGLE_RE = re.compile(r"<[^<>\n]*[\u4e00-\u9fff][^<>\n]*>")
@@ -70,7 +76,12 @@ def _ref_path_failures(text: str, file_path: str, repo_root: str, rule_id: str):
     failures = []
     seen = set()
     for m in REF_PATH_RE.finditer(text):
-        token = m.group(0).rstrip(".,;:!?、。】")
+        # Strip anchor suffixes (path#heading / path::section) before the
+        # existence check; elided paths (examples/foo/...) are not concrete.
+        token = re.split(r"#|::", m.group(0), maxsplit=1)[0]
+        if token.endswith("...") or "/..." in token:
+            continue
+        token = token.rstrip(".,;:!?、。】")
         if token in seen:
             continue
         seen.add(token)

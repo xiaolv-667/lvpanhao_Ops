@@ -185,7 +185,7 @@ examples/{project}/{op}/                        # standalone / plain / optimize 
 
 1. 识别触发路径（A / B / C），提取 `design_error_summary`；备份当前 design：`cp DESIGN.md history_version/design_v{retry_count}.md`。
 2. `statectl fail <当前 stage> --dir ... --reason design_revision` —— 工具自动：置 `stage_status=failed`、`retry_count += 1`、置 `last_failure_reason=design_revision`、**清空下游 Stage 状态与重试计数**；若 `retry_count >= max_retry` 直接置 `phase=FAILED`、`failure_reason=BLOCKED_DESIGN`。
-3. 预算未超限 → `statectl start 1 --dir ...`（一次性修订通行证重入）→ 重新调度 designer（`mode=revision`），prompt 传入 `last_design_path` / `design_error_summary` / `revision_index` / `previous_revisions`（迁移任务另传 `source_op_path`，见 migration.md §5）→ 新 `DESIGN.md` 后按正常流程进入 Stage 2 重新检视（迁移任务 9 维度；所有任务含维度 8）。
+3. 预算未超限 → `statectl start 1 --dir ...`（一次性修订通行证重入）→ 重新调度 designer（`mode=revision`），prompt 传入 `last_design_path` / `design_error_summary` / `revision_index` / `previous_revisions`（迁移任务另传 `source_op_path`，见 migration.md §5）→ 新 `DESIGN.md` 后按正常流程进入 Stage 2 重新检视（迁移任务 9 维度；所有任务含维度 8）。修订调度 prompt 附加仲裁规则：① 前轮检视建议被后续轮次推翻时，显式标注「以最新轮为准 + 禁止恢复项」（如「严禁按第 1 轮建议③字面恢复」）——无此指令时修订者可能因「上一轮建议已被执行过」而复用错误公式（2026-09-07 attention expert 任务实证：误背书的 ceildiv 建议曾逐字固化进 v1）；② `design_error_summary` 的位置引用与 REVIEW.md 位置列表冲突时以 REVIEW.md 为准（或摘要只引问题编号不重复位置）——摘要位置笔误会误导修订定位。
 
 ### 边界与防护
 
