@@ -29,7 +29,7 @@ Use the platform's `stage_skills` for design, review, development and optimizati
 When a stage concludes that the selected toolchain cannot implement a required capability:
 
 1. Identify the missing capability and its compiler/runtime layer.
-2. Record or deduplicate the finding in the platform's `knowledge.capability_gaps` entry, following its schema.
+2. Record or deduplicate the finding in the platform's `knowledge.capability_gaps` entry, following its schema — **at discovery time, in the discovering stage**. A gap found by a probe in Stage 1/3/4 is written when the probe fails; naming it only inside the task's `opt_log.md` leaves the knowledge base blind to it until a later distillation pass, so the next same-family task re-discovers it. Deduplicate by capability (not by task): an existing entry gets an extra evidence line, and the recurrence count decides whether a capability-fill proposal is due (item 4).
 3. Cite applicable documentation or measured evidence; label an unverified assumption explicitly.
 4. A gap identified independently in two or more tasks is recurring and must produce a capability-fill proposal for the user. External issue publication requires user approval.
 5. Bind the conclusion to the toolchain version; re-verify after changes using the existing knowledge tools with the task directory.

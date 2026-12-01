@@ -4126,31 +4126,6 @@ decided_by: evolver / human / -   # 裁决者
 - decided_by: -
 - decided_note: 与 VP-2026-0082（T-4 结构分支手工 diff 边界）相邻：那条管「哪些实验不该脚本化」，本条管「脚本化时不能丢参数」。
 
-## VP-2026-0180
-- type: R
-- title: 能力缺口在发现当轮写入 `knowledge.capability_gaps`，不推迟到终态蒸馏——只写进任务 opt_log 的缺口在知识库里不可见
-- evidence:
-  - task mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（Stage 4 round 3）`perf_opt/opt_log.md` §6.2：三条缺口（Python SIMD 缺 fp32→bf16 窄化打包 / SIMT VF 宽度固定 8 B 且注解无效 / cast 只能发生在 VF 块内）已在任务内以「供平台 knowledge.capability_gaps」形式完整记录（含层、证据、绕法、版本绑定），但 `knowledge/capability_gaps.md` 在终态蒸馏之前无对应条目——下一条同族任务在设计期读不到
-  - 同批对照：task rope-RoPEFwdOp-20261126T080409Z / -20261126T095649Z 的 `opt_log.md` §5.3 两处「本轮拟新增 CONST-… 未完成写入」——同类推迟形态；本轮由终态蒸馏补登（CG-950-simd-narrow-pack-bf16 / CG-950-simt-vf-width-fixed）
-  - AGENTS.md「Compiler capability gaps」第 2 条已要求登记，但未规定登记时机；平台 `knowledge.capability_gaps` 的 schema 也无「何时写」字段
-- repro: 复现条件——任一 Stage 1/3/4 任务产出「工具链做不到 X」的结论后，检查 `knowledge/capability_gaps.md` 是否在任务结束前出现该 gap_id
-- toolchain_stamp: 流程规则（无运行时依赖）；证据环境 2026-11-26，tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579
-- target_doc: AGENTS.md
-- delta: |
-    动作: update
-    定位锚: "2. Record or deduplicate the finding in the platform's `knowledge.capability_gaps` entry, following its schema."
-    old 文本: |
-      2. Record or deduplicate the finding in the platform's `knowledge.capability_gaps` entry, following its schema.
-    new 文本: |
-      2. Record or deduplicate the finding in the platform's `knowledge.capability_gaps` entry, following its schema — **at discovery time, in the discovering stage**. A gap found by a probe in Stage 1/3/4 is written when the probe fails; naming it only inside the task's `opt_log.md` leaves the knowledge base blind to it until a later distillation pass, so the next same-family task re-discovers it. Deduplicate by capability (not by task): an existing entry gets an extra evidence line, and the recurrence count decides whether a capability-fill proposal is due (item 4).
-    动机: 本轮三条缺口在任务内已记录齐备，但知识库直到终态蒸馏才可见（同批另有两条「拟新增未写入」）；发现即写的成本是一段条目，延迟写的成本是下一条同族任务的设计期探针预算。
-
-- status: pending
-- confirmations: -/-
-- created_by: task round3-region-opt 2026-11-26
-- decided_by: -
-- decided_note: 与 VP-2026-0117（终态产物保全）互补：0117 管产物不丢，本条管知识在发现当轮可见；apply 时若 AGENTS.md 已改版，按当时原文重锚。
-
 ## VP-2026-0181
 - type: D
 - title: 950PR 上「4 B 读 + 2 B 写」纯逐元素流的聚合上限 = 1.51 TB/s（纯读 1.53 TB/s）；28 核与 56 核同速 ⇒ 聚合受限而非每核受限
@@ -4435,6 +4410,31 @@ decided_by: evolver / human / -   # 裁决者
 - created_by: task mla_varlen_bwd-20261201（Stage 5 round 1/2/3 三轮同源缺口）2026-12-01
 - decided_by: human
 - decided_note: Tier 2 人工门。与 VP-2026-0011（events 数据禁作 headroom 依据）、VP-2026-0110 族（多 kernel capture 结构性无效）互补：那两条管「口径不可比」，本条管「采集直接坏掉时怎么办」。能力侧的登记见 capability-gaps.md CG-950-msopprof-dbi-sigsegv。 | apply 2026-12-01：用户批准随「能力缺口族」批次合入（BRIEF_2026-12-01_gap_family §3 主推荐 0187+0190+0191，0180 单独 apply）。§8 预验证：锚命中 L75，插入点位于「第二步：运行单算子 report」列表内、调试闭环标题前；副本 standards_check PASS。落点 .opencode/agents/tilelang-op-integrator.md。
+
+## VP-2026-0180
+- type: R
+- title: 能力缺口在发现当轮写入 `knowledge.capability_gaps`，不推迟到终态蒸馏——只写进任务 opt_log 的缺口在知识库里不可见
+- evidence:
+  - task mla_dense_bwd-MLADenseBwdOp-20261126T113742Z（Stage 4 round 3）`perf_opt/opt_log.md` §6.2：三条缺口（Python SIMD 缺 fp32→bf16 窄化打包 / SIMT VF 宽度固定 8 B 且注解无效 / cast 只能发生在 VF 块内）已在任务内以「供平台 knowledge.capability_gaps」形式完整记录（含层、证据、绕法、版本绑定），但 `knowledge/capability_gaps.md` 在终态蒸馏之前无对应条目——下一条同族任务在设计期读不到
+  - 同批对照：task rope-RoPEFwdOp-20261126T080409Z / -20261126T095649Z 的 `opt_log.md` §5.3 两处「本轮拟新增 CONST-… 未完成写入」——同类推迟形态；本轮由终态蒸馏补登（CG-950-simd-narrow-pack-bf16 / CG-950-simt-vf-width-fixed）
+  - AGENTS.md「Compiler capability gaps」第 2 条已要求登记，但未规定登记时机；平台 `knowledge.capability_gaps` 的 schema 也无「何时写」字段
+- repro: 复现条件——任一 Stage 1/3/4 任务产出「工具链做不到 X」的结论后，检查 `knowledge/capability_gaps.md` 是否在任务结束前出现该 gap_id
+- toolchain_stamp: 流程规则（无运行时依赖）；证据环境 2026-11-26，tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579
+- target_doc: AGENTS.md
+- delta: |
+    动作: update
+    定位锚: "2. Record or deduplicate the finding in the platform's `knowledge.capability_gaps` entry, following its schema."
+    old 文本: |
+      2. Record or deduplicate the finding in the platform's `knowledge.capability_gaps` entry, following its schema.
+    new 文本: |
+      2. Record or deduplicate the finding in the platform's `knowledge.capability_gaps` entry, following its schema — **at discovery time, in the discovering stage**. A gap found by a probe in Stage 1/3/4 is written when the probe fails; naming it only inside the task's `opt_log.md` leaves the knowledge base blind to it until a later distillation pass, so the next same-family task re-discovers it. Deduplicate by capability (not by task): an existing entry gets an extra evidence line, and the recurrence count decides whether a capability-fill proposal is due (item 4).
+    动机: 本轮三条缺口在任务内已记录齐备，但知识库直到终态蒸馏才可见（同批另有两条「拟新增未写入」）；发现即写的成本是一段条目，延迟写的成本是下一条同族任务的设计期探针预算。
+
+- status: merged
+- confirmations: -/-
+- created_by: task round3-region-opt 2026-11-26
+- decided_by: human
+- decided_note: 与 VP-2026-0117（终态产物保全）互补：0117 管产物不丢，本条管知识在发现当轮可见；apply 时若 AGENTS.md 已改版，按当时原文重锚。 | apply 2026-12-01：用户批准**单独 apply / 单独快照**（BRIEF_2026-12-01_gap_family §3 主推荐 0187+0190+0191 同批已合入 `93a8b4f`，本条不入该批）。§8 预验证：锚命中 `AGENTS.md:32` 唯一（原文无 "at discovery time"）；副本 `/tmp/opencode/apply_preview_0180` 应用后 diff 恰一行改动；`standards_check.py check` ok（AGENTS.md 不在其扫描域〔standards 指纹 + `.opencode/agents` / `.agents/skills` consumers〕，属回归）。落点 `AGENTS.md:32` §Compiler capability gaps 第 2 条（编号 1–5 未变，无新编号）。
 
 ## VP-2026-0002
 - type: P
