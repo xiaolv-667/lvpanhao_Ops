@@ -1,0 +1,279 @@
+{
+  "schema": "stage4-workload-inventory-v1",
+  "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+  "op_name": "PagedKVCacheWriteFwdOp",
+  "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+  "generated_from": "tileops.manifest.load_workloads('PagedKVCacheWriteFwdOp') expanded by bench_paged_cache_write.py::_manifest_params: 7 workloads x dtype_combos = 10 parametrized cases; workload 0's three combos are pytest.mark.smoke, the other seven full -> 7 tune + 3 smoke, none skipped.",
+  "workloads": [
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+      "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+      "workload_id": "paged-write-smoke-float16-float16",
+      "label": "paged-write-smoke",
+      "marks": [
+        "smoke"
+      ],
+      "shape": [
+        5,
+        2,
+        64
+      ],
+      "dtype": "float16",
+      "params": {
+        "cache_shape": [
+          3,
+          7,
+          2,
+          64
+        ],
+        "cache_dtype": "float16"
+      },
+      "kind": "smoke",
+      "reason": "first workload -> pytest.mark.smoke; precision only",
+      "precision_pass": true
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+      "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+      "workload_id": "paged-write-smoke-bfloat16-bfloat16",
+      "label": "paged-write-smoke",
+      "marks": [
+        "smoke"
+      ],
+      "shape": [
+        5,
+        2,
+        64
+      ],
+      "dtype": "bfloat16",
+      "params": {
+        "cache_shape": [
+          3,
+          7,
+          2,
+          64
+        ],
+        "cache_dtype": "bfloat16"
+      },
+      "kind": "smoke",
+      "reason": "first workload -> pytest.mark.smoke; precision only",
+      "precision_pass": true
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+      "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+      "workload_id": "paged-write-smoke-bfloat16-float8_e4m3fn",
+      "label": "paged-write-smoke",
+      "marks": [
+        "smoke"
+      ],
+      "shape": [
+        5,
+        2,
+        64
+      ],
+      "dtype": "bfloat16",
+      "params": {
+        "cache_shape": [
+          3,
+          7,
+          2,
+          64
+        ],
+        "cache_dtype": "float8_e4m3fn"
+      },
+      "kind": "smoke",
+      "reason": "first workload -> pytest.mark.smoke; precision only",
+      "precision_pass": true
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+      "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+      "workload_id": "llama-8b-decode-bfloat16",
+      "label": "llama-8b-decode",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        64,
+        8,
+        128
+      ],
+      "dtype": "bfloat16",
+      "params": {
+        "cache_shape": [
+          4096,
+          16,
+          8,
+          128
+        ],
+        "cache_dtype": "bfloat16"
+      },
+      "kind": "tune",
+      "reason": "",
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+      "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+      "workload_id": "llama-8b-decode-float16",
+      "label": "llama-8b-decode",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        64,
+        8,
+        128
+      ],
+      "dtype": "float16",
+      "params": {
+        "cache_shape": [
+          4096,
+          16,
+          8,
+          128
+        ],
+        "cache_dtype": "float16"
+      },
+      "kind": "tune",
+      "reason": "",
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+      "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+      "workload_id": "llama-8b-prefill-bfloat16",
+      "label": "llama-8b-prefill",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        8192,
+        8,
+        128
+      ],
+      "dtype": "bfloat16",
+      "params": {
+        "cache_shape": [
+          4096,
+          16,
+          8,
+          128
+        ],
+        "cache_dtype": "bfloat16"
+      },
+      "kind": "tune",
+      "reason": "HBM/MTE2 bound at 42.7 us (~96% MBU); the 16-bit non-DMA SIMT path is unchanged by the fix",
+      "tuning_status": "no_gain"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+      "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+      "workload_id": "qwen3-235b-fp8-bfloat16-float8_e4m3fn",
+      "label": "qwen3-235b-fp8",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        4096,
+        4,
+        128
+      ],
+      "dtype": "bfloat16",
+      "params": {
+        "cache_shape": [
+          4096,
+          16,
+          4,
+          128
+        ],
+        "cache_dtype": "float8_e4m3fn"
+      },
+      "kind": "tune",
+      "reason": "quantised path already manual-synced; scalar is the required torch-semantics clamp (byte-exact contract), not vectorisable",
+      "tuning_status": "no_gain"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+      "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+      "workload_id": "gpt-oss-120b-bfloat16",
+      "label": "gpt-oss-120b",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        256,
+        8,
+        64
+      ],
+      "dtype": "bfloat16",
+      "params": {
+        "cache_shape": [
+          4096,
+          16,
+          8,
+          64
+        ],
+        "cache_dtype": "bfloat16"
+      },
+      "kind": "tune",
+      "reason": "16-bit non-DMA SIMT path; scalar 0.79 us is SIMT lane control, not a scalarised builtin; unchanged",
+      "tuning_status": "no_gain"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+      "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+      "workload_id": "odd-tokens-and-page-float16",
+      "label": "odd-tokens-and-page",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        7,
+        2,
+        64
+      ],
+      "dtype": "float16",
+      "params": {
+        "cache_shape": [
+          5,
+          7,
+          2,
+          64
+        ],
+        "cache_dtype": "float16"
+      },
+      "kind": "tune",
+      "reason": "1-row blocks are launch-floor bound (~1.9 us); manual-sync variant regressed to 2.22 us and was reverted; target 1.7 not reachable within the launch floor",
+      "tuning_status": "no_gain"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+      "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+      "workload_id": "qwen3-235b-fp8-fp16-float16-float8_e4m3fn",
+      "label": "qwen3-235b-fp8-fp16",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        1024,
+        4,
+        128
+      ],
+      "dtype": "float16",
+      "params": {
+        "cache_shape": [
+          512,
+          32,
+          4,
+          128
+        ],
+        "cache_dtype": "float8_e4m3fn"
+      },
+      "kind": "tune",
+      "reason": "quantised path; scalar dominated by the load-bearing clamp; 24-row byte scatter not vectorisable",
+      "tuning_status": "no_gain"
+    }
+  ]
+}

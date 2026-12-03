@@ -1,0 +1,737 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-30T06:51:57.278127+00:00",
+  "profiling_mode_requested": "msprof",
+  "environment": [
+    "- **Torch version**: 2.13.0+cpu",
+    "- **torch_npu version**: 2.13.0.rc1",
+    "- **NPU model**: Ascend950PR_9579",
+    "- **NPU count**: 1"
+  ],
+  "records": [
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-158d51ea59b2",
+      "config": {
+        "block_k": 128,
+        "block_m": 256,
+        "block_n": 256,
+        "down_bk": null,
+        "down_bn": null,
+        "down_ns": null,
+        "fuse_silu": true,
+        "gu_bk": null,
+        "gu_bn": null,
+        "gu_ns": null,
+        "num_stages": 3,
+        "region": "tiny",
+        "split_k": 1
+      },
+      "label": "1x7168x18432",
+      "params": {
+        "dtype": "bfloat16",
+        "hidden_states_shape": [
+          1,
+          7168
+        ],
+        "w_down_shape": [
+          7168,
+          18432
+        ],
+        "w_gate_up_shape": [
+          36864,
+          7168
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/gemm_nt_kernel_8gp_q5kf",
+        "bandwidth_tbs": 4.521382778012251,
+        "latency_us": 175.334,
+        "msprof": {
+          "captured_op_count": 2,
+          "captured_op_names": [
+            "gemm_nt_kernel",
+            "silu_mul_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 175.334,
+          "max_latency_us": 351.809998,
+          "min_latency_us": 3.677,
+          "op_name": "gemm_nt_kernel",
+          "sample_count": 3,
+          "t_op_breakdown": {
+            "gemm_nt_kernel": 527.143998,
+            "silu_mul_kernel": 3.677
+          },
+          "t_op_us": 530.820998
+        },
+        "prof_mode": "msprof",
+        "tflops": 4.521850000570341
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-158d51ea59b2",
+      "label": "1x7168x18432",
+      "params": {
+        "dtype": "bfloat16",
+        "hidden_states_shape": [
+          1,
+          7168
+        ],
+        "w_down_shape": [
+          7168,
+          18432
+        ],
+        "w_gate_up_shape": [
+          36864,
+          7168
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_65602_sd0x88o9",
+        "bandwidth_tbs": 4.4801418324043425,
+        "latency_us": 176.947998,
+        "msprof": {
+          "captured_op_count": 4,
+          "captured_op_names": [
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_65602",
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_66",
+            "Mul_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_8",
+            "Swish_299cf4d7f9ef0f745d89d88c666b45aa_high_performance_6"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 176.947998,
+          "max_latency_us": 340.779999,
+          "min_latency_us": 2.244,
+          "op_name": "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_65602",
+          "sample_count": 4,
+          "t_op_breakdown": {
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_65602": 340.779999,
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_66": 176.947998,
+            "Mul_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_8": 2.661,
+            "Swish_299cf4d7f9ef0f745d89d88c666b45aa_high_performance_6": 2.244
+          },
+          "t_op_us": 522.6329969999999
+        },
+        "prof_mode": "msprof",
+        "tflops": 4.4806047932794355
+      },
+      "tag": "torch"
+    },
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-7c06f86a85de",
+      "config": {
+        "block_k": 128,
+        "block_m": 256,
+        "block_n": 256,
+        "down_bk": null,
+        "down_bn": null,
+        "down_ns": null,
+        "fuse_silu": true,
+        "gu_bk": null,
+        "gu_bn": null,
+        "gu_ns": null,
+        "num_stages": 3,
+        "region": "prefill",
+        "split_k": 1
+      },
+      "label": "512x7168x18432",
+      "params": {
+        "dtype": "bfloat16",
+        "hidden_states_shape": [
+          512,
+          7168
+        ],
+        "w_down_shape": [
+          7168,
+          18432
+        ],
+        "w_gate_up_shape": [
+          36864,
+          7168
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/gate_up_fused_kernel_4qcii5_p",
+        "bandwidth_tbs": 1.0494850885170914,
+        "latency_us": 769.333008,
+        "msprof": {
+          "captured_op_count": 2,
+          "captured_op_names": [
+            "gate_up_fused_kernel",
+            "gemm_nt_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 769.333008,
+          "max_latency_us": 769.333008,
+          "min_latency_us": 365.68399,
+          "op_name": "gate_up_fused_kernel",
+          "sample_count": 2,
+          "t_op_breakdown": {
+            "gate_up_fused_kernel": 769.333008,
+            "gemm_nt_kernel": 365.68399
+          },
+          "t_op_us": 1135.016998
+        },
+        "prof_mode": "msprof",
+        "tflops": 527.6402134769708
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-7c06f86a85de",
+      "label": "512x7168x18432",
+      "params": {
+        "dtype": "bfloat16",
+        "hidden_states_shape": [
+          512,
+          7168
+        ],
+        "w_down_shape": [
+          7168,
+          18432
+        ],
+        "w_gate_up_shape": [
+          36864,
+          7168
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic_vhthw_t2",
+        "bandwidth_tbs": 29.41896593186373,
+        "latency_us": 27.445,
+        "msprof": {
+          "captured_op_count": 5,
+          "captured_op_names": [
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic",
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_66",
+            "Mul_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_9",
+            "Slice_ee29dafe4fe21e12bb8d56ae91626cba_high_performance_150",
+            "Swish_299cf4d7f9ef0f745d89d88c666b45aa_high_performance_6"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 27.445,
+          "max_latency_us": 728.505005,
+          "min_latency_us": 15.482,
+          "op_name": "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic",
+          "sample_count": 5,
+          "t_op_breakdown": {
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic": 728.505005,
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_66": 364.432983,
+            "Mul_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_9": 27.445,
+            "Slice_ee29dafe4fe21e12bb8d56ae91626cba_high_performance_150": 15.482,
+            "Swish_299cf4d7f9ef0f745d89d88c666b45aa_high_performance_6": 16.997
+          },
+          "t_op_us": 1152.8619879999999
+        },
+        "prof_mode": "msprof",
+        "tflops": 14790.709877063218
+      },
+      "tag": "torch"
+    },
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-1f9e953ef7ef",
+      "config": {
+        "block_k": 128,
+        "block_m": 256,
+        "block_n": 256,
+        "down_bk": null,
+        "down_bn": null,
+        "down_ns": null,
+        "fuse_silu": true,
+        "gu_bk": null,
+        "gu_bn": 256,
+        "gu_ns": null,
+        "num_stages": 3,
+        "region": "decode",
+        "split_k": 1
+      },
+      "label": "32x7168x2048",
+      "params": {
+        "dtype": "bfloat16",
+        "hidden_states_shape": [
+          32,
+          7168
+        ],
+        "w_down_shape": [
+          7168,
+          2048
+        ],
+        "w_gate_up_shape": [
+          4096,
+          7168
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/gate_up_fused_kernel_bhpo8pgc",
+        "bandwidth_tbs": 2.073286354966369,
+        "latency_us": 42.925999,
+        "msprof": {
+          "captured_op_count": 2,
+          "captured_op_names": [
+            "gate_up_fused_kernel",
+            "gemm_nt_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 42.925999,
+          "max_latency_us": 42.925999,
+          "min_latency_us": 20.903999,
+          "op_name": "gate_up_fused_kernel",
+          "sample_count": 2,
+          "t_op_breakdown": {
+            "gate_up_fused_kernel": 42.925999,
+            "gemm_nt_kernel": 20.903999
+          },
+          "t_op_us": 63.829997999999996
+        },
+        "prof_mode": "msprof",
+        "tflops": 65.67035292527497
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-1f9e953ef7ef",
+      "label": "32x7168x2048",
+      "params": {
+        "dtype": "bfloat16",
+        "hidden_states_shape": [
+          32,
+          7168
+        ],
+        "w_down_shape": [
+          7168,
+          2048
+        ],
+        "w_gate_up_shape": [
+          4096,
+          7168
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_65602_9yibr8k5",
+        "bandwidth_tbs": 23.569355932203393,
+        "latency_us": 3.776,
+        "msprof": {
+          "captured_op_count": 5,
+          "captured_op_names": [
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_65602",
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_66",
+            "Mul_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_9",
+            "Slice_ee29dafe4fe21e12bb8d56ae91626cba_high_performance_150",
+            "Swish_299cf4d7f9ef0f745d89d88c666b45aa_high_performance_6"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 3.776,
+          "max_latency_us": 42.390999,
+          "min_latency_us": 3.005,
+          "op_name": "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_65602",
+          "sample_count": 5,
+          "t_op_breakdown": {
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_65602": 22.764,
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_66": 42.390999,
+            "Mul_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_9": 3.321,
+            "Slice_ee29dafe4fe21e12bb8d56ae91626cba_high_performance_150": 3.776,
+            "Swish_299cf4d7f9ef0f745d89d88c666b45aa_high_performance_6": 3.005
+          },
+          "t_op_us": 75.256999
+        },
+        "prof_mode": "msprof",
+        "tflops": 746.5480677966103
+      },
+      "tag": "torch"
+    },
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-371c3c2386e3",
+      "config": {
+        "block_k": 128,
+        "block_m": 256,
+        "block_n": 256,
+        "down_bk": null,
+        "down_bn": null,
+        "down_ns": null,
+        "fuse_silu": true,
+        "gu_bk": null,
+        "gu_bn": 256,
+        "gu_ns": null,
+        "num_stages": 3,
+        "region": "decode",
+        "split_k": 1
+      },
+      "label": "32x7168x2048",
+      "params": {
+        "dtype": "float16",
+        "hidden_states_shape": [
+          32,
+          7168
+        ],
+        "w_down_shape": [
+          7168,
+          2048
+        ],
+        "w_gate_up_shape": [
+          4096,
+          7168
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/gate_up_fused_kernel_96bpmf1f",
+        "bandwidth_tbs": 2.0042312803565205,
+        "latency_us": 44.404999,
+        "msprof": {
+          "captured_op_count": 2,
+          "captured_op_names": [
+            "gate_up_fused_kernel",
+            "gemm_nt_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 44.404999,
+          "max_latency_us": 44.404999,
+          "min_latency_us": 20.91,
+          "op_name": "gate_up_fused_kernel",
+          "sample_count": 2,
+          "t_op_breakdown": {
+            "gate_up_fused_kernel": 44.404999,
+            "gemm_nt_kernel": 20.91
+          },
+          "t_op_us": 65.314999
+        },
+        "prof_mode": "msprof",
+        "tflops": 63.48306648987877
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-371c3c2386e3",
+      "label": "32x7168x2048",
+      "params": {
+        "dtype": "float16",
+        "hidden_states_shape": [
+          32,
+          7168
+        ],
+        "w_down_shape": [
+          7168,
+          2048
+        ],
+        "w_gate_up_shape": [
+          4096,
+          7168
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/MatMulV3_ND_ND_ND_ND_FP16_FP16_FP16_FP16_high_performance_65602_mb_om678",
+        "bandwidth_tbs": 26.23758490566038,
+        "latency_us": 3.392,
+        "msprof": {
+          "captured_op_count": 5,
+          "captured_op_names": [
+            "MatMulV3_ND_ND_ND_ND_FP16_FP16_FP16_FP16_high_performance_65602",
+            "MatMulV3_ND_ND_ND_ND_FP16_FP16_FP16_FP16_high_performance_66",
+            "Mul_93b3f8e9594b4018902b635fff3a83c5_high_performance_9",
+            "Slice_cf62034947577763b2b546efd5444507_high_performance_150",
+            "Swish_a8d63cbe8795eef99c620173d4757e59_high_performance_6"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 3.392,
+          "max_latency_us": 42.561001,
+          "min_latency_us": 2.793,
+          "op_name": "MatMulV3_ND_ND_ND_ND_FP16_FP16_FP16_FP16_high_performance_65602",
+          "sample_count": 5,
+          "t_op_breakdown": {
+            "MatMulV3_ND_ND_ND_ND_FP16_FP16_FP16_FP16_high_performance_65602": 22.518999,
+            "MatMulV3_ND_ND_ND_ND_FP16_FP16_FP16_FP16_high_performance_66": 42.561001,
+            "Mul_93b3f8e9594b4018902b635fff3a83c5_high_performance_9": 3.341,
+            "Slice_cf62034947577763b2b546efd5444507_high_performance_150": 3.392,
+            "Swish_a8d63cbe8795eef99c620173d4757e59_high_performance_6": 2.793
+          },
+          "t_op_us": 74.606
+        },
+        "prof_mode": "msprof",
+        "tflops": 831.0629433962265
+      },
+      "tag": "torch"
+    },
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-69103b45338d",
+      "config": {
+        "block_k": 128,
+        "block_m": 256,
+        "block_n": 256,
+        "down_bk": null,
+        "down_bn": null,
+        "down_ns": null,
+        "fuse_silu": true,
+        "gu_bk": null,
+        "gu_bn": null,
+        "gu_ns": null,
+        "num_stages": 3,
+        "region": "prefill",
+        "split_k": 1
+      },
+      "label": "4096x7168x2048",
+      "params": {
+        "dtype": "bfloat16",
+        "hidden_states_shape": [
+          4096,
+          7168
+        ],
+        "w_down_shape": [
+          7168,
+          2048
+        ],
+        "w_gate_up_shape": [
+          4096,
+          7168
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/gate_up_fused_kernel_qlp6olnq",
+        "bandwidth_tbs": 0.29196252935821587,
+        "latency_us": 703.929016,
+        "msprof": {
+          "captured_op_count": 2,
+          "captured_op_names": [
+            "gate_up_fused_kernel",
+            "gemm_nt_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 703.929016,
+          "max_latency_us": 703.929016,
+          "min_latency_us": 352.521973,
+          "op_name": "gate_up_fused_kernel",
+          "sample_count": 2,
+          "t_op_breakdown": {
+            "gate_up_fused_kernel": 703.929016,
+            "gemm_nt_kernel": 352.521973
+          },
+          "t_op_us": 1056.450989
+        },
+        "prof_mode": "msprof",
+        "tflops": 512.5908668495631
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-69103b45338d",
+      "label": "4096x7168x2048",
+      "params": {
+        "dtype": "bfloat16",
+        "hidden_states_shape": [
+          4096,
+          7168
+        ],
+        "w_down_shape": [
+          7168,
+          2048
+        ],
+        "w_gate_up_shape": [
+          4096,
+          7168
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic_3ddk56do",
+        "bandwidth_tbs": 8.479284079574054,
+        "latency_us": 24.238001,
+        "msprof": {
+          "captured_op_count": 5,
+          "captured_op_names": [
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic",
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_66",
+            "Mul_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_9",
+            "Slice_ee29dafe4fe21e12bb8d56ae91626cba_high_performance_150",
+            "Swish_299cf4d7f9ef0f745d89d88c666b45aa_high_performance_6"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 24.238001,
+          "max_latency_us": 645.014038,
+          "min_latency_us": 14.319,
+          "op_name": "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic",
+          "sample_count": 5,
+          "t_op_breakdown": {
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic": 645.014038,
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_66": 326.335022,
+            "Mul_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_9": 24.238001,
+            "Slice_ee29dafe4fe21e12bb8d56ae91626cba_high_performance_150": 14.319,
+            "Swish_299cf4d7f9ef0f745d89d88c666b45aa_high_performance_6": 15.185
+          },
+          "t_op_us": 1025.091061
+        },
+        "prof_mode": "msprof",
+        "tflops": 14886.854097910138
+      },
+      "tag": "torch"
+    },
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-0703f2622a51",
+      "config": {
+        "block_k": 128,
+        "block_m": 256,
+        "block_n": 256,
+        "down_bk": null,
+        "down_bn": null,
+        "down_ns": null,
+        "fuse_silu": true,
+        "gu_bk": 512,
+        "gu_bn": 128,
+        "gu_ns": 2,
+        "num_stages": 3,
+        "region": "decode",
+        "split_k": 1
+      },
+      "label": "32x5120x1536",
+      "params": {
+        "dtype": "bfloat16",
+        "hidden_states_shape": [
+          32,
+          5120
+        ],
+        "w_down_shape": [
+          5120,
+          1536
+        ],
+        "w_gate_up_shape": [
+          3072,
+          5120
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/gate_up_fused_kernel_vwjz1aq1",
+        "bandwidth_tbs": 1.7825283437338075,
+        "latency_us": 26.839001,
+        "msprof": {
+          "captured_op_count": 2,
+          "captured_op_names": [
+            "gate_up_fused_kernel",
+            "gemm_nt_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 26.839001,
+          "max_latency_us": 26.839001,
+          "min_latency_us": 13.249,
+          "op_name": "gate_up_fused_kernel",
+          "sample_count": 2,
+          "t_op_breakdown": {
+            "gate_up_fused_kernel": 26.839001,
+            "gemm_nt_kernel": 13.249
+          },
+          "t_op_us": 40.088001
+        },
+        "prof_mode": "msprof",
+        "tflops": 56.27051290023798
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "SharedExpertMLPFwdOp",
+      "case_id": "SharedExpertMLPFwdOp-0703f2622a51",
+      "label": "32x5120x1536",
+      "params": {
+        "dtype": "bfloat16",
+        "hidden_states_shape": [
+          32,
+          5120
+        ],
+        "w_down_shape": [
+          5120,
+          1536
+        ],
+        "w_gate_up_shape": [
+          3072,
+          5120
+        ]
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261130_064808_265732_SharedExpertMLPFwdOp/artifacts/msprof/MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic_srcglkmw",
+        "bandwidth_tbs": 14.070964705882353,
+        "latency_us": 3.4,
+        "msprof": {
+          "captured_op_count": 5,
+          "captured_op_names": [
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic",
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_66",
+            "Mul_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_9",
+            "Slice_ee29dafe4fe21e12bb8d56ae91626cba_high_performance_150",
+            "Swish_299cf4d7f9ef0f745d89d88c666b45aa_high_performance_6"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 3.4,
+          "max_latency_us": 26.905001,
+          "min_latency_us": 2.538,
+          "op_name": "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic",
+          "sample_count": 5,
+          "t_op_breakdown": {
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_4162_mix_aic": 26.905001,
+            "MatMulV3_ND_ND_ND_ND_BF16_BF16_BF16_BF16_high_performance_66": 13.326,
+            "Mul_ce3d1ff8ba23a0bcb292da3577c1625d_high_performance_9": 3.4,
+            "Slice_ee29dafe4fe21e12bb8d56ae91626cba_high_performance_150": 3.231,
+            "Swish_299cf4d7f9ef0f745d89d88c666b45aa_high_performance_6": 2.538
+          },
+          "t_op_us": 49.400000999999996
+        },
+        "prof_mode": "msprof",
+        "tflops": 444.1895152941177
+      },
+      "tag": "torch"
+    }
+  ]
+}

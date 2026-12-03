@@ -1,0 +1,300 @@
+{
+  "schema_version": 2,
+  "operator": "PagedKVCacheWriteFwdOp",
+  "status": "partial",
+  "metadata": {
+    "run_id": "20261202_040625_049926_PagedKVCacheWriteFwdOp",
+    "generated_at": "2026-12-02T04:06:37.544644+00:00",
+    "project_root": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs",
+    "git_commit": "c17ea4413213689a835ccc491328dbea5b0c691b",
+    "python": "3.12.15",
+    "platform": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+    "test_file": "tests/ops/test_paged_kv_cache_write.py",
+    "benchmark_file": "benchmarks/ops/bench_paged_cache_write.py",
+    "prof_mode_requested": "msprof",
+    "kernel_name_requested": null,
+    "commands": {
+      "correctness": [
+        "/workspace/venv-ascend950/bin/python",
+        "-m",
+        "pytest",
+        "tests/ops/test_paged_kv_cache_write.py",
+        "-sv",
+        "--junitxml=/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_040625_049926_PagedKVCacheWriteFwdOp/pytest/correctness.xml",
+        "-k",
+        "paged_kv_cache_write"
+      ],
+      "benchmark": [
+        "/workspace/venv-ascend950/bin/python",
+        "-m",
+        "pytest",
+        "benchmarks/ops/bench_paged_cache_write.py",
+        "-sv",
+        "--junitxml=/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_040625_049926_PagedKVCacheWriteFwdOp/pytest/benchmark.xml",
+        "-k",
+        "paged_kv_cache_write",
+        "-m",
+        "not smoke"
+      ]
+    },
+    "exit_codes": {
+      "correctness": 0,
+      "benchmark": 5
+    }
+  },
+  "setup": {
+    "metadata": {
+      "framework": "TileOPs Reporting 0.0.0",
+      "date": "2026-12-02T04:06:37.544644+00:00",
+      "evaluation_scope": "PagedKVCacheWriteFwdOp",
+      "benchmark": "TileOPs pytest operator suite",
+      "profiler": "msprof",
+      "run_id": "20261202_040625_049926_PagedKVCacheWriteFwdOp",
+      "git_commit": "c17ea4413213689a835ccc491328dbea5b0c691b",
+      "correctness_target": "tests/ops/test_paged_kv_cache_write.py",
+      "benchmark_target": "benchmarks/ops/bench_paged_cache_write.py"
+    },
+    "environment": {
+      "npu": "Ascend950PR_9579 x 1",
+      "cpu": "x86_64",
+      "cann": "9.2.1",
+      "driver": "25.7.rc1.10",
+      "pytorch": "2.13.0+cpu",
+      "pytorch_npu": "2.13.0rc1",
+      "tilelang": "0.1.15",
+      "python": "3.12.15",
+      "os": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+      "container": "container"
+    }
+  },
+  "summary": {
+    "correctness_passed": true,
+    "correctness_tests": 15,
+    "correctness_failed": 0,
+    "operator_count": 1,
+    "total_cases": 15,
+    "passed_cases": 15,
+    "failed_cases": 0,
+    "pass_rate": 1.0,
+    "benchmark_requested": true,
+    "benchmark_passed": false,
+    "benchmark_tests": 0,
+    "benchmark_failed": 0,
+    "invalid_acceptance_count": 0,
+    "case_count": 0,
+    "msprof_case_count": 0,
+    "profiler_fallback_count": 0,
+    "kernel_filter_fallback_count": 0,
+    "invalid_profile_count": 0
+  },
+  "correctness": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_040625_049926_PagedKVCacheWriteFwdOp/pytest/correctness.xml",
+    "status": "passed",
+    "tests": 15,
+    "passed": 15,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_scatters_the_named_rows[fp16-odd-page-skip-and-page-edges]",
+        "name": "test_paged_kv_cache_write_scatters_the_named_rows[fp16-odd-page-skip-and-page-edges]",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 2.081,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "PagedKVCacheWriteFwdOp",
+          "op_module": "tileops.ops.attention.paged_cache_write",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_scatters_the_named_rows[bf16-one-kv-head-last-row]",
+        "name": "test_paged_kv_cache_write_scatters_the_named_rows[bf16-one-kv-head-last-row]",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.035,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "PagedKVCacheWriteFwdOp",
+          "op_module": "tileops.ops.attention.paged_cache_write",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_scatters_the_named_rows[fp8-bf16-scaled]",
+        "name": "test_paged_kv_cache_write_scatters_the_named_rows[fp8-bf16-scaled]",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.026,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "PagedKVCacheWriteFwdOp",
+          "op_module": "tileops.ops.attention.paged_cache_write",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_scatters_the_named_rows[fp8-fp16-page-boundary]",
+        "name": "test_paged_kv_cache_write_scatters_the_named_rows[fp8-fp16-page-boundary]",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.022,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "PagedKVCacheWriteFwdOp",
+          "op_module": "tileops.ops.attention.paged_cache_write",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_scatters_the_named_rows[bf16-decode-step-distinct-slots]",
+        "name": "test_paged_kv_cache_write_scatters_the_named_rows[bf16-decode-step-distinct-slots]",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.035,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "PagedKVCacheWriteFwdOp",
+          "op_module": "tileops.ops.attention.paged_cache_write",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_scatters_the_named_rows[fp16-prefill-sweep]",
+        "name": "test_paged_kv_cache_write_scatters_the_named_rows[fp16-prefill-sweep]",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.035,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "PagedKVCacheWriteFwdOp",
+          "op_module": "tileops.ops.attention.paged_cache_write",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_saturates_fp8_overflow",
+        "name": "test_paged_kv_cache_write_saturates_fp8_overflow",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.022,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "PagedKVCacheWriteFwdOp",
+          "op_module": "tileops.ops.attention.paged_cache_write",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_skips_every_token",
+        "name": "test_paged_kv_cache_write_skips_every_token",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.034,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "PagedKVCacheWriteFwdOp",
+          "op_module": "tileops.ops.attention.paged_cache_write",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_of_no_tokens_writes_nothing",
+        "name": "test_paged_kv_cache_write_of_no_tokens_writes_nothing",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_refuses_an_invalid_tensor_contract[scale-missing]",
+        "name": "test_paged_kv_cache_write_refuses_an_invalid_tensor_contract[scale-missing]",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_refuses_an_invalid_tensor_contract[scale-present]",
+        "name": "test_paged_kv_cache_write_refuses_an_invalid_tensor_contract[scale-present]",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_refuses_an_invalid_tensor_contract[input-dtype]",
+        "name": "test_paged_kv_cache_write_refuses_an_invalid_tensor_contract[input-dtype]",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_refuses_an_invalid_tensor_contract[cache-dtype]",
+        "name": "test_paged_kv_cache_write_refuses_an_invalid_tensor_contract[cache-dtype]",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_dispatches_to_its_kernel",
+        "name": "test_paged_kv_cache_write_dispatches_to_its_kernel",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.032,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_paged_kv_cache_write::test_paged_kv_cache_write_eval_roofline",
+        "name": "test_paged_kv_cache_write_eval_roofline",
+        "classname": "tests.ops.test_paged_kv_cache_write",
+        "time_s": 0.06,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      }
+    ]
+  },
+  "benchmark_tests": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_040625_049926_PagedKVCacheWriteFwdOp/pytest/benchmark.xml",
+    "status": "passed",
+    "tests": 0,
+    "passed": 0,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": []
+  },
+  "performance": {
+    "source": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_040625_049926_PagedKVCacheWriteFwdOp/benchmark.json",
+    "requested_prof_mode": null,
+    "cases": []
+  },
+  "operators": [
+    {
+      "operator": "PagedKVCacheWriteFwdOp",
+      "family": "attention",
+      "cases": 15,
+      "passed": 15,
+      "failed": 0,
+      "pass_rate": 1.0,
+      "avg_max_abs_err": 0.0,
+      "max_abs_err": 0.0,
+      "performance_cases": 0
+    }
+  ],
+  "acceptance_summary": {},
+  "warnings": [
+    "correctness passed, but the benchmark stage did not produce valid records"
+  ]
+}

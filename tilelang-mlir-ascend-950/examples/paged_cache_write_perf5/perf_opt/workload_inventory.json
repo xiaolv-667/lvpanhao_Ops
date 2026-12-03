@@ -1,0 +1,338 @@
+{
+ "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main",
+ "benchmark_source": "tileops/manifest/attention.yaml:PagedKVCacheWriteFwdOp -> benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench (_manifest_params; first manifest workload = smoke, per the NPU manifest workload contract)",
+ "target_kernel_name": "_16bit_kernel / _fp8_kernel",
+ "classification_note": "pytest.mark.smoke is set by position (idx == 0) in bench_paged_cache_write.py::_manifest_params for the paged-write-smoke workload; every other case carries pytest.mark.full and is tuned. No case is skipped.",
+ "workloads": [
+  {
+   "workload_id": "paged-write-smoke-float16-float16",
+   "label": "paged-write-smoke",
+   "kind": "smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "k": [
+     5,
+     2,
+     64
+    ],
+    "cache": [
+     3,
+     7,
+     2,
+     64
+    ]
+   },
+   "dtype": "float16->float16",
+   "params": {
+    "tokens": 5,
+    "heads_kv": 2,
+    "dim": 64,
+    "num_pages": 3,
+    "page_size": 7
+   },
+   "benchmark_source": "benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+   "reason": "precision-only smoke case (no performance baseline, no winner)",
+   "precision_pass": true,
+   "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main"
+  },
+  {
+   "workload_id": "paged-write-smoke-bfloat16-bfloat16",
+   "label": "paged-write-smoke",
+   "kind": "smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "k": [
+     5,
+     2,
+     64
+    ],
+    "cache": [
+     3,
+     7,
+     2,
+     64
+    ]
+   },
+   "dtype": "bfloat16->bfloat16",
+   "params": {
+    "tokens": 5,
+    "heads_kv": 2,
+    "dim": 64,
+    "num_pages": 3,
+    "page_size": 7
+   },
+   "benchmark_source": "benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+   "reason": "precision-only smoke case (no performance baseline, no winner)",
+   "precision_pass": true,
+   "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main"
+  },
+  {
+   "workload_id": "paged-write-smoke-bfloat16-float8_e4m3fn",
+   "label": "paged-write-smoke",
+   "kind": "smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "k": [
+     5,
+     2,
+     64
+    ],
+    "cache": [
+     3,
+     7,
+     2,
+     64
+    ]
+   },
+   "dtype": "bfloat16->float8_e4m3fn",
+   "params": {
+    "tokens": 5,
+    "heads_kv": 2,
+    "dim": 64,
+    "num_pages": 3,
+    "page_size": 7
+   },
+   "benchmark_source": "benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+   "reason": "precision-only smoke case (no performance baseline, no winner)",
+   "precision_pass": true,
+   "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main"
+  },
+  {
+   "workload_id": "llama-8b-decode-bfloat16-bfloat16",
+   "label": "llama-8b-decode",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "k": [
+     64,
+     8,
+     128
+    ],
+    "cache": [
+     4096,
+     16,
+     8,
+     128
+    ]
+   },
+   "dtype": "bfloat16->bfloat16",
+   "params": {
+    "tokens": 64,
+    "heads_kv": 8,
+    "dim": 128,
+    "num_pages": 4096,
+    "page_size": 16
+   },
+   "benchmark_source": "benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+   "reason": "",
+   "tuning_status": "winner_merged",
+   "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main"
+  },
+  {
+   "workload_id": "llama-8b-decode-float16-float16",
+   "label": "llama-8b-decode",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "k": [
+     64,
+     8,
+     128
+    ],
+    "cache": [
+     4096,
+     16,
+     8,
+     128
+    ]
+   },
+   "dtype": "float16->float16",
+   "params": {
+    "tokens": 64,
+    "heads_kv": 8,
+    "dim": 128,
+    "num_pages": 4096,
+    "page_size": 16
+   },
+   "benchmark_source": "benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+   "reason": "",
+   "tuning_status": "winner_merged",
+   "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main"
+  },
+  {
+   "workload_id": "llama-8b-prefill-bfloat16-bfloat16",
+   "label": "llama-8b-prefill",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "k": [
+     8192,
+     8,
+     128
+    ],
+    "cache": [
+     4096,
+     16,
+     8,
+     128
+    ]
+   },
+   "dtype": "bfloat16->bfloat16",
+   "params": {
+    "tokens": 8192,
+    "heads_kv": 8,
+    "dim": 128,
+    "num_pages": 4096,
+    "page_size": 16
+   },
+   "benchmark_source": "benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+   "reason": "",
+   "tuning_status": "winner_merged",
+   "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main"
+  },
+  {
+   "workload_id": "qwen3-235b-fp8-bfloat16-float8_e4m3fn",
+   "label": "qwen3-235b-fp8",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "k": [
+     4096,
+     4,
+     128
+    ],
+    "cache": [
+     4096,
+     16,
+     4,
+     128
+    ]
+   },
+   "dtype": "bfloat16->float8_e4m3fn",
+   "params": {
+    "tokens": 4096,
+    "heads_kv": 4,
+    "dim": 128,
+    "num_pages": 4096,
+    "page_size": 16
+   },
+   "benchmark_source": "benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+   "reason": "",
+   "tuning_status": "winner_merged",
+   "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main"
+  },
+  {
+   "workload_id": "gpt-oss-120b-bfloat16-bfloat16",
+   "label": "gpt-oss-120b",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "k": [
+     256,
+     8,
+     64
+    ],
+    "cache": [
+     4096,
+     16,
+     8,
+     64
+    ]
+   },
+   "dtype": "bfloat16->bfloat16",
+   "params": {
+    "tokens": 256,
+    "heads_kv": 8,
+    "dim": 64,
+    "num_pages": 4096,
+    "page_size": 16
+   },
+   "benchmark_source": "benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+   "reason": "",
+   "tuning_status": "winner_merged",
+   "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main"
+  },
+  {
+   "workload_id": "odd-tokens-and-page-float16-float16",
+   "label": "odd-tokens-and-page",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "k": [
+     7,
+     2,
+     64
+    ],
+    "cache": [
+     5,
+     7,
+     2,
+     64
+    ]
+   },
+   "dtype": "float16->float16",
+   "params": {
+    "tokens": 7,
+    "heads_kv": 2,
+    "dim": 64,
+    "num_pages": 5,
+    "page_size": 7
+   },
+   "benchmark_source": "benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+   "reason": "",
+   "tuning_status": "winner_merged",
+   "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main"
+  },
+  {
+   "workload_id": "qwen3-235b-fp8-fp16-float16-float8_e4m3fn",
+   "label": "qwen3-235b-fp8-fp16",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "k": [
+     1024,
+     4,
+     128
+    ],
+    "cache": [
+     512,
+     32,
+     4,
+     128
+    ]
+   },
+   "dtype": "float16->float8_e4m3fn",
+   "params": {
+    "tokens": 1024,
+    "heads_kv": 4,
+    "dim": 128,
+    "num_pages": 512,
+    "page_size": 32
+   },
+   "benchmark_source": "benchmarks/ops/bench_paged_cache_write.py::test_paged_cache_write_bench",
+   "reason": "",
+   "tuning_status": "winner_merged",
+   "kernel_id": "tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py::_paged_cache_write_kernel::main"
+  }
+ ]
+}

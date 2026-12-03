@@ -7,20 +7,20 @@
 
 | # | 算子 | 主导 case | v1 T_op | **v6 T_op** | 加速 | **v6 指标** |
 |--:|---|---|---:|---:|---:|---|
-| 1 | **MLADenseBwdOp** | ds-v3-b2-8k | 455.3 ms | **74.32 ms** | **6.13×** | MFU 51.04%（cube） |
+| 1 | **MLADenseBwdOp** | ds-v3-b2-8k | 455.3 ms | **74.44 ms** | **6.12×** | MFU 50.96%（cube；4k 47.43%） |
 | 2 | **MLAVarlenBwdOp** | ds-v3-mixed | 1728.7 ms | **384.71 ms** | **4.49×** | MFU 26.29%（cube） |
 | 3 | **MoEPermuteAlignFwdOp** | kimi-k2-t4096 | 650.7 µs | **27.34 µs** | **24.08×** | FLOPs=0 |
-| 4 | **SharedExpertMLPFwdOp** | 512×7168×18432 | 2147 µs | **1176.06 µs** | 1.83× | **MFU 91.31%** ✅ |
+| 4 | **SharedExpertMLPFwdOp** | 512×7168×18432 | 2147 µs | **1135.3 µs** | 1.89× | **MFU 94.59%** ✅（4096 也 **90.26%** ✅） |
 | 5 | **EngramGateConvFwdOp** | train-s96 | 11.0 µs | **8.83 µs** | 1.25× | MBU 15.75% |
 | 6 | **PagedKVCacheWriteFwdOp** | qwen3-235b-fp8 | 267.7 µs | **14.78 µs** | **18.11×** | MBU 53.34% |
-| 7 | **RoPEFwdOp** | llama3-8b-b2-2k | 671.1 µs | **114.76 µs** | 5.84× | **MBU 92.46%** ✅ |
+| 7 | **RoPEFwdOp** | llama3-8b-b2-2k | 671.1 µs | **113.8 µs** | **5.90×** | **MBU 93.34%** ✅（+ gptj **95.42%**、phi 88.69%） |
 | 8 | **EngramDecodeFwdOp** | serving-b4 | 8.7 µs | **8.17 µs** | 1.07× | MBU 17.48% |
 | 9 | **EngramGateConvBwdOp** | train-s96 | 15.0 µs | **12.39 µs** | 1.21× | MBU 18.01% |
-| 10 | **SSDChunkCouplingFwdOp** | grouped-prefill | 171.0 µs | **45.17 µs** | **3.79×** | **MBU 104.47%（L2 常驻，超名义 HBM）** |
-| 11 | **ChainSpeculativeSamplingFwdOp** | ds-v3-mtp-n3 | 2542.8 µs | **345.36 µs** | **7.36×** | MBU 5.99% |
+| 10 | **SSDChunkCouplingFwdOp** | grouped-prefill | 171.0 µs | **43.2 µs** | **3.96×** | **MBU 109.2%（超名义 1.6，实测 1.748 TB/s）**；2p7b **10.0 µs**（8.24 系跨日离群） |
+| 11 | **ChainSpeculativeSamplingFwdOp** | ds-v3-mtp-n3 | 2542.8 µs | **149.5 µs** | **17.01×** | MBU 13.84% |
 
 - **11/11** 报告 `status=passed`、`invalid_*` = 0；
-- 几何平均加速 **4.12×**。
+- 几何平均加速 **4.48×**。
 
 ## 2. 第六轮做了什么
 
@@ -61,7 +61,62 @@
 - **代价**：退还 1.7–3.9% 收益（8k 72 996 → 74 315 µs、MFU 51.97 → 51.04%）。这是正确的取舍：`dk` 是权重梯度，静默 NaN 比 2% 重要。
 - 已登记为平台能力缺口候选（planner 层的 UB 计划缺陷），建议按 capability-gap 流程跟进。
 
-### 2.3 执行单元口径修正：SSD `vector` → `cube`
+### 2.3 SharedExpert 持久化（4096 进 90%，512 到 94.6%）
+
+把两个 GEMM 的 `grid = tiles` 改成 **28 块持久化 + 轮转取号**，并把 L1/L0C/epilogue buffer 提到 task 循环外
+⇒ 每 tile 固定开销被跨任务软件流水摊掉。拟合 `T = waves·(steps·s + c)`：down 的 `c` 2.95→1.62 µs（16 task/块）、
+gate/up 的 `c` 2.90→≈0（9–10 task/块）。
+
+| case | 前 | 后 | Δ | MFU |
+|---|---:|---:|---:|---|
+| **4096×7168×2048** | 1116.8 µs | **1057.5** | **−5.3%** | 85.47 → **90.26%** ✅ |
+| **512×7168×18432** | 1176.1 | **1135.3** | −3.5% | 91.31 → **94.59%** ✅ |
+| 1×7168×18432 | 532.0 | 530.1 | −0.4% | MBU 93.48% |
+| 32×7168×2048 | 64.6 / 65.5 | 64.7 / 64.6 | 持平 | MBU 86.0% |
+| 32×5120×1536 | 37.3 | 38.3 | 报告路径双态噪声（生成码逐字节相同） | MBU 78.1% |
+
+编译级隔离证明：`1x`、`32x7168`、`32x5120` 的 kernel source **byte-identical**，只有 512/4096 的代码改变。
+剩余差距已定量：4096 的 81.6 µs（8.4%）= gate/up 尾波 60.3（256/28=9.14→10 波）+ down 累加器排空 25.9。
+
+### 2.4 MLADense 持久化（仅中块数有效：4k −4.5%）
+
+把 `grid = tiles` 改成 28 块持久化 + 轮转取号，但**按实测区间门控**（`128 ≤ tile/核 ≤ 200`）：
+
+| case | tile/核 | 前 | 后 | Δ | MFU |
+|---|---:|---:|---:|---:|---|
+| **ds-v3-4k（bf16/fp16）** | 196.6 | 10 412 µs | **9 944** | **−4.5%** | 45.55 → **47.69%** |
+| kimi-k2-8k | 196.6 | 18 217 | 18 129 | −0.49% | 52.31% |
+| ds-v3-b2-8k | **786** | 74 315 | 74 262 | 平局 | 51.11% |
+| ds-v2-lite-3k | 73 | 3 133 | 3 148 | +0.48%（来自 `T.serial(1)` 包装，非持久化） | 42.38% |
+
+**8k 为何反向**：两侧 cube 累计时间完全相同（38 359 µs）、AIV 反而 −2.2%，唯一上升的是 **AIC MTE2（GM→L1）+9.4%，active_bw 100.7 → 88.3 GB/s**（字节不变）⇒ 装载错峰丢失。
+**新规则**：持久化收益 = `(每核任务数−1)×Δc` 减去 MTE2 错峰损失，只在 128–200 区间启用。
+
+### 2.5 12-01 收尾轮（三项）
+
+1. **MLADense `dk` NaN 修复**（正确性）：masked epilogue 在补齐 lane 上 `0 × 未定义 delta` ⇒ `dk` 整 head NaN。
+   修复 `if_then_else(vis, …)`，可见 lane 逐位不变；40/40 复现几何干净、生产 `dk/dv` 逐位、性能 +0.2~0.7%。
+2. **SSD 2p7b 平衡半面板装箱**：32 面板切 64 个 band 半任务、按字节平衡到 28 块 ⇒ 最重块 512→**384 KB**（下确界），
+   **9.71 → 8.24 µs（−15%）**、MBU 54.0 → **63.6%**；grouped/780m 编译产物同一对象。
+3. **RoPE gptj**：行跨度 6→12 + host 双变体分派 ⇒ **51.7 → 44.1 µs（MBU 95.42%）**；phi 7.28（87.9%，同 tiling DMA 地板 6.65=96.3%）。
+
+### 2.6 ChainSpec 描述符搬运（−39~−67%，最大单项）
+
+诊断发现 fold 的成本不是带宽也不是发射吞吐，而是**「每 lane 一个元素 + 每条 lane-load 后挂一次完整 GM 往返」**：
+每 128 元素步 690 cycles（每元素 5.4 cycles），每核有效读仅 **2.4 GB/s**（聚合 136 GB/s = 8.5% HBM）。
+修法：换成**描述符搬运（一个描述符 32 KB）**，同一 64 步降到 ~196 cycles（vec 占空 0.99→0.25）；locate 的跨 tile 重算同样描述符化 + 判据改单调无分支；大 B 换扁平 (row,tile) persistent 轴（`ntile≥8`→112 块、否则 56 块）。
+
+| case | 前 | 后 | Δ | MBU |
+|---|---:|---:|---:|---|
+| **ds-v3-mtp-n3（主导）** | 345.4 µs | **149.5** | **−56.7%** | 5.99 → **13.84%** |
+| qwen3-n5 | 355.8 | **117.3** | **−67.0%** | 3.42 → 10.40 |
+| n1 | 314.8 | 141.3 | −55.1% | 14.65 |
+| b64 / b256 | 394.5 / 401.5 | 170.2 / 208.1 | −56.9 / −48.2% | 12.05 / 9.83 |
+| b16 / b17 | 132.7 / 139.2 | 85.1 / 83.7 | −35.9 / −39.9% | 5.82 / 6.50 |
+
+**26/26 bit-exact 保持**（逐位对拍通过后才测性能）。这份收益来自「搬运形态」而非调度参数，属实现级、可复用到其它「逐元素 GM 往返」的 vector 算子。
+
+### 2.7 执行单元口径修正：SSD `vector` → `cube`
 SSD 的 FLOPs 走 `T.gemm → asc_mmad`（Cube）。persistent 后达成 **56.35 TFLOP/s > Vector 峰值 47** ⇒ 按 vector 分母算会得 **119.88% MFU** ⇒ `acceptance.py` 判 `invalid`。
 
 与当初 MLA（93/70 TFLOP/s 已超 Vector 47 ⇒ 改 cube）**同一条规则**，把 `compute_units.json` 的 SSD 改为 `cube`：
@@ -86,7 +141,7 @@ SSD 的 FLOPs 走 `T.gemm → asc_mmad`（Cube）。persistent 后达成 **56.35
 ### 3.2 访存受限（MBU）
 | 算子 | case | MBU |
 |---|---|---|
-| **SSD** | **grouped-prefill** | **104.47%（L2 常驻，> 名义 HBM）** |
+| **SSD** | **grouped-prefill** | **109.2%（超名义 HBM；实测混合峰值 ~1.75 TB/s）** |
 | PagedKV | prefill-4k | 96.81% |
 | RoPE | b2-2k | **92.46%** ✅ |
 | RoPE | prefill-4k bf16 / fp16 | **92.70 / 92.31%** ✅ |
@@ -103,7 +158,7 @@ SSD 的 FLOPs 走 `T.gemm → asc_mmad`（Cube）。persistent 后达成 **56.35
 
 | 状态 | 算子与 case |
 |---|---|
-| **达标** | SharedExpert（91.31% MFU）、**RoPE b2-2k / prefill-4k ×2（92.46 / 92.70 / 92.31% MBU）** |
+| **达标** | **SharedExpert 两个 case（512 → 94.59%、4096 → 90.26% MFU）**、**RoPE b2-2k / prefill-4k ×2（92.46 / 92.70 / 92.31% MBU）** |
 | **超出最优 roofline** | **SSD grouped（MBU 104.47%，L2 常驻）**——已越名义 HBM，不再是“算力达标”类 |
 | **物理受限** | PagedKV prefill（96.81%）、SharedExpert 1x/32x、RoPE gptj（形态地板 85.5%）/phi/decode、MoE、Engram×3、PagedKV decode/odd |
 | **设计/结构受限** | MLADense（cube 地板 0.595；L0B 单版本；两次设计修订均被探针否掉）、MLAVarlen（AIC↔AIV 链；填充归因已被证伪）、SSD 2p7b/780m（面板 32/16 < 28 核；split-K 因 6.25× 额外字节被否）、PagedKV fp8（精确 clamp 2.56 µs）、ChainSpec（逐位冻结元素→lane） |

@@ -1,0 +1,121 @@
+{
+  "operator": "SharedExpertMLPFwdOp",
+  "project": "shared_expert_mlp",
+  "task_id": "shared_expert_mlp-SharedExpertMLPFwdOp-20261130T060342Z",
+  "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+  "benchmark_entry": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+  "manifest_spec": "examples/TileOPs/src/tileops/manifest/spec/moe.yaml (SharedExpertMLPFwdOp.workloads)",
+  "classification_policy": "all six benchmark cases expand to pytest params without a smoke mark, so every case is kind=tune; the op-level pytest smoke cases of tests/ops/test_fused_moe_shared_expert.py are used as final precision regression only (precision_regression below), never as performance workloads",
+  "measurement": {
+    "metric": "T_op (us): sum of every kernel launch of one operator call",
+    "tool": "msopprof --aic-metrics=BasicInfo,PipeUtilization,ArithmeticUtilization,Memory,MemoryUB,MemoryL0,L2Cache,ResourceConflictRatio; Task Duration(us) is the only duration read",
+    "protocol": "one operator call per capture (0 warm-up + 1 launch); repeats re-run the capture in fresh processes and the per-position median is reported",
+    "raw_evidence_field": "msprof_raw_path",
+    "arbiter": "tileops.reporting.cli run --op SharedExpertMLPFwdOp --prof-mode msprof (t_op_us); the capture harness used here reads the same msopprof Task Duration records"
+  },
+  "ab_baseline": {
+    "artifact": "examples/TileOPs/tileops/kernels/moe/shared_expert_mlp/shared_expert_mlp_kernel/perf_opt/SharedExpertMLPFwdOp.py",
+    "sha256": "3c5df0fd883819fb59002c1a06029f0b24aa493d78e6dcd0db91f09819cfc5a8",
+    "local_copy": "examples/shared_expert_mlp_perf4/perf_opt/_baseline_r0.py (same sha256)",
+    "why": "the wrapper's active source (shared_expert_mlp.py:87 imports this file), i.e. what the production report measures today"
+  },
+  "kernel_id_note": "kernel_id=shared_expert_mlp denotes this operator's kernel set (gate/up GEMM [+ gated epilogue] -> down GEMM); the per-launch breakdown stays in profiles/<tag>/<workload>/summary.json and in opt_log.md, duration_us is the platform T_op of the set",
+  "regions": {
+    "tiny": "M <= 4 (kimi-k2-t1): weights streamed once, mt=1, HBM-bound",
+    "decode": "4 < M <= 64 (ds-v3-t32 both dtypes, glm45-t32): weights streamed once, block count below the 28 Cube cores",
+    "prefill": "M >= 128 (kimi-k2-t512, ds-v3-t4096): compute / L1-fill bound"
+  },
+  "workloads": [
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "kimi-k2-t512",
+      "label": "kimi-k2-t512",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {"hidden_states": [512, 7168], "w_gate_up": [36864, 7168], "w_down": [7168, 18432]},
+      "dtype": "bfloat16",
+      "params": {"T": 512, "H": 7168, "S": 18432},
+      "kind": "tune",
+      "region": "prefill",
+      "reason": "compute/L1-fill bound at the L0C-capped 256x128 fused pair; 288 tiles = 10.29 waves -> the persistent grid also applies (see opt_log R6)",
+      "tuning_status": "winner_merged"
+    },
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "ds-v3-t4096",
+      "label": "ds-v3-t4096",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {"hidden_states": [4096, 7168], "w_gate_up": [4096, 7168], "w_down": [7168, 2048]},
+      "dtype": "bfloat16",
+      "params": {"T": 4096, "H": 7168, "S": 2048},
+      "kind": "tune",
+      "region": "prefill",
+      "reason": "primary target of this round: 256 gate/up tiles = 9.14 waves and 448 down tiles = 16.00 waves; both launches are dual-pipe bound at 128 FLOP/B, so only the per-tile fixed cost and the wave quantisation were left",
+      "tuning_status": "winner_merged"
+    },
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "ds-v3-t32-bf16",
+      "label": "ds-v3-t32-bf16",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {"hidden_states": [32, 7168], "w_gate_up": [4096, 7168], "w_down": [7168, 2048]},
+      "dtype": "bfloat16",
+      "params": {"T": 32, "H": 7168, "S": 2048},
+      "kind": "tune",
+      "region": "decode",
+      "reason": "secondary target (MBU): weights streamed once with mt=1, gate/up runs 16 blocks (one wave), down 28 blocks (one wave); the two launches plus 89.3 MB of weight traffic are the whole cost",
+      "tuning_status": "no_gain"
+    },
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "ds-v3-t32-fp16",
+      "label": "ds-v3-t32-fp16",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {"hidden_states": [32, 7168], "w_gate_up": [4096, 7168], "w_down": [7168, 2048]},
+      "dtype": "float16",
+      "params": {"T": 32, "H": 7168, "S": 2048},
+      "kind": "tune",
+      "region": "decode",
+      "reason": "same shape as ds-v3-t32-bf16 in the other 16-bit dtype; byte-identical traffic, so the same streaming floor",
+      "tuning_status": "no_gain"
+    },
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "glm45-t32",
+      "label": "glm45-t32",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {"hidden_states": [32, 5120], "w_gate_up": [3072, 5120], "w_down": [5120, 1536]},
+      "dtype": "bfloat16",
+      "params": {"T": 32, "H": 5120, "S": 1536},
+      "kind": "tune",
+      "region": "decode",
+      "reason": "decode band with the one-wave N split already applied (24 gate/up blocks); sits on the two-launch floor - kept unchanged, checked for non-regression only",
+      "tuning_status": "no_gain"
+    },
+    {
+      "kernel_id": "shared_expert_mlp",
+      "workload_id": "kimi-k2-t1",
+      "label": "kimi-k2-t1",
+      "benchmark_source": "benchmarks/ops/bench_fused_moe.py::test_shared_expert_mlp_bench",
+      "marks": [],
+      "shape": {"hidden_states": [1, 7168], "w_gate_up": [36864, 7168], "w_down": [7168, 18432]},
+      "dtype": "bfloat16",
+      "params": {"T": 1, "H": 7168, "S": 18432},
+      "kind": "tune",
+      "region": "tiny",
+      "reason": "M <= 4: three launches (gate/up, silu_mul, down), 792 MB of weight streaming at 1.48 TB/s = the device HBM roof; kept unchanged, checked for non-regression only",
+      "tuning_status": "no_gain"
+    }
+  ],
+  "precision_regression": {
+    "kernel_id": "shared_expert_mlp",
+    "levels": ["L0", "L1", "L2", "boundary"],
+    "cases": 26,
+    "result": "26/26 pass on the final artifact (logs/final/final_precision.log)",
+    "tolerances": "unchanged Stage 3 gate: atol=1e-2, rtol=1e-2, NSE <= 1e-4"
+  }
+}

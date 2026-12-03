@@ -104,3 +104,69 @@
 - **换代集成的一次过序列**（本次 0 attempt，全程约 55 min，其中 report 约 45 min）：`integrate_kernel.py` → 6 产物 `cmp` → 读 active 源（必要时切块）→ `inspect.signature` 绑定 + `factory_config()` 断言（`num_stages==2`）→ `plan_launch` 三不变量（`blocks==useful`、`idle==0`、`launches*max_grid<=65535`）→ `pytest`（2.3 min，最便宜的端到端门禁）→ 8x4k 非静默 → report。把 report 放最后，可避免用 45 min 的算力去发现一个 2 min 就能暴露的问题。
 - **集成复测与 dev 实测的偏差判据**：本次 8x4k 138.35 vs 139.5（−0.8%）、mixed 441.70 vs 440.2（+0.3%）、kimi 140.30 vs 140.4（−0.1%），均在 ±1% 内 ⇒ 集成本身无额外开销；超过 1% 才值得怀疑 wrapper 走了别的源或 slab 变了。
 - 报告表 `Latency` 列对多 launch op 仍是单次样本口径（本次 8x4k 32.9 ms / mixed 108.6 ms，而 `t_op_us` 是 138.4 / 441.7 ms），继续只认 `t_op_us` / `msprof.t_op_breakdown` 之和。
+
+## Stage 5 (integrate) Retrospective — `dk` NaN 修复后的验收（varlen）— 2026-12-01
+
+### Skill Flow Issues
+
+| area | issue | evidence | suggested_doc_change | vp_type |
+|---|---|---|---|---|
+| Integrate-flow | 生产报告在 `msopprof` 侧失败会同时产生两种结果：`ds-v3-mixed` 的 `subprocess.TimeoutExpired`（600 s 硬编码）**不被** `_bench_with_mode` 的 `except (TypeError, RuntimeError, FileNotFoundError)` 捕获 → 整个 case FAILED；`kimi` 的 msprof 无样本 → events 回退仍算「有效」。同一采集问题两种命运，报告读者容易把前者当 kernel 失败 | `reports/tileops/20261201_041026_200296_MLAVarlenBwdOp/pytest/benchmark.log`（TimeoutExpired 栈）；`tileops/benchmark/msprof.py:569`；`tileops/benchmark/benchmark_base.py:236-242`；`run.json#warnings` | reporting skill 说明：`TimeoutExpired` 应视为「采集无效」而非 case 失败（或与 events 回退同口径标注），并在 report 里把 `events` 回退的数值标为不可与 msprof 基线比较 | R |
+| Info-source | `examples/batch2/verify_edges/sweep.py --op mla_varlen --fast` 的 H128 几何参数构造错误（`[97]` 应为 `[[97]]`），fast 路径直接 `TypeError`；该文件未被 git 跟踪，无法靠 diff 发现回归 | `examples/batch2/verify_edges/sweep.py:511`（`for ql in ([97] if fast else [[97], …])`）；`/tmp/opencode/s5_dkfix/sweep_varlen_fast.json` 第 4 条 `status=error` | 修 `sweep.py` 的 fast 分支为 `[[97]]`，并把 `--fast` 纳入一次自检 | R |
+
+### Value Point Proposals
+
+| title | vp_type | evidence | repro | toolchain_stamp | target_doc |
+|---|---|---|---|---|---|
+| 385 ms 级 varlen 反向 case 的 `msopprof --aic-metrics=Roofline` 采集数据量可达 **6.8 GB / 600 s 超时**；`ds-v3-mixed` 与 `kimi-k2-4x8k` 在本机首次出现「采不到」 | D | `integration_log.md`#§4；`/workspace/tileops_msprof_m5tsg1xe` 6.8 GB、`/workspace/tileops_msprof_sqr4tvqk` 3.6 GB | `TILEOPS_TASK_DIR=…/mla_varlen_bwd TMPDIR=/workspace python -m tileops.reporting.cli run --op MLAVarlenBwdOp --prof-mode msprof` | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | bottleneck-patterns |
+| NaN 修复在 varlen 侧的原失败几何双双清零：`[1]`(192 格) / `[96,97]`(18624 格) → 非有限 0 且 `dq/dk/dv` 逐位一致 | D | `reports/tileops/20261201_041026_200296_MLAVarlenBwdOp/run.json`（correctness 12/12）；`integration_log.md`#§3 | `sweep.py --op mla_varlen --case "H128 q_lens=[1]"`、`--case "H128 q_lens=[96, 97]"` | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | pattern-library |
+| `partial` 判定口径：当 `correctness_passed=true` 且 `invalid_*=0`、只有 benchmark 采集失败时，结论应写成「性能无效/不可比」而不是「集成失败」 | P | `run.json#summary`（`benchmark_passed=false`, `invalid_profile_count=0`）；`integration_log.md`#§4 | 读 `run.json#summary` 而非 CLI 退出码 | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | 待定 |
+
+### Transferable Lessons（可迁移教训）
+
+- `--fast` 的边界扫描对 varlen 目前只覆盖 3/4 几何（H128 那条被 `sweep.py` 自身 `TypeError` 打断），复核 H128 路径必须用 `--case "H128 q_lens=[1]"` / `--case "H128 q_lens=[96, 97]"`；不要把「`--fast` 全绿」当成 H128 覆盖。
+- `msprof` 采集失败有两种表现：`TimeoutExpired`（→ case FAILED）和「无样本」（→ events 回退，仍标记 valid）。两者都不是 kernel 失败；报告里必须写清口径，`events` 的 `latency_us` 不能与 `msprof` 的 `t_op_us` 直接比。
+- `partial` 不等于集成失败：判据是 `summary.correctness_passed` 与 `invalid_*`；性能数字缺失时如实写「未测到」，不要用 events 数值冒充 msprof。
+
+## Stage 5 (integrate) Retrospective — round 2：报告复测 / baseline 同步 / sweep 修复 — 2026-12-01
+
+### Skill Flow Issues
+
+| area | issue | evidence | suggested_doc_change | vp_type |
+|---|---|---|---|---|
+| Integrate-flow | `msopprof` 的两种失败在框架里命运不同：`TimeoutExpired` 直接让 case FAILED，而「无样本」只回退 events 且仍记 valid；且 600 s 是硬编码，运维上无旋钮。验收流程需要把「profiler 崩溃」与「kernel 慢」明确分开 | `reports/tileops/20261201_043044_720420_MLAVarlenBwdOp/pytest/benchmark.log`；`tileops/benchmark/msprof.py:569`；`benchmark_base.py:236-242` | reporting skill 增加「profiler 失败形态」对照表（exit -11 / 无样本 / 超时）与各自的判定与上报方式 | R |
+| Info-source | `sweep.py --fast` 的 varlen H128 几何参数构造错误，导致「--fast 全绿」实际上只覆盖 3/4；这类验证工具的覆盖率缺口目前无人校验 | `examples/batch2/verify_edges/sweep.py:511`（`[97]` 应为 `[[97]]`），修后 `e727db10…`，`--fast` 4/4 | 让 sweep 在 `--fast` 下断言「每个算子跑到的几何数 == 生成器声明的数量」 | R |
+
+### Value Point Proposals
+
+| title | vp_type | evidence | repro | toolchain_stamp | target_doc |
+|---|---|---|---|---|---|
+| 大 packed 反向 case 上 `msopprof` 会在写完 ~6.7 GB 后**卡死**（>580 s），或 DBI 插桩阶段 **exit -11**；同机 dense 与小 varlen case 正常 | D | `integration_log.md`#Stage 5 round 2 §1；`/workspace/tileops_msprof_*` dump 尺寸；probe 日志 `probe_8x4k_r{1,2,3}.log` | `pytest benchmarks/ops/bench_mla_varlen_bwd.py -k 8x4k-bfloat16 -m "not smoke" -s --log-cli-level=WARNING`（3/3 exit -11）；`-m smoke` 成功作对照 | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | bottleneck-patterns |
+| 判定「profiler 坏了」要带两个对照：同机**别的算子**（dense kimi）成功 + **同算子小规模**（smoke）成功 | P | `integration_log.md`#Stage 5 round 2 §1 根因定位 3 | 同上两条命令 | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | pattern-library |
+
+### Transferable Lessons（可迁移教训）
+
+- `msopprof` 失败有三种形态，先看退出码再下结论：`exit -11` = 工具自身 SIGSEGV（DBI 插桩），无样本 = 回退 events，`TimeoutExpired` = 600 s 硬上限；三者都不是 kernel 慢，报告里必须写清口径。
+- 下「profiler 挂了」的结论前，跑一个同机其它算子的 msprof 用例和一个本算子的小规模用例作对照，否则分不清是工具、算子还是几何的问题。
+- 验证工具的覆盖率要用「生成器声明数 vs 实跑数」对账：`--fast` 少跑一条几何不会报错，只会让结论虚高。
+
+## Stage 5 (integrate) Retrospective — round 3：msprof 恢复尝试的判别结论 — 2026-12-01
+
+### Skill Flow Issues
+
+| area | issue | evidence | suggested_doc_change | vp_type |
+|---|---|---|---|---|
+| Integrate-flow | 「性能验收」没有定义 profiler 不可用时的官方替代口径（本案只能自拟：msprof 有效的子集 + events 全量 + 顺序对照噪声界）。建议在 reporting skill 里固化三件套：①判别实验（修复前后是否同样失败）②可比子集的声明 ③events/msprof 口径不可比的书面说明 | `integration_log.md`#Stage 5 round 3 §0/§6/§7 | reporting skill 增加「profiler 不可用时的验收口径」小节 | R |
+
+### Value Point Proposals
+
+| title | vp_type | evidence | repro | toolchain_stamp | target_doc |
+|---|---|---|---|---|---|
+| `msopprof` 的 `--launch-count` 是**全局 launch 计数**：降到 2 时只采到 `ZerosLike`/`_delta` 两个 kernel，`t_op_us` 从 ~132 000 掉到 3 365 µs（看起来"成功"实为残采）；降到 4（正好一整次调用）就重新 `exit -11` | D | `integration_log.md`#Stage 5 round 3 §1-4a/4b；`probe_lc2_full.log` `captured=2 ... t_op_us=3365.13`；`probe_lc4.log` `exit -11` | `TILEOPS_MSPROF_LAUNCH_COUNT=2 TILEOPS_MSPROF_WARM_UP=1 python /tmp/opencode/s5_dkfix/discriminate_msprof.py post`（对照 4/5） | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | bottleneck-patterns |
+| events 口径做 pre/post A/B 必须做顺序对照：一阶顺序给 +1.0…+3.0%，反序同一 case 给 −0.58%，同内核两次差 1.1% ⇒ 该口径分辨率约 ±1–1.5%，判不了 sub-1% 的改动 | D | `integration_log.md`#Stage 5 round 3 §6；`events_ab.log` / `events_ab_rev.py` 输出 | `python /tmp/opencode/s5_dkfix/events_ab.py` 与 `events_ab_rev.py` | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | pattern-library |
+
+### Transferable Lessons（可迁移教训）
+
+- 修复后性能采集变坏时，**先做判别实验**：把修复前文件在内存里换回去跑同一条采集命令；两版都失败 ⇒ 与修复无关，不要浪费时间来回滚内核。
+- profiler 的 `--launch-count` 类参数往往是「全局 launch 数」而不是「每 kernel 次数」：调小它能"跑通"，但可能只采到调用序列的前几个 kernel，看 `captured_op_names`/`t_op_us` 量级才能判断是否残采。
+- 低精度性能口径（events）判改动要 ≥2 次且正反序各一次，否则 ±1% 的噪声会被误读成回退/收益。

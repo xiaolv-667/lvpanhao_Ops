@@ -84,11 +84,19 @@ import torch
 import torch_npu  # noqa: F401  -- registers torch.npu
 
 _FP8_E4M3FN = "float8_e4m3fn"
+# perf5: L2 write policy of the UB->GM store copies (store path only; every
+# GM->UB load keeps the backend default).  ``asc_store_l2_cache_mode`` ints:
+# 0 normal_first_victim, 4 notalloc_clean (the backend's store default,
+# ``op/copy.cc kStoreDefaultL2CacheCtrl``), 8 write-back-hit first-victim.
+# The name must be the *string*: an int expression such as ``8 or None`` is
+# traced into TIR ``Or`` and silently degrades to 1 (team experience).
+_WRITE_L2 = 'WBH_FV'
 _FP8_MAX = 448.0
 _VECTOR_CORES = 56  # Ascend950PR_9579 vector cores (statectl platform)
 _FP8_MAX_ROWS = 64  # UB: rows x cols x (2+1) B x 2 pools <= 196 KB
 _FP8_THREADS = 2048  # backend lane cap (TRAP-950-simt-thread-cap)
 _IN_DTYPES = ("float16", "bfloat16")
+_FORCE_DMA16 = True  # perf5 c3: route the 16-bit row store through T.copy
 _THREADS = 128
 _DEFAULT_BLOCK_ROWS = 16
 _DEFAULT_BLOCK_COLS = 128
@@ -168,19 +176,25 @@ def _build(heads_kv, dim, physical_tokens, in_dtype, cache_dtype, cols, rows):
     # quantised build keeps the DMA store (a 512 B row segment) while a 16-bit
     # tile big enough to fill the lanes stores straight to GM with no MTE3 drain
     # per row (measured: the lane path wins from a 4096-element tile up).
-    store_dma = quantized or rows * cols < 4096
+    store_dma = quantized or _FORCE_DMA16 or rows * cols < 4096
     threads = _conversion_threads(rows, cols, quantized)
     item = 1 if quantized else 2
     pad = 32 // item
     cols_pad = ((cols + pad - 1) // pad) * pad
     # Manual sync for the quantised DMA-store path (see the module docstring).
+    # r1_c2: the 16-bit DMA-store path is restructured the same way as the
+    # quantised path -- both row-tile loads are issued before either scatter,
+    # one MTE2 drain covers both loads, and one MTE3 drain covers both
+    # scatters -- so the small shapes stop serialising load/store/load/store.
     manual = quantized and store_dma
+    manual16 = (not quantized) and store_dma and rows >= 2
     # Stage the block's slots with one descriptor instead of one scalar GM read
     # per row: the per-row reads are what the store loop stalls on (measured
     # 14.42 -> 12.04 us on the 4096x512 fp8 case, interleaved A/B).  A copy
     # narrower than 32 B would be rounded up by the backend
     # (TRAP-950-partial-gm2ub-load), so a block under four rows keeps them.
     slot_dma = manual and rows * 8 >= 32
+    slot16 = manual16 and rows * 8 >= 32
 
     @T.macro
     def load(X, x_ub, rb, cb, eid):
@@ -232,6 +246,7 @@ def _build(heads_kv, dim, physical_tokens, in_dtype, cache_dtype, cols, rows):
                     T.copy(
                         x8_ub[i : i + 1, 0:cols],
                         XPages[slot : slot + one_row, c0 : c0 + cols],
+                        l2_cache_ctrl=_WRITE_L2,
                     )
 
     if quantized:
@@ -285,6 +300,44 @@ def _build(heads_kv, dim, physical_tokens, in_dtype, cache_dtype, cols, rows):
         return tilelang.compile(_fp8, target="ascend", out_idx=[])
 
     @T.macro
+    def load16(X, x_ub, rb, cb):
+        """Stage this block's rows of one tensor (no sync)."""
+        row0 = rb * rows
+        nr = T.min(rows, tokens - row0)
+        c0 = cb * cols
+        T.copy(X[row0 : row0 + nr, c0 : c0 + cols], x_ub[0:nr, 0:cols])
+
+    @T.macro
+    def stage_slots16(slot_ub, Slots, rb):
+        """Stage this block's slots before the MTE2 barrier (latency overlap)."""
+        row0 = rb * rows
+        nr = T.min(rows, tokens - row0)
+        if slot16:
+            T.copy(Slots[row0 : row0 + nr], slot_ub[0:nr])
+            T.ascend_set_flag("MTE2_S", 2)
+        else:
+            for i in T.unroll(rows):
+                if row0 + i < tokens:
+                    slot_ub[i] = Slots[row0 + i]
+
+    @T.macro
+    def scatter16(XPages, x_ub, slot_ub, Slots, rb, cb):
+        """Scatter this block's rows (no per-row drain; slots already staged)."""
+        row0 = rb * rows
+        nr = T.min(rows, tokens - row0)
+        one_row = T.min(nr, 1)
+        c0 = cb * cols
+        for i in T.unroll(rows):
+            if row0 + i < tokens:
+                slot = T.cast(slot_ub[i], slot_dtype)
+                if slot >= 0:
+                    T.copy(
+                        x_ub[i : i + 1, 0:cols],
+                        XPages[slot : slot + one_row, c0 : c0 + cols],
+                        l2_cache_ctrl=_WRITE_L2,
+                    )
+
+    @T.macro
     def one_16bit(X, XPages, Slots, rb, cb, eid):
         """Stage this block's rows of one tensor, then scatter them."""
         row0 = rb * rows
@@ -301,6 +354,7 @@ def _build(heads_kv, dim, physical_tokens, in_dtype, cache_dtype, cols, rows):
                         T.copy(
                             x_ub[i : i + 1, 0:cols],
                             XPages[slot : slot + one_row, c0 : c0 + cols],
+                            l2_cache_ctrl=_WRITE_L2,
                         )
         else:
             slot_ub = T.alloc_shared((rows,), "int32")
@@ -308,7 +362,7 @@ def _build(heads_kv, dim, physical_tokens, in_dtype, cache_dtype, cols, rows):
                 for i in T.Parallel(rows):
                     slot_ub[i] = T.cast(Slots[T.min(row0 + i, tokens - 1)], slot_dtype)
                 for i, c in T.Parallel(rows, cols):
-                    slot = slot_ub[i]
+                    slot = T.cast(slot_ub[i], slot_dtype)
                     if (row0 + i < tokens) and (slot >= 0):
                         XPages[slot, c0 + c] = x_ub[i, c]
 
@@ -321,9 +375,35 @@ def _build(heads_kv, dim, physical_tokens, in_dtype, cache_dtype, cols, rows):
         Slots: T.Tensor((tokens,), "int64"),
     ) -> None:
         with T.Kernel(T.ceildiv(tokens, rows) * nchunks) as bx:
-            one_16bit(K, KPages, Slots, bx // nchunks, bx % nchunks, 0)
-            one_16bit(V, VPages, Slots, bx // nchunks, bx % nchunks, 1)
+            if manual16:
+                rb = bx // nchunks
+                cb = bx % nchunks
+                x_ub_k = T.alloc_shared((rows, cols_pad), in_dtype)
+                x_ub_v = T.alloc_shared((rows, cols_pad), in_dtype)
+                slot_ub = T.alloc_shared((rows,), "int64")
+                load16(K, x_ub_k, rb, cb)
+                T.ascend_set_flag("MTE2_MTE3", 0)
+                load16(V, x_ub_v, rb, cb)
+                T.ascend_set_flag("MTE2_MTE3", 1)
+                stage_slots16(slot_ub, Slots, rb)
+                if slot16:
+                    T.ascend_wait_flag("MTE2_S", 2)
+                T.ascend_wait_flag("MTE2_MTE3", 0)
+                scatter16(KPages, x_ub_k, slot_ub, Slots, rb, cb)
+                T.ascend_wait_flag("MTE2_MTE3", 1)
+                scatter16(VPages, x_ub_v, slot_ub, Slots, rb, cb)
+                T.ascend_pipe_barrier("PIPE_MTE3")
+            else:
+                one_16bit(K, KPages, Slots, bx // nchunks, bx % nchunks, 0)
+                one_16bit(V, VPages, Slots, bx // nchunks, bx % nchunks, 1)
 
+    if manual16:
+        return tilelang.compile(
+            _16bit,
+            target="ascend",
+            out_idx=[],
+            pass_configs={"tl.enable_auto_schedule": False},
+        )
     return tilelang.compile(_16bit, target="ascend", out_idx=[])
 
 
@@ -361,7 +441,9 @@ def pick_config(tokens, heads_kv, dim, physical_tokens, in_dtype, cache_dtype):
     quantized = cache_dtype == _FP8_E4M3FN
     if not quantized:
         rows = max(1, -(-tokens // 32))
-        rows = min(rows, 32)
+        # perf5: 16 rows (not 32) measured fastest on the hinted DMA store
+        # (8192-token prefill 33.5 -> 31.7 us interleaved A/B, 3 rounds)
+        rows = min(rows, 16)
         rows = min(rows, max(1, tokens // 4))
         return rows, row_width
     waves = max(1, -(-tokens // (_VECTOR_CORES * _FP8_MAX_ROWS)))

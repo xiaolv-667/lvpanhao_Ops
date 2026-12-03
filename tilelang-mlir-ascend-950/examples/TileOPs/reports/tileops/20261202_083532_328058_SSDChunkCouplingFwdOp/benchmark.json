@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-02T08:36:05.189323+00:00",
+  "profiling_mode_requested": "msprof",
+  "environment": [
+    "- **Torch version**: 2.13.0+cpu",
+    "- **torch_npu version**: 2.13.0.rc1",
+    "- **NPU model**: Ascend950PR_9579",
+    "- **NPU count**: 1"
+  ],
+  "records": [
+    {
+      "operator": "SSDChunkCouplingFwdOp",
+      "case_id": "SSDChunkCouplingFwdOp-44a650f5f79b",
+      "config": {
+        "block_l": 64,
+        "block_n": 64,
+        "block_s": 64
+      },
+      "label": "mamba2-780m",
+      "params": {
+        "batch": 1,
+        "chunk_len": 256,
+        "d_state": 128,
+        "dtype": "float16",
+        "n_groups": 1,
+        "num_chunks": 16
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_083532_328058_SSDChunkCouplingFwdOp/artifacts/msprof/main_kernel_c13eyaqx",
+        "bandwidth_tbs": 0.6888329775004106,
+        "latency_us": 6.089,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 6.089,
+          "max_latency_us": 6.089,
+          "min_latency_us": 6.089,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {
+            "main_kernel": 6.089
+          },
+          "t_op_us": 6.089
+        },
+        "prof_mode": "msprof",
+        "tflops": 22.04265528001314
+      },
+      "tag": "tileops"
+    }
+  ]
+}

@@ -210,3 +210,64 @@ fp32 暂存本身也装不下 256×256（256 KiB > UB 248 KiB）。
   ① `--dump-ub-allocation` 逐 buffer 清单；② 冻结分配计划选项（供 A/B 与回归用）；③ debug 模式把 UB 预填
   sentinel，使残留可检测。issue 草稿（`[npuir]` 前缀，须用户批准后建）：`[npuir] UB 分配计划随无关改动平移、
   末块残留学 0x7fffffff；无逐 buffer 清单、无固定分配选项`。
+
+## CG-950-simd-16bit-vselr-and-vreg-footprint —— 16-bit SIMD 寄存器「模型 128 元素 / 搬运 64 元素」，且 16-bit `vselr` 索引语义未建立
+
+- **缺什么能力**：无法在 16-bit dtype 上做**跨 lane 重排**（`vselr`）或按 128 元素（256 B）搬移，因而无法实现
+  「一个 16-bit 寄存器覆盖两个头/一次转两次乘法」或「去掉 fp32↔16-bit 两次 `vcvt`」这类减指令方案。
+- **实测（rope / phi-2 几何：head_size=80, rotary_dim=32, bf16）**：
+  - `T.simd.vld(buf_bf16[..], dist="NORM_B16")` 的 DSL 类型是 `bfloat16x128`（按 256 B 建模），但
+    **实际 footprint 是 64 元素 / 128 B**（用它覆盖 128 列时第 64..127 列不被写回，实测 cols 64..127 保持原值）；
+    `T.reinterpret("uint16x64", x)` 因此被拒：`Reinterpret requires size match uint16x64 vs bfloat16x128`。
+  - `vselr` 无 bf16 256 B 重载（`asc_gather` 无 `__bf16 ext_vector_type(128)` 匹配）；改用
+    `reinterpret<uint16x128>` + u16 元素索引（e±half）时**编译通过**，但输出等价于「没有重排」
+    （结果 = `x*cos ± x*sin`，误差随 sin(k) 衰减）；换成 `reinterpret<uint32x64>` + pair-lane 索引（j±half/2，
+    即 f32 路径已验证的形式）后**逐位相同** ⇒ 16-bit 下索引到底按什么单位解释无法确定，不能作为优化手段。
+- **影响**：phi-2 路径的 vec 管道占 `aiv_vec_time` 88%（每头 7 条指令，约 2.1 cycles/指令），
+  半 rotate 的诊断证明减指令可直接换成 wall（−0.33 µs）；两条减指令路径都被上述边界挡住。
+- **另证**：`vcvt(part=0/1)` 不能拆 16-bit 整寄存器的高低半（round-5 已否证，与本条一致）。
+- **工具链戳**：TileLang ascend 0.1.15 + CANN 9.2.1 / Ascend950PR_9579，
+  `7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa`，2026-12-01。
+- **occurrences**：1（rope round 9）；repro：`examples/rope_perf9/perf_opt/experiments/mkpair.py`、`mkb16.py`
+  （生成器 + 诊断脚本 `probe_pair.py`）。
+- **proposal（判据不足，先记录）**：目标层 TileLang ascend SIMD 模板 + CANN `reg_gather.h`。诉求一句话：
+  **16-bit 向量的寄存器宽度与 `vld/vsts` footprint 对齐并写入文档，`vselr` 的 16-bit 索引单位（元素/32-bit lane/字节）
+  明确化（或提供 element-granular 变体）**。影响：任何「16-bit 双 lane 复用 / 免转换」的减指令优化在当前组合不可实现。
+
+## CG-950-tileop-fill-scalar —— `T.fill` 在 ascend 目标无 lowering，退化为逐元素标量循环（常数 ~4 µs）
+
+- **缺什么能力**：`T.fill(buf, value)` → `tl.tileop.fill` 在 ascend 链路里**没有**处理：`src/transform/lower_tile_op.cc`
+  无 fill 分支、`src/target/codegen_npuir*.cc` 无 `tl.tileop.fill` case，安装的 `tilelang.ascend.language`
+  也没有对应的 `npuir_fill`。因此它落到逐元素标量路径，代价 **按 buffer 元素数计、与 block 数/shape 无关**。
+- **实测（moe_permute_align / MoE 路由对齐，950PR）**：`FILL_TILE = 2048` int32 的 `T.fill` 在每个 block 恒定产生
+  **3.95–4.18 µs `aiv_scalar_time`**，在 12 个 manifest workload 上不变（block 数 2…56、`E_pad` 128/256/384、
+  `numel` 8…32768、`P` 8135…57023）——该 launch 的耗时 6.2–9.6 µs 里它占 38–72%。
+- **绕法**：用同一 launch 已在用的 SIMT lane 形式填充，元素数为线程数整数倍时无需 lane 守卫：
+  `with T.SimtVF(threads=_THREADS): for k in T.serial(TILE // _THREADS): for j in T.Parallel(_THREADS): buf[k*_THREADS+j] = value`。
+  实测该 launch 的 scalar 降到 0.35–0.56 µs、launch 时长 6.2→2.1 / 9.6→4.3 µs；算子 T_op 改善 16.4–45.6%（12/12 workload）。
+  UB→MTE3 的可见性无需额外 barrier（以「`sorted_token_ids[total:]` 全等于 sentinel」全长度断言验证）。
+- **工具链戳**：TileLang ascend 0.1.15 + CANN 9.2.1 / Ascend950PR_9579，
+  `7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa`，2026-12-02。
+- **occurrences**：1（moe_permute_align-MoEPermuteAlignFwdOp-20261202T010125Z，Stage 4 round 1）。
+- **repro**：repro-missing（待补最小自包含脚本：2048 元素 `T.fill` 单 launch 的 `aiv_scalar_time` 与 SIMT 版对照）。
+  溯源（工作区，不保证存活）：`examples/moe_permute_align_perf4/perf_opt/MoEPermuteAlignFwdOp_round1_m1.py` 的 diff、同目录 `moe_pipe.py` 逐 launch 表。
+- **边界**：只覆盖 `T.fill`。`T.clear` 走同一 tileop，按同一路径推断（**未单独实测**）。`T.copy` 描述符路径与 `T.SimdVF` 不受影响。
+- **proposal（判据充分，recurring 前置）**：目标层 TileLang ascend lowering。诉求一句话：
+  **为 `tl.tileop.fill` 提供 ascend 向量化 lowering（或在文档/`kb_lint` 中把 `T.fill` 标为标量路径）**，
+  避免每个用 `T.fill` 预填 buffer 的算子静默付 4 µs 级的常数代价。
+
+**追加证据（2026-12-02，engram_gate_conv_bwd Stage 4 launch-merge round）**：本轮把「跨 block barrier 不可用」从
+文档条款落实为三条实测：
+1. `T.sync_grid()` 在 `target="ascend"` **不 lower**——`COMPILE_FAIL / InternalError: Unresolved call ir.Op(... name="tl.sync_grid" ...)`；
+   它只存在于 CUDA cooperative-launch 路径（`tilelang/contrib/cutedsl/grid_sync.py`）。
+2. `T.block_barrier` / `T.rs` / `sync_block_set` / `sync_block_wait` **在运行时包里不存在**：它们只在**源码树**
+   `tilelang/language/customize_npuir.py` 中；实际运行的 `site-packages/tilelang/ascend/language/` 属性检查全为 False。
+   即源码树领先于安装包，从源码树读到的可行性不构成对运行工具链的证据。
+3. 唯一暴露的跨核 flag `T.ascend_sync_inter_arrive/wait`（= `AscendC::CrossCoreSetFlag<0>/WaitFlag<0>`，AIC↔AIV 配对）
+   **不是 grid barrier**：8 block 各写 sentinel 后全体读全体的探针，两次运行分别 `non_conforming_runs = 19/20`
+   与 `16/20`（输出为部分可见，如 `[7,8,8,8,8,8,8,8]`、`[2,3,7,5,8,8,8,8]`）。它约每 20 次有 1–4 次**静默正确**，
+   因此不能靠「跑通几次」判定可用。
+- 工具链戳同上；实例（溯源，工作区，不保证存活）：`examples/engram_gate_conv_bwd_perf4/perf_opt/probe_barrier.py`（三个 probe 的选择器）
+  与同目录 `logs/probe/probe_{sync_grid,cross_core}.log`。
+- 边界：不覆盖 CANN 侧 `AscendC::SyncAll<>`（`asc/include/basic_api/kernel_operator_block_sync_intf.h` 存在、且
+  `__NPU_ARCH__ == 3510` 有重载），它**不由 TileLang 暴露**；本条只断言当前 TileLang ascend 链路没有可用的 grid barrier。

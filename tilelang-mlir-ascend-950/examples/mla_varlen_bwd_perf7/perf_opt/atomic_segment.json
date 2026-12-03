@@ -1,0 +1,26 @@
+{
+ "note": "perf7 in-session no-atomic ablation (MLAVarlenBwdOp_noatomic.py, dq store removed); the rank-2 candidate and production are codegen-identical, so this segment is unchanged by the rank-2 rewrite",
+ "rows": [
+  {
+   "workload_id": "ds-v3-mixed-bfloat16",
+   "candidate_main_us": 377894.7,
+   "noatomic_main_us": 296190.945,
+   "atomic_segment_us": 81703.8,
+   "atomic_pct_of_main": 21.62
+  },
+  {
+   "workload_id": "ds-v3-8x4k-bfloat16",
+   "candidate_main_us": 126479.8,
+   "noatomic_main_us": 90461.5,
+   "atomic_segment_us": 36018.3,
+   "atomic_pct_of_main": 28.48
+  },
+  {
+   "workload_id": "kimi-k2-4x8k-bfloat16",
+   "candidate_main_us": 133957.9,
+   "noatomic_main_us": 81235.109,
+   "atomic_segment_us": 52722.8,
+   "atomic_pct_of_main": 39.36
+  }
+ ]
+}

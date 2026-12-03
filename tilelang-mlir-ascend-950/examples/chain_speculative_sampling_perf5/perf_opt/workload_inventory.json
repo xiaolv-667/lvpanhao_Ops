@@ -1,0 +1,189 @@
+{
+ "kernel_id": "tileops/kernels/sampling/chain_speculative_sampling/chain_speculative_sampling_kernel::_chain_speculative_sampling_kernel::main",
+ "workloads": [
+  {
+   "benchmark_source": "tileops manifest ChainSpeculativeSamplingFwdOp (tune)",
+   "kernel_id": "tileops/kernels/sampling/chain_speculative_sampling/chain_speculative_sampling_kernel::_chain_speculative_sampling_kernel::main",
+   "workload_id": "llama-8b-b16-n4-float32",
+   "label": "llama-8b-b16-n4",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "batch": 16,
+    "num_draft": 4,
+    "vocab": 128256
+   },
+   "dtype": "float32",
+   "params": {
+    "batch": 16,
+    "num_draft": 4,
+    "vocab": 128256
+   },
+   "kind": "tune",
+   "reason": "non-smoke benchmark workload",
+   "tuning_status": "winner_merged"
+  },
+  {
+   "benchmark_source": "tileops manifest ChainSpeculativeSamplingFwdOp (tune)",
+   "kernel_id": "tileops/kernels/sampling/chain_speculative_sampling/chain_speculative_sampling_kernel::_chain_speculative_sampling_kernel::main",
+   "workload_id": "llama-8b-b17-n8-float32",
+   "label": "llama-8b-b17-n8",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "batch": 17,
+    "num_draft": 8,
+    "vocab": 128256
+   },
+   "dtype": "float32",
+   "params": {
+    "batch": 17,
+    "num_draft": 8,
+    "vocab": 128256
+   },
+   "kind": "tune",
+   "reason": "non-smoke benchmark workload",
+   "tuning_status": "winner_merged"
+  },
+  {
+   "benchmark_source": "tileops manifest ChainSpeculativeSamplingFwdOp (tune)",
+   "kernel_id": "tileops/kernels/sampling/chain_speculative_sampling/chain_speculative_sampling_kernel::_chain_speculative_sampling_kernel::main",
+   "workload_id": "llama-8b-b64-n4-float32",
+   "label": "llama-8b-b64-n4",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "batch": 64,
+    "num_draft": 4,
+    "vocab": 128256
+   },
+   "dtype": "float32",
+   "params": {
+    "batch": 64,
+    "num_draft": 4,
+    "vocab": 128256
+   },
+   "kind": "tune",
+   "reason": "non-smoke benchmark workload",
+   "tuning_status": "winner_merged"
+  },
+  {
+   "benchmark_source": "tileops manifest ChainSpeculativeSamplingFwdOp (tune)",
+   "kernel_id": "tileops/kernels/sampling/chain_speculative_sampling/chain_speculative_sampling_kernel::_chain_speculative_sampling_kernel::main",
+   "workload_id": "ds-v3-mtp-n1-float32",
+   "label": "ds-v3-mtp-n1",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "batch": 64,
+    "num_draft": 1,
+    "vocab": 129280
+   },
+   "dtype": "float32",
+   "params": {
+    "batch": 64,
+    "num_draft": 1,
+    "vocab": 129280
+   },
+   "kind": "tune",
+   "reason": "non-smoke benchmark workload",
+   "tuning_status": "winner_merged"
+  },
+  {
+   "benchmark_source": "tileops manifest ChainSpeculativeSamplingFwdOp (tune)",
+   "kernel_id": "tileops/kernels/sampling/chain_speculative_sampling/chain_speculative_sampling_kernel::_chain_speculative_sampling_kernel::main",
+   "workload_id": "ds-v3-mtp-n3-float32",
+   "label": "ds-v3-mtp-n3",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "batch": 64,
+    "num_draft": 3,
+    "vocab": 129280
+   },
+   "dtype": "float32",
+   "params": {
+    "batch": 64,
+    "num_draft": 3,
+    "vocab": 129280
+   },
+   "kind": "tune",
+   "reason": "non-smoke benchmark workload",
+   "tuning_status": "winner_merged"
+  },
+  {
+   "benchmark_source": "tileops manifest ChainSpeculativeSamplingFwdOp (tune)",
+   "kernel_id": "tileops/kernels/sampling/chain_speculative_sampling/chain_speculative_sampling_kernel::_chain_speculative_sampling_kernel::main",
+   "workload_id": "qwen3-235b-eagle-n5-float32",
+   "label": "qwen3-235b-eagle-n5",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "batch": 32,
+    "num_draft": 5,
+    "vocab": 151936
+   },
+   "dtype": "float32",
+   "params": {
+    "batch": 32,
+    "num_draft": 5,
+    "vocab": 151936
+   },
+   "kind": "tune",
+   "reason": "non-smoke benchmark workload",
+   "tuning_status": "winner_merged"
+  },
+  {
+   "benchmark_source": "tileops manifest ChainSpeculativeSamplingFwdOp (tune)",
+   "kernel_id": "tileops/kernels/sampling/chain_speculative_sampling/chain_speculative_sampling_kernel::_chain_speculative_sampling_kernel::main",
+   "workload_id": "llama2-7b-b256-n1-float32",
+   "label": "llama2-7b-b256-n1",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "batch": 256,
+    "num_draft": 1,
+    "vocab": 32000
+   },
+   "dtype": "float32",
+   "params": {
+    "batch": 256,
+    "num_draft": 1,
+    "vocab": 32000
+   },
+   "kind": "tune",
+   "reason": "non-smoke benchmark workload",
+   "tuning_status": "winner_merged"
+  },
+  {
+   "benchmark_source": "tileops manifest ChainSpeculativeSamplingFwdOp (smoke)",
+   "kernel_id": "tileops/kernels/sampling/chain_speculative_sampling/chain_speculative_sampling_kernel::_chain_speculative_sampling_kernel::main",
+   "workload_id": "chain-sampling-smoke-float32",
+   "label": "chain-sampling-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "batch": 2,
+    "num_draft": 2,
+    "vocab": 64
+   },
+   "dtype": "float32",
+   "params": {
+    "batch": 2,
+    "num_draft": 2,
+    "vocab": 64
+   },
+   "kind": "smoke",
+   "reason": "smoke case: precision only, no performance record (fused path)",
+   "precision_pass": true
+  }
+ ]
+}

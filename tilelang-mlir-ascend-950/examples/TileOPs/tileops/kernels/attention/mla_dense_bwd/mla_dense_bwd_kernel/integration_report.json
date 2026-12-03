@@ -1,35 +1,119 @@
 {
-  "run_json": "examples/TileOPs/reports/tileops/20261129_152156_604330_MLADenseBwdOp/run.json",
-  "run_json_role": "post-rollback package state (perf_opt/_bwd_kernel.py sha256 51dc0e81..., baseline _bwd_kernel.py sha256 9824d01...)",
-  "decision": "rejected_v5_rolled_back",
-  "candidate": {
-    "name": "v5 (L0B-resident k + (64,64) three-slot chunk pool)",
-    "source": "examples/mla_dense_bwd/_bwd_kernel/_bwd_kernel.py",
-    "sha256": "839dc89c7679684326b9df4fc93e1e2a53a5b55c5fd6b85eb7275c318597fbb8",
-    "runs": [
-      "examples/TileOPs/reports/tileops/20261129_150519_586338_MLADenseBwdOp/run.json",
-      "examples/TileOPs/reports/tileops/20261129_151029_929592_MLADenseBwdOp/run.json"
+  "run_json": "examples/TileOPs/reports/tileops/20261201_035414_450141_MLADenseBwdOp/run.json",
+  "run_json_role": "Stage 5 acceptance of the dk single-head NaN fix (masked epilogue select); deployed kernel perf_opt/_bwd_kernel.py sha256 604a54de...",
+  "op_name": "MLADenseBwdOp",
+  "round": "2026-12-01 dk NaN fix acceptance",
+  "verdict": "INTEGRATE_COMPLETED",
+  "package_state": {
+    "active_source": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py",
+    "active_sha256": "604a54de850f15e30b8316453a13764ed32726b73ba57e3a4ca0e90eb0e15901",
+    "previous_sha256": "dbcbe8b9a1453c360788b36f18ff8fe6de43614f4f7287372e138b5bed1a41bb",
+    "previous_backup": "history_version/_bwd_kernel_pre_dkfix.py",
+    "wrapper_route": "mla_dense_bwd.py -> .mla_dense_bwd_kernel.perf_opt._bwd_kernel (verified at runtime via __module__)",
+    "baseline_path": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/_bwd_kernel.py (Stage-3 code; dk fix PORTED 2026-12-01, sha256 19a68ee4...)"
+  },
+  "fix": {
+    "file": "perf_opt/_bwd_kernel.py",
+    "sites": 2,
+    "diff_vs_previous": "dsT_u[i,j] = cast(pv*(dp-dlt), dt) -> dsv = if_then_else(vis, pv*(dp_u[i,j]-dlt_u[j]), cast(0,'float32')); dsT_u[i,j] = cast(dsv, dt)",
+    "tile_gemm_schedule_changed": false,
+    "verified_diff": "diff -u history_version/_bwd_kernel_pre_dkfix.py perf_opt/_bwd_kernel.py => exactly the two masked epilogue arms (+comments)"
+  },
+  "verification": {
+    "pytest": {
+      "command": "pytest tests/ops/test_mla_dense_bwd.py -q",
+      "result": "10 passed",
+      "elapsed_s": 284.62
+    },
+    "sweep_fast": {
+      "command": "sweep.py --op mla_dense --fast",
+      "geometries": 4,
+      "nonfinite_total": 0,
+      "deterministic": "dq/dk/dv all byte-identical over 2 seeds x 6 repeats",
+      "golden_verdict": "marginal (<=1e-5 of elements, one ulp) on all 4 (pre-existing band-edge class)",
+      "raw": "/tmp/opencode/s5_dkfix/sweep_dense_fast.json"
+    },
+    "original_failing_geometries": [
+      {
+        "geometry": "B1 S_q=S_kv=97 H127",
+        "before": "dk[0,:,126,:] 18624 non-finite (0x7fff bf16 NaN)",
+        "after": "non-finite 0, dk/dv/dq byte-identical, marginal golden",
+        "processes": 2,
+        "status": "fixed"
+      },
+      {
+        "geometry": "B1 S_q=S_kv=193 H127",
+        "before": "dk[0,:,27,:] 37056 non-finite",
+        "after": "non-finite 0, dk/dv byte-identical; dq differs by 1 element (1 ulp, atomic_add order)",
+        "processes": 5,
+        "status": "fixed (NaN) / pre-existing dq atomic-order effect"
+      }
     ],
-    "status": "passed",
-    "correctness": "10/10",
-    "t_op_8k_us": [95164.4, 95145.6],
-    "vs_production_baseline_8k": "+28.7%",
-    "t_op_3k_us": [3874.8, 3878.0],
-    "vs_production_baseline_3k": "+23.2%"
+    "ab_probe": {
+      "what": "in-memory swap of the wrapper's factory to the pre-fix file (no package file modified)",
+      "prefix_sha256": "dbcbe8b9a1453c360788b36f18ff8fe6de43614f4f7287372e138b5bed1a41bb",
+      "result": "prefix: dk non-finite 37056 (seed 20261201) / postfix: dk non-finite 0 (both seeds); dq diff 1 element at seed 20261201 (0x3bc2 vs 0x3bc1), 0 at seed 20261202"
+    }
   },
-  "production_baseline": {
-    "run_json": "examples/TileOPs/reports/tileops/20261127_103123_687414_MLADenseBwdOp/run.json",
-    "t_op_8k_us": 73928.0,
-    "same_session_ab_run_json": "examples/TileOPs/reports/tileops/20261129_151337_595658_MLADenseBwdOp/run.json",
-    "same_session_ab_8k_us": 73978.3
+  "performance": {
+    "prof_mode": "msprof",
+    "baseline_run_json": "examples/TileOPs/reports/tileops/20261130_111249_271148_MLADenseBwdOp/run.json",
+    "cases": [
+      {
+        "label": "ds-v3-4k",
+        "dtype": "bfloat16",
+        "t_op_us": 9998.575066,
+        "baseline_us": 9946.740113,
+        "delta": "+0.52%"
+      },
+      {
+        "label": "ds-v3-4k",
+        "dtype": "float16",
+        "t_op_us": 9998.58473,
+        "baseline_us": 9943.602716,
+        "delta": "+0.55%"
+      },
+      {
+        "label": "ds-v3-b2-8k",
+        "dtype": "bfloat16",
+        "t_op_us": 74440.739747,
+        "baseline_us": 74223.101651,
+        "delta": "+0.29%"
+      },
+      {
+        "label": "kimi-k2-8k",
+        "dtype": "bfloat16",
+        "t_op_us": 18214.118053,
+        "baseline_us": 18130.516872,
+        "delta": "+0.46%"
+      },
+      {
+        "label": "ds-v2-lite-3k",
+        "dtype": "bfloat16",
+        "t_op_us": 3168.373993,
+        "baseline_us": 3147.659969,
+        "delta": "+0.66%"
+      }
+    ],
+    "max_regression": "+0.66%",
+    "invalid_acceptance_count": 0,
+    "invalid_profile_count": 0,
+    "note": "baseline is the last pre-fix report (20261130_111249); all deltas <= +0.7%, no case above the 1% tripwire"
   },
-  "rolled_back_to": {
-    "perf_opt/_bwd_kernel.py": "51dc0e816642334376c170bfc075e6260fbaf4696c058ca018ab7b6fff054977",
-    "_bwd_kernel.py": "9824d0133479870379cd9bdcd37e4ddce770217f801b257fef1c0fb79d25a982"
-  },
-  "backups": {
-    "history_version/_bwd_kernel_pre_v5_l0b.py": "51dc0e816642334376c170bfc075e6260fbaf4696c058ca018ab7b6fff054977",
-    "history_version/_bwd_kernel_baseline_v4_pre_v5.py": "9824d0133479870379cd9bdcd37e4ddce770217f801b257fef1c0fb79d25a982"
-  },
-  "attempts": 0
+  "attempts": 0,
+  "issues": [
+    "dense B1 S=193 H=127: dq still differs by 1 element (1 ulp) between identical runs (atomic_add order, pre-existing F3); dk/dv byte-identical, no non-finite, within atol/rtol"
+  ],
+  "baseline_sync": {
+    "method": "manual port (baseline is Stage-3 code, NOT the same file as perf_opt -> no wholesale copy)",
+    "backup": "history_version/_bwd_kernel_baseline_pre_dkfix.py (sha256 9824d0133479870379cd9bdcd37e4ddce770217f801b257fef1c0fb79d25a982)",
+    "new_sha256": "19a68ee44c5a6891f4b46da1a4b75dad7ade6dfdcfd6edcf0ada3be9940f4e91",
+    "diff": "2 hunks, +14 lines: the a2_fast masked arm and the always-masked arm only; the fast (fully visible) arm keeps `p * (dp - dlt)`; tile/GEMM/schedule untouched",
+    "wrapper_unchanged": true,
+    "smoke": {
+      "both_paths_default_vs_baseline": "PASS: B=1 S=97 H=127 -> 0 non-finite on perf_opt and on baseline",
+      "ab_on_reliable_geometry": "PRE-port baseline S=193 H=127 -> dk 37056 non-finite; POST-port baseline -> 0 (same seed 20261201); perf_opt also 0",
+      "note": "the PRE-port A/B at S=97 H=127 was 0, i.e. the repro is state-dependent; S=193 H=127 reproduces deterministically"
+    }
+  }
 }

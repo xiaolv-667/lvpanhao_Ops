@@ -1,0 +1,93 @@
+{
+  "schema": "stage4-workload-inventory-v1",
+  "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_engram.py",
+  "op_name": "EngramGateConvBwdOp",
+  "kernel_id": "tileops/kernels/sequence_modeling/engram_gate_conv_bwd/engram_gate_conv_bwd_kernel/perf_opt/_engram_gate_conv_bwd_kernel.py::_engram_gate_conv_bwd_kernel::main",
+  "generated_from": "tileops.manifest.load_workloads expanded by bench_engram.py subclasses: workload 0 train-s32 is pytest.mark.smoke, the other three are full -> 3 tune + 1 smoke.",
+  "workloads": [
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_engram.py",
+      "kernel_id": "tileops/kernels/sequence_modeling/engram_gate_conv_bwd/engram_gate_conv_bwd_kernel/perf_opt/_engram_gate_conv_bwd_kernel.py::_engram_gate_conv_bwd_kernel::main",
+      "workload_id": "train-s32-float16",
+      "label": "train-s32",
+      "marks": [
+        "smoke"
+      ],
+      "shape": [
+        1,
+        32,
+        256
+      ],
+      "dtype": "float16",
+      "params": {
+        "eps": 1e-06
+      },
+      "kind": "smoke",
+      "reason": "first workload -> pytest.mark.smoke; precision only",
+      "precision_pass": true
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_engram.py",
+      "kernel_id": "tileops/kernels/sequence_modeling/engram_gate_conv_bwd/engram_gate_conv_bwd_kernel/perf_opt/_engram_gate_conv_bwd_kernel.py::_engram_gate_conv_bwd_kernel::main",
+      "workload_id": "train-s64-float16",
+      "label": "train-s64",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        2,
+        64,
+        512
+      ],
+      "dtype": "float16",
+      "params": {
+        "eps": 1e-06
+      },
+      "kind": "tune",
+      "reason": "no scalarised builtin found; scalar is structural SIMD address/sync-wait (ablation fwd minbody keeps 2.74 us scalar); target not met; file unchanged (no regression)",
+      "tuning_status": "no_gain"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_engram.py",
+      "kernel_id": "tileops/kernels/sequence_modeling/engram_gate_conv_bwd/engram_gate_conv_bwd_kernel/perf_opt/_engram_gate_conv_bwd_kernel.py::_engram_gate_conv_bwd_kernel::main",
+      "workload_id": "train-s128-bfloat16",
+      "label": "train-s128",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        1,
+        128,
+        256
+      ],
+      "dtype": "bfloat16",
+      "params": {
+        "eps": 1e-06
+      },
+      "kind": "tune",
+      "reason": "launch/startup dominated; no scalarised builtin; unchanged (no regression)",
+      "tuning_status": "no_gain"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_engram.py",
+      "kernel_id": "tileops/kernels/sequence_modeling/engram_gate_conv_bwd/engram_gate_conv_bwd_kernel/perf_opt/_engram_gate_conv_bwd_kernel.py::_engram_gate_conv_bwd_kernel::main",
+      "workload_id": "train-s96-bfloat16",
+      "label": "train-s96",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        3,
+        96,
+        768
+      ],
+      "dtype": "bfloat16",
+      "params": {
+        "eps": 1e-06
+      },
+      "kind": "tune",
+      "reason": "no scalarised builtin found (T.fill/T.clear/T.Parallel absent; zeroing already vectorised in a prior round); scalar is structural; unchanged (no regression)",
+      "tuning_status": "no_gain"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-01T10:29:03.117363+00:00",
+  "profiling_mode_requested": "msprof",
+  "environment": [
+    "- **Torch version**: 2.13.0+cpu",
+    "- **torch_npu version**: 2.13.0.rc1",
+    "- **NPU model**: Ascend950PR_9579",
+    "- **NPU count**: 1"
+  ],
+  "records": [
+    {
+      "operator": "ChainSpeculativeSamplingFwdOp",
+      "case_id": "ChainSpeculativeSamplingFwdOp-2214409a4b3e",
+      "label": "llama-8b-b16-n4-float32",
+      "params": {
+        "batch": 16,
+        "num_draft": 4,
+        "vocab": 128256
+      },
+      "result": {
+        "bandwidth_tbs": 0.33837079953716925,
+        "latency_us": 24.261999,
+        "prof_mode": "msprof",
+        "tflops": 0.25374792901442295
+      },
+      "tag": "tileops"
+    }
+  ]
+}

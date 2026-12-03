@@ -34,6 +34,11 @@ _SPEC.loader.exec_module(base)
 PERSIST_CORES = 28
 PERSIST_DOWN = True
 PERSIST_GU = True
+# Down-pass epilogue: stage L0C -> UB (bf16) -> GM instead of a direct
+# L0C -> GM fixpipe store, so the accumulator is released after the (fast)
+# on-chip read and the GM write overlaps the next task's K loop.
+DOWN_STAGE_UB = False
+DOWN_STAGE_VERSIONS = 2
 
 VL = base.VL
 L0C_BYTES = base.L0C_BYTES
@@ -60,6 +65,7 @@ def _gemm_nt_program(m, n, k, dtype, out_dtype, block_m, block_n, block_k,
     out_dtype_ = c_dtype if split_k == 1 else "float32"
     grid = nt * mt * split_k
     nblocks = PERSIST_CORES if persist else grid
+    stage = DOWN_STAGE_UB and split_k == 1 and exact_m and exact_n
 
     @T.prim_func
     def gemm_nt(
@@ -72,6 +78,9 @@ def _gemm_nt_program(m, n, k, dtype, out_dtype, block_m, block_n, block_k,
             b1 = T.alloc_l1((block_n, block_k), dtype)
             c0 = T.alloc_l0c((block_m, block_n), "float32")
             T.annotate_buffer_versions({a1: num_stages, b1: num_stages})
+            cb = T.alloc_shared((block_m // 2, block_n), c_dtype) if stage else None
+            if stage:
+                T.annotate_buffer_versions({cb: DOWN_STAGE_VERSIONS})
 
             nlocal = (
                 T.max(T.ceildiv(grid - bid, nblocks), 0) if persist else 1
@@ -92,7 +101,10 @@ def _gemm_nt_program(m, n, k, dtype, out_dtype, block_m, block_n, block_k,
                     T.copy(B[n0 : n0 + an, k0 : k0 + block_k], b1[:an, :])
                     T.gemm(a1, b1, c0, transpose_B=True, clear_accum=(step == 0))
 
-                if split_k == 1:
+                if stage:
+                    T.dual_copy(c0, cb)
+                    T.dual_copy(cb, C[m0 : m0 + block_m, n0 : n0 + block_n])
+                elif split_k == 1:
                     T.copy(c0, C[m0 : m0 + am, n0 : n0 + an])
                 else:
                     T.copy(c0, C[bz, m0 : m0 + am, n0 : n0 + an])

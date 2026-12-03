@@ -231,3 +231,57 @@ per-shape 编译时完成一次，调用路径零成本）。
 复现：`repro/PL-950-persistent-grid-round-robin.py` 把结构缩到「一个面板 = 一个 128×128
 tile、K=64、fp16、panels=32」的最小形态，两种 grid 的输出**逐位相同**（max|Δ| = 0），
 并打印墙钟比（实测 92.9%，该缩例只剩消尾波、无跨任务流水可叠）。
+
+---
+id: PL-950-persistent-gemm-tile-loop
+kind: pattern
+status: verified
+origin_task: shared_expert_mlp-SharedExpertMLPFwdOp-20261130T060342Z (Stage 4 round 4)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-11-30
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro/PL-950-persistent-gemm-tile-loop.py
+apis: [T.Kernel, T.Pipelined, T.gemm, T.alloc_l1, T.alloc_l0c, T.annotate_buffer_versions]
+---
+
+# dense GEMM 的 tile 循环改用 28 块持久化 + 轮转取号（消每 tile 固定开销）
+
+`grid = tiles` 时每个输出 tile 自成一个 block，于是「K 循环前言 + L0C 累加器 fixpipe 排空」这笔
+固定开销 `c`（`CONST-950-gemm-per-tile-floor`，本机 ~2.9 µs/tile）**每个 tile 都要付一次**；波与波
+之间还要付一次派发间隙。改成 `grid = #Cube 核数`、block `bid` 走 `pid = bid + w*cores`
+（`w = 0 .. nlocal-1`，`nlocal = ceildiv(tiles - bid, cores)`），且 **L1/L0C/epilogue buffer 全部声明
+在 task 循环之外**，则 tile n+1 的首次填充与首次 GEMM 可以和 tile n 的排空重叠 —— `c` 变成
+**每 block 一次**而不是每 tile 一次。
+
+实测（`shared_expert_mlp` prefill，msopprof `Task Duration`，T_op = 全部 launch 之和）：
+
+| launch | tiles / 波次 | 每 block 时长 base → persist | `c` base → persist | 单 launch |
+|---|---|---:|---:|---:|
+| down 256×256×128, k=2048（16 step） | 448 = 16.00 波 → 28 块 × 16 task | 23.08 → 21.72 µs | 2.95 → **1.62 µs（−45%）** | 369.20 → **347.60**（−5.9%） |
+| fused gate/up 256×128, k=7168（56 step） | 256 = 9.14 波 → 28 块 × 9–10 task | 73.84 → 70.40 µs | 2.90 → **≈0（−100%）** | 738.35 → **704.05**（−4.6%） |
+| 整算子 ds-v3-t4096 | 2 launch | — | — | 1107.55 → **1051.64（−5.05%）** |
+| kimi-k2-t512（288 tile = 10.29 波） | 2 launch | — | — | 1176.20 → **1136.92（−3.34%）** |
+
+输出**逐位相同**（`max|Δ| = 0`，5 个 workload、`resolved_config` 逐键相同），因为只改「哪个 block 算哪个
+tile」。
+
+## 与 nsub 的区别（为什么 nsub 只 −2.7%）
+
+`nsub`（一个 block 用 `T.serial` 串行做 `nsub` 个相邻 N tile，buffer 同样在循环外）**结构上等价**，但
+同族实测只有 −2.7%（down 372.7 → 362.7 µs）：它把 block 数从 448 减到 112，每个 block 只有 4 个
+tile ⇒ 只有 3 个边界可以重叠，而且 `grid` 随 tile 数变化、波间派发间隙仍在。本模式把 block 固定在
+核数、把每个 block 的任务数拉到 `tiles/cores`（本例 16 / 9–10），重叠边界 15 / 8–9 个。**判据是
+"每 block 的任务数"而不是"是否连续做了多个 tile"**。
+
+## 分派边界
+
+- `tiles <= cores` 不启用（`PL-950-persistent-grid-round-robin` 已实测回退 +6.6%：没有第二个任务，
+  任务循环 + 动态 `pid` 解码是纯开销）。本任务把它做成编译期常量选择（`tiles > 28` 才编持久形态），
+  decode 区域（16 / 20 / 28 tile）因此**完全不受影响**。
+- `split_k > 1` 不启用（split 的 fp32 部分和路径已有自己的 block 语义）。
+- 收益来源是"每 tile 固定开销摊薄 + 消波间派发"，**不是少搬数据**：单 launch 的 `mte2_ratio` 从
+  0.685 → 0.827（down）、0.880 → 0.960（gate/up），字节数不变。
+
+复现：`repro/PL-950-persistent-gemm-tile-loop.py`（112 tile = 4 波、k=1024 的 256×256 GEMM 最小形态，
+两形态逐位相同，实测 58.7 → 54.0 µs，ratio 0.919，断言 `< 1.0`）。

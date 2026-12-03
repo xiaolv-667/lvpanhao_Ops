@@ -1,0 +1,234 @@
+{
+ "op": "MLAVarlenBwdOp",
+ "project": "TileOPs",
+ "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_varlen_bwd.py",
+ "manifest": "examples/TileOPs/tileops/manifest/attention.yaml (MLAVarlenBwdOp.workloads)",
+ "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+ "target_kernel": "_bwd_main_kernel",
+ "measurement": "msopprof Task Duration(us), one operator call per capture window (T_op = sum of the call's launches: Range x2 + ZerosLike + _delta_main + N x _bwd_main + _dq_land_main); median of independent processes",
+ "region_note": "Stage 4 task perf7: test the team-experience 'rank-2 cross-stride region atomic' lever on the dQ store-atomic. Candidate = production body with the atomic target expressed as the rank-2 (T_q, H*D) view; see perf_opt/opt_log.md.",
+ "workloads": [
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_varlen_bwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-varlen-bwd-smoke-bfloat16",
+   "label": "mla-varlen-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "q_lens": [
+     256,
+     384
+    ],
+    "kv_lens": [
+     256,
+     384
+    ],
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "smoke",
+   "reason": "smoke case: precision regression only (no performance record)",
+   "precision_pass": true
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_varlen_bwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-varlen-bwd-smoke-float16",
+   "label": "mla-varlen-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "q_lens": [
+     256,
+     384
+    ],
+    "kv_lens": [
+     256,
+     384
+    ],
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "float16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "smoke",
+   "reason": "smoke case: precision regression only (no performance record)",
+   "precision_pass": true
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_varlen_bwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-8x4k-bfloat16",
+   "label": "ds-v3-8x4k",
+   "marks": [
+    "ds-v3-8x4k"
+   ],
+   "shape": {
+    "q_lens": [
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096
+    ],
+    "kv_lens": [
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096
+    ],
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "varlen dq atomic is 21-39% but already lowered to a single strided asc_copy_l0c2gm; rank-2 rewrite codegen-identical (no gain); lever judged dead",
+   "tuning_status": "no_gain"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_varlen_bwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-8x4k-float16",
+   "label": "ds-v3-8x4k",
+   "marks": [
+    "ds-v3-8x4k"
+   ],
+   "shape": {
+    "q_lens": [
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096
+    ],
+    "kv_lens": [
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096,
+     4096
+    ],
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "float16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "varlen dq atomic is 21-39% but already lowered to a single strided asc_copy_l0c2gm; rank-2 rewrite codegen-identical (no gain); lever judged dead",
+   "tuning_status": "no_gain"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_varlen_bwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-mixed-bfloat16",
+   "label": "ds-v3-mixed",
+   "marks": [
+    "ds-v3-mixed"
+   ],
+   "shape": {
+    "q_lens": [
+     512,
+     1024,
+     2048,
+     4096,
+     8192,
+     16384
+    ],
+    "kv_lens": [
+     512,
+     1024,
+     2048,
+     4096,
+     8192,
+     16384
+    ],
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "varlen dq atomic is 21-39% but already lowered to a single strided asc_copy_l0c2gm; rank-2 rewrite codegen-identical (no gain); lever judged dead",
+   "tuning_status": "no_gain"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_varlen_bwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "kimi-k2-4x8k-bfloat16",
+   "label": "kimi-k2-4x8k",
+   "marks": [
+    "kimi-k2-4x8k"
+   ],
+   "shape": {
+    "q_lens": [
+     8192,
+     8192,
+     8192,
+     8192
+    ],
+    "kv_lens": [
+     8192,
+     8192,
+     8192,
+     8192
+    ],
+    "H": 64,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "varlen dq atomic is 21-39% but already lowered to a single strided asc_copy_l0c2gm; rank-2 rewrite codegen-identical (no gain); lever judged dead",
+   "tuning_status": "no_gain"
+  }
+ ],
+ "skipped": [],
+ "tuning_status_legend": {
+  "winner_merged": "winner merged in-kernel",
+  "no_gain": "full iteration, no valid gain over noise",
+  "merge_blocked": "local winner but not safely merged"
+ }
+}

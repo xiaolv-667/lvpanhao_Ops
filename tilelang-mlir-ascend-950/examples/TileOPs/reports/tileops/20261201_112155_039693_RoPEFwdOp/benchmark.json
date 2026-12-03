@@ -1,0 +1,391 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-01T11:25:36.832124+00:00",
+  "profiling_mode_requested": "msprof",
+  "environment": [
+    "- **Torch version**: 2.13.0+cpu",
+    "- **torch_npu version**: 2.13.0.rc1",
+    "- **NPU model**: Ascend950PR_9579",
+    "- **NPU count**: 1"
+  ],
+  "records": [
+    {
+      "operator": "RoPEFwdOp",
+      "case_id": "RoPEFwdOp-2db3a2e185d4",
+      "config": {
+        "units_per_block": 2048
+      },
+      "label": "llama3-8b-decode-b64",
+      "params": {
+        "base": 500000.0,
+        "dtype": "bfloat16",
+        "head_size": 128,
+        "is_neox_style": true,
+        "key_shape": [
+          64,
+          1024
+        ],
+        "max_position_embeddings": 8192,
+        "position_dtype": "int64",
+        "positions_shape": [
+          64
+        ],
+        "query_shape": [
+          64,
+          4096
+        ],
+        "rotary_dim": 128
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_112155_039693_RoPEFwdOp/artifacts/msprof/main_kernel_59wc4_q9",
+        "bandwidth_tbs": 0.2301692094313454,
+        "latency_us": 5.768,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 5.768,
+          "max_latency_us": 5.768,
+          "min_latency_us": 5.768,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {},
+          "t_op_us": 5.768
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.17042995839112346
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "RoPEFwdOp",
+      "case_id": "RoPEFwdOp-e4c203dd61ad",
+      "config": {
+        "units_per_block": 2048
+      },
+      "label": "llama3-8b-prefill-4k",
+      "params": {
+        "base": 500000.0,
+        "dtype": "bfloat16",
+        "head_size": 128,
+        "is_neox_style": true,
+        "key_shape": [
+          4096,
+          1024
+        ],
+        "max_position_embeddings": 8192,
+        "position_dtype": "int64",
+        "positions_shape": [
+          4096
+        ],
+        "query_shape": [
+          4096,
+          4096
+        ],
+        "rotary_dim": 128
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_112155_039693_RoPEFwdOp/artifacts/msprof/main_kernel_uoiyzkgd",
+        "bandwidth_tbs": 1.4521141838867755,
+        "latency_us": 58.362,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 58.362,
+          "max_latency_us": 58.362,
+          "min_latency_us": 58.362,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {},
+          "t_op_us": 58.362
+        },
+        "prof_mode": "msprof",
+        "tflops": 1.0780055515575202
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "RoPEFwdOp",
+      "case_id": "RoPEFwdOp-514ef37bbc93",
+      "config": {
+        "units_per_block": 2048
+      },
+      "label": "llama3-8b-prefill-4k",
+      "params": {
+        "base": 500000.0,
+        "dtype": "float16",
+        "head_size": 128,
+        "is_neox_style": true,
+        "key_shape": [
+          4096,
+          1024
+        ],
+        "max_position_embeddings": 8192,
+        "position_dtype": "int64",
+        "positions_shape": [
+          4096
+        ],
+        "query_shape": [
+          4096,
+          4096
+        ],
+        "rotary_dim": 128
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_112155_039693_RoPEFwdOp/artifacts/msprof/main_kernel_wc6l7zf_",
+        "bandwidth_tbs": 1.4570825252164614,
+        "latency_us": 58.162998,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 58.162998,
+          "max_latency_us": 58.162998,
+          "min_latency_us": 58.162998,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {},
+          "t_op_us": 58.162998
+        },
+        "prof_mode": "msprof",
+        "tflops": 1.0816938975532178
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "RoPEFwdOp",
+      "case_id": "RoPEFwdOp-919ee0c225a6",
+      "config": {
+        "units_per_block": 2048
+      },
+      "label": "llama3-8b-b2-2k",
+      "params": {
+        "base": 500000.0,
+        "dtype": "float32",
+        "head_size": 128,
+        "is_neox_style": true,
+        "key_shape": [
+          2,
+          2048,
+          1024
+        ],
+        "max_position_embeddings": 8192,
+        "position_dtype": "int64",
+        "positions_shape": [
+          2,
+          2048
+        ],
+        "query_shape": [
+          2,
+          2048,
+          4096
+        ],
+        "rotary_dim": 128
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_112155_039693_RoPEFwdOp/artifacts/msprof/main_kernel__5qc_a91",
+        "bandwidth_tbs": 1.480356505444097,
+        "latency_us": 114.474998,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 114.474998,
+          "max_latency_us": 114.474998,
+          "min_latency_us": 114.474998,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {},
+          "t_op_us": 114.474998
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.5495921476233615
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "RoPEFwdOp",
+      "case_id": "RoPEFwdOp-0843156742a1",
+      "config": {
+        "units_per_block": 2048
+      },
+      "label": "gptj-6b-prefill",
+      "params": {
+        "base": 10000.0,
+        "dtype": "float16",
+        "head_size": 256,
+        "is_neox_style": false,
+        "key_shape": [
+          2048,
+          4096
+        ],
+        "max_position_embeddings": 2048,
+        "position_dtype": "int64",
+        "positions_shape": [
+          2048
+        ],
+        "query_shape": [
+          2048,
+          4096
+        ],
+        "rotary_dim": 64
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_112155_039693_RoPEFwdOp/artifacts/msprof/main_kernel__ne_s1ya",
+        "bandwidth_tbs": 1.510151836037341,
+        "latency_us": 44.557999,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 44.557999,
+          "max_latency_us": 44.557999,
+          "min_latency_us": 44.557999,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {},
+          "t_op_us": 44.557999
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.28239400965918604
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "RoPEFwdOp",
+      "case_id": "RoPEFwdOp-108a66539987",
+      "config": {
+        "units_per_block": 2048
+      },
+      "label": "gptj-6b-decode-b32",
+      "params": {
+        "base": 10000.0,
+        "dtype": "float16",
+        "head_size": 256,
+        "is_neox_style": false,
+        "key_shape": [
+          32,
+          4096
+        ],
+        "max_position_embeddings": 2048,
+        "position_dtype": "int64",
+        "positions_shape": [
+          32
+        ],
+        "query_shape": [
+          32,
+          4096
+        ],
+        "rotary_dim": 64
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_112155_039693_RoPEFwdOp/artifacts/msprof/main_kernel_2v_uh18a",
+        "bandwidth_tbs": 0.30204475043029255,
+        "latency_us": 3.486,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 3.486,
+          "max_latency_us": 3.486,
+          "min_latency_us": 3.486,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {},
+          "t_op_us": 3.486
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.05639931153184165
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "RoPEFwdOp",
+      "case_id": "RoPEFwdOp-2135b034ffba",
+      "config": {
+        "units_per_block": 2048
+      },
+      "label": "phi-2-query-only",
+      "params": {
+        "base": 10000.0,
+        "dtype": "bfloat16",
+        "head_size": 80,
+        "is_neox_style": true,
+        "key_shape": null,
+        "max_position_embeddings": 2048,
+        "position_dtype": "int32",
+        "positions_shape": [
+          1000
+        ],
+        "query_shape": [
+          1000,
+          2560
+        ],
+        "rotary_dim": 32
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_112155_039693_RoPEFwdOp/artifacts/msprof/main_kernel_awx_9oct",
+        "bandwidth_tbs": 1.3399890667707928,
+        "latency_us": 7.683,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 7.683,
+          "max_latency_us": 7.683,
+          "min_latency_us": 7.683,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {},
+          "t_op_us": 7.683
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.3998438110113237
+      },
+      "tag": "tileops"
+    }
+  ]
+}

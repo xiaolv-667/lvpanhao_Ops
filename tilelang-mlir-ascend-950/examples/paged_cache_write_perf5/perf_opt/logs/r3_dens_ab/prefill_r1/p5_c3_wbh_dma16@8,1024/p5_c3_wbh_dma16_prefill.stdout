@@ -1,0 +1,51 @@
+{"run": "p5_c3_wbh_dma16_prefill_r0", "cfg": "(8, 1024)", "launches": [["_16bit_kernel", 38.691, "1024"], ["_16bit_kernel", 39.361, "1024"], ["_16bit_kernel", 39.059, "1024"], ["_16bit_kernel", 38.695, "1024"], ["_16bit_kernel", 39.281, "1024"], ["_16bit_kernel", 38.572, "1024"], ["_16bit_kernel", 38.542, "1024"], ["_16bit_kernel", 38.899, "1024"], ["_16bit_kernel", 38.328, "1024"], ["_16bit_kernel", 38.392, "1024"]], "median_us": 38.693}
+{
+ "SUMMARY": {
+  "module": "p5_c3_wbh_dma16.py",
+  "module_path": "/workspace/tilelang-mlir-ascend-950/examples/paged_cache_write_perf5/perf_opt/p5_c3_wbh_dma16.py",
+  "workload": "prefill",
+  "geometry": [
+   8192,
+   8,
+   128,
+   4096,
+   16,
+   "bfloat16",
+   "bfloat16"
+  ],
+  "cfg": "(8, 1024)",
+  "launches_per_window": 10,
+  "warm_per_window": 2,
+  "samples_us": [
+   38.328,
+   38.392,
+   38.542,
+   38.572,
+   38.691,
+   38.695,
+   38.899,
+   39.059,
+   39.281,
+   39.361
+  ],
+  "rep_medians_us": [
+   38.693
+  ],
+  "median_us": 38.693,
+  "spread_pct": 0.0,
+  "model_bytes": 67174400,
+  "achieved_tbps": 1.7361,
+  "mbu_pct": 108.51,
+  "max_block": {
+   "aiv_time": 3.7327,
+   "vec": 0.0,
+   "scalar": 2.883,
+   "mte2": 1.5297,
+   "mte3": 0.5667
+  },
+  "raw_profile_dir": "/workspace/tilelang-mlir-ascend-950/examples/paged_cache_write_perf5/perf_opt/profiles/r3_dens_ab/prefill_r1/p5_c3_wbh_dma16@8,1024",
+  "measurement": "msopprof Task Duration(us), 10 launches/window, median; 1 windows"
+ }
+}
+
+--- stderr ---

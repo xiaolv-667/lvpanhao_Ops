@@ -479,7 +479,18 @@ def _bwd_kernel(
                         p = T.exp(st_u[i, j] * scale - lse_u[j])
                         pv = T.if_then_else(vis, p, T.cast(0, "float32"))
                         p16_u[i, j] = T.cast(pv, dt)
-                        dsT_u[i, j] = T.cast(pv * (dp_u[i, j] - dlt_u[j]), dt)
+                        # A masked lane must be *exactly* 0, not ``0 * x``: its
+                        # ``dlt_u[j]`` comes from a 1-D GM->UB statistics copy whose
+                        # padded lanes (``j >= len_q - m0``) are never written, so
+                        # ``0 * (dp - uninit)`` is NaN whenever that residue is NaN.
+                        # The dK GEMM contracts over the query axis, so one NaN
+                        # column turns the whole dK tile of that head into NaN.
+                        # ``p16`` (dU/dV) is a bare cast and is immune; the dQ lanes
+                        # involved are never stored.  Bitwise identical on every
+                        # visible lane.
+                        dsv = T.if_then_else(vis, pv * (dp_u[i, j] - dlt_u[j]),
+                                             T.cast(0, "float32"))
+                        dsT_u[i, j] = T.cast(dsv, dt)
         else:
             with T.SimtVF(threads=128):
                 for i, j in T.Parallel(_HN, _BM):
@@ -491,7 +502,9 @@ def _bwd_kernel(
                     p = T.exp(st_u[i, j] * scale - lse_u[j])
                     pv = T.if_then_else(vis, p, T.cast(0, "float32"))
                     p16_u[i, j] = T.cast(pv, dt)
-                    dsT_u[i, j] = T.cast(pv * (dp_u[i, j] - dlt_u[j]), dt)
+                    dsv = T.if_then_else(vis, pv * (dp_u[i, j] - dlt_u[j]),
+                                         T.cast(0, "float32"))
+                    dsT_u[i, j] = T.cast(dsv, dt)
         # UB -> L1: M-split of the two produced half tiles (into version ``v``).
         T.dual_copy(p16_u, pT_dst)
         T.dual_copy(dsT_u, dsT_dst)

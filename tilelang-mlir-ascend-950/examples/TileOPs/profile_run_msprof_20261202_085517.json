@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-02T08:55:18.129477+00:00",
+  "profiling_mode_requested": "msprof",
+  "environment": [
+    "- **Torch version**: 2.13.0+cpu",
+    "- **torch_npu version**: 2.13.0.rc1",
+    "- **NPU model**: Ascend950PR_9579",
+    "- **NPU count**: 1"
+  ],
+  "records": [
+    {
+      "operator": "SSDChunkCouplingFwdOp",
+      "case_id": "SSDChunkCouplingFwdOp-44a650f5f79b",
+      "config": {
+        "block_l": 64,
+        "block_n": 64,
+        "block_s": 64
+      },
+      "label": "mamba2-780m",
+      "params": {
+        "batch": 1,
+        "chunk_len": 256,
+        "d_state": 128,
+        "dtype": "float16",
+        "n_groups": 1,
+        "num_chunks": 16
+      },
+      "result": {
+        "bandwidth_tbs": 0.6956881738265054,
+        "latency_us": 6.029,
+        "prof_mode": "msprof",
+        "tflops": 22.262021562448172
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "SSDChunkCouplingFwdOp",
+      "case_id": "SSDChunkCouplingFwdOp-97cc08fc6c95",
+      "config": {
+        "block_l": 64,
+        "block_n": 64,
+        "block_s": 64
+      },
+      "label": "mamba2-2p7b",
+      "params": {
+        "batch": 4,
+        "chunk_len": 256,
+        "d_state": 128,
+        "dtype": "bfloat16",
+        "n_groups": 1,
+        "num_chunks": 8
+      },
+      "result": {
+        "bandwidth_tbs": 0.8209637893912703,
+        "latency_us": 10.218,
+        "prof_mode": "msprof",
+        "tflops": 26.27084126052065
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "SSDChunkCouplingFwdOp",
+      "case_id": "SSDChunkCouplingFwdOp-f370913b0762",
+      "config": {
+        "block_l": 64,
+        "block_n": 64,
+        "block_s": 64
+      },
+      "label": "mamba2-grouped-prefill",
+      "params": {
+        "batch": 3,
+        "chunk_len": 256,
+        "d_state": 128,
+        "dtype": "float16",
+        "n_groups": 8,
+        "num_chunks": 12
+      },
+      "result": {
+        "bandwidth_tbs": 1.7007000225581197,
+        "latency_us": 44.391998,
+        "prof_mode": "msprof",
+        "tflops": 54.42240072185983
+      },
+      "tag": "tileops"
+    }
+  ]
+}

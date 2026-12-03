@@ -1,0 +1,296 @@
+{
+  "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+  "generated_from": "tileops.manifest:RoPEFwdOp workloads (rope.yaml) expanded by bench_rope.py::test_rope_fwd_bench; 7 parametrized cases, no skip/smoke marks -> all kind=tune",
+  "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main",
+  "op_name": "RoPEFwdOp",
+  "schema": "stage4-workload-inventory-v1",
+  "workloads": [
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+      "dtype": "bfloat16",
+      "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main",
+      "kind": "tune",
+      "label": "llama3-8b-decode-b64",
+      "marks": [],
+      "params": {
+        "base": 500000.0,
+        "head_size": 128,
+        "is_neox_style": true,
+        "key_heads": 8,
+        "max_position_embeddings": 8192,
+        "position_dtype": "int64",
+        "query_heads": 32,
+        "rotary_dim": 128,
+        "tokens": 64
+      },
+      "precision_pass": true,
+      "reason": "decode band (6 blocks, launch floor); 16-bit NeoX path untouched (device code identical)",
+      "round9": {
+        "baseline_us": 5.813,
+        "final_candidate": "r9-final-9d97a054 (= baseline bytes)",
+        "final_us": 5.813
+      },
+      "shape": {
+        "key": [
+          64,
+          1024
+        ],
+        "positions": [
+          64
+        ],
+        "query": [
+          64,
+          4096
+        ]
+      },
+      "tuning_status": "winner_merged",
+      "workload_id": "llama3-8b-decode-b64-bfloat16"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+      "dtype": "bfloat16",
+      "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main",
+      "kind": "tune",
+      "label": "llama3-8b-prefill-4k",
+      "marks": [],
+      "params": {
+        "base": 500000.0,
+        "head_size": 128,
+        "is_neox_style": true,
+        "key_heads": 8,
+        "max_position_embeddings": 8192,
+        "position_dtype": "int64",
+        "query_heads": 32,
+        "rotary_dim": 128,
+        "tokens": 4096
+      },
+      "precision_pass": true,
+      "reason": "16-bit NeoX simd_rot path untouched (device code identical)",
+      "round9": {
+        "baseline_us": 57.61,
+        "final_candidate": "r9-final-9d97a054 (= baseline bytes)",
+        "final_us": 57.61
+      },
+      "shape": {
+        "key": [
+          4096,
+          1024
+        ],
+        "positions": [
+          4096
+        ],
+        "query": [
+          4096,
+          4096
+        ]
+      },
+      "tuning_status": "winner_merged",
+      "workload_id": "llama3-8b-prefill-4k-bfloat16"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+      "dtype": "float16",
+      "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main",
+      "kind": "tune",
+      "label": "llama3-8b-prefill-4k",
+      "marks": [],
+      "params": {
+        "base": 500000.0,
+        "head_size": 128,
+        "is_neox_style": true,
+        "key_heads": 8,
+        "max_position_embeddings": 8192,
+        "position_dtype": "int64",
+        "query_heads": 32,
+        "rotary_dim": 128,
+        "tokens": 4096
+      },
+      "precision_pass": true,
+      "reason": "16-bit NeoX simd_rot path untouched (device code identical)",
+      "round9": {
+        "baseline_us": 57.426,
+        "final_candidate": "r9-final-9d97a054 (= baseline bytes)",
+        "final_us": 57.426
+      },
+      "shape": {
+        "key": [
+          4096,
+          1024
+        ],
+        "positions": [
+          4096
+        ],
+        "query": [
+          4096,
+          4096
+        ]
+      },
+      "tuning_status": "winner_merged",
+      "workload_id": "llama3-8b-prefill-4k-float16"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+      "dtype": "float32",
+      "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main",
+      "kind": "tune",
+      "label": "llama3-8b-b2-2k",
+      "marks": [],
+      "params": {
+        "base": 500000.0,
+        "head_size": 128,
+        "is_neox_style": true,
+        "key_heads": 8,
+        "max_position_embeddings": 8192,
+        "position_dtype": "int64",
+        "query_heads": 32,
+        "rotary_dim": 128,
+        "tokens": 4096
+      },
+      "precision_pass": true,
+      "reason": "fp32 wide path untouched (device code identical)",
+      "round9": {
+        "baseline_us": 114.12,
+        "final_candidate": "r9-final-9d97a054 (= baseline bytes)",
+        "final_us": 114.12
+      },
+      "shape": {
+        "key": [
+          2,
+          2048,
+          1024
+        ],
+        "positions": [
+          2,
+          2048
+        ],
+        "query": [
+          2,
+          2048,
+          4096
+        ]
+      },
+      "tuning_status": "winner_merged",
+      "workload_id": "llama3-8b-b2-2k-float32"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+      "dtype": "float16",
+      "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main",
+      "kind": "tune",
+      "label": "gptj-6b-prefill",
+      "marks": [],
+      "params": {
+        "base": 10000.0,
+        "head_size": 256,
+        "is_neox_style": false,
+        "key_heads": 16,
+        "max_position_embeddings": 2048,
+        "position_dtype": "int64",
+        "query_heads": 16,
+        "rotary_dim": 64,
+        "tokens": 2048
+      },
+      "precision_pass": true,
+      "reason": "GPT-J interleaved path (step12/bt4 large form) untouched (device code identical)",
+      "round9": {
+        "baseline_us": 44.698,
+        "final_candidate": "r9-final-9d97a054 (= baseline bytes)",
+        "final_us": 44.698
+      },
+      "shape": {
+        "key": [
+          2048,
+          4096
+        ],
+        "positions": [
+          2048
+        ],
+        "query": [
+          2048,
+          4096
+        ]
+      },
+      "tuning_status": "winner_merged",
+      "workload_id": "gptj-6b-prefill-float16"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+      "dtype": "float16",
+      "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main",
+      "kind": "tune",
+      "label": "gptj-6b-decode-b32",
+      "marks": [],
+      "params": {
+        "base": 10000.0,
+        "head_size": 256,
+        "is_neox_style": false,
+        "key_heads": 16,
+        "max_position_embeddings": 2048,
+        "position_dtype": "int64",
+        "query_heads": 16,
+        "rotary_dim": 64,
+        "tokens": 32
+      },
+      "precision_pass": true,
+      "reason": "GPT-J small form (step6/bt2) untouched (device code identical)",
+      "round9": {
+        "baseline_us": 3.462,
+        "final_candidate": "r9-final-9d97a054 (= baseline bytes)",
+        "final_us": 3.462
+      },
+      "shape": {
+        "key": [
+          32,
+          4096
+        ],
+        "positions": [
+          32
+        ],
+        "query": [
+          32,
+          4096
+        ]
+      },
+      "tuning_status": "winner_merged",
+      "workload_id": "gptj-6b-decode-b32-float16"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+      "dtype": "bfloat16",
+      "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main",
+      "kind": "tune",
+      "label": "phi-2-query-only",
+      "marks": [],
+      "params": {
+        "base": 10000.0,
+        "head_size": 80,
+        "is_neox_style": true,
+        "key_heads": 0,
+        "max_position_embeddings": 2048,
+        "position_dtype": "int32",
+        "query_heads": 32,
+        "rotary_dim": 32,
+        "tokens": 1000
+      },
+      "precision_pass": true,
+      "reason": "the tuned target: 56 blocks x 18 rows (bt6/step18, 3 SimdVF calls); 12 valid candidates + 4 structural variants measured, none beat the baseline beyond run-to-run drift -> deliverable kept byte-identical",
+      "round9": {
+        "baseline_us": 7.284,
+        "final_candidate": "r9-final-9d97a054 (= baseline bytes)",
+        "final_us": 7.284
+      },
+      "shape": {
+        "key": null,
+        "positions": [
+          1000
+        ],
+        "query": [
+          1000,
+          2560
+        ]
+      },
+      "tuning_status": "no_gain",
+      "workload_id": "phi-2-query-only-bfloat16"
+    }
+  ]
+}

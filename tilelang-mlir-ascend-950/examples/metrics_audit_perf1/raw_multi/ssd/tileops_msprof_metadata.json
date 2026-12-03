@@ -1,0 +1,18 @@
+{
+  "kernel_name_requested": "main_kernel",
+  "kernel_name_resolved": "main_kernel",
+  "kernel_name_attempts": [
+    "main_kernel"
+  ],
+  "op_name": "main_kernel",
+  "captured_op_names": [
+    "main_kernel"
+  ],
+  "captured_op_count": 1,
+  "sample_count": 1,
+  "latency_us": 42.877998,
+  "min_latency_us": 42.877998,
+  "max_latency_us": 42.877998,
+  "t_op_us": 42.877998,
+  "t_op_breakdown": {}
+}

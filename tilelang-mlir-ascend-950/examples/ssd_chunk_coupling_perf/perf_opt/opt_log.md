@@ -308,3 +308,19 @@ wrapper 模块内 `_ssd_chunk_coupling_kernel.__module__` ==
 - harness `bench_kernel_msprof` 实际发出 `--launch-count=10 --warm-up=5`，而生成的脚本只调用算子 **1 次**；
   两者语义不一致（依赖 profiler 容错才得到 1 个样本）。本任务用 `experiments/bench_one.py` 显式固定为
   `--launch-count=1 --warm-up=0`，并在每行记录 `per_op` 以证明"一次调用 = 一个 launch"。
+
+## 报告重跑（口径更正）— 2026-12-02（交叉引用）
+
+本算子当前生产产物（round-5 半面板，sha256 `d32578…`）的新报告重跑记录在
+`examples/ssd_chunk_coupling_perf5/perf_opt/opt_log.md` §9「报告重跑（口径更正）」与
+`examples/ssd_chunk_coupling_perf5/perf_opt/perf_records.jsonl`（3 条 `phase=merged`，
+`note` 含 `rerun-for-note-correction`）：
+
+- run_id：`20261202_084203_213634_SSDChunkCouplingFwdOp`
+- path：`examples/TileOPs/reports/tileops/20261202_084203_213634_SSDChunkCouplingFwdOp/`
+- status：passed；correctness 8/8；`invalid_acceptance=0`、`invalid_profile=0`
+- 新注记命中：`mamba2-grouped-prefill`（1.7476 TB/s，MBU 109.23%）含
+  `bandwidth-above-nominal-hbm(1.6)`；`L2-resident` 0 次。
+
+本节为同一 run 的镜像记录：`perf_records.jsonl` 追加的 3 条 `phase=merged` 行与 perf5 的对应行同 run_id、同测量，
+不是第二次采集；本文件原有的 Final Performance Test Data（round-4 `353dc…` 产物）保持不变。

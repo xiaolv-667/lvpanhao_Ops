@@ -1,0 +1,51 @@
+{"run": "p5_final_decode_r0", "cfg": "(2, 1024)", "launches": [["_16bit_kernel", 2.335, "32"], ["_16bit_kernel", 2.812, "32"], ["_16bit_kernel", 2.694, "32"], ["_16bit_kernel", 2.332, "32"], ["_16bit_kernel", 2.365, "32"], ["_16bit_kernel", 2.353, "32"], ["_16bit_kernel", 2.264, "32"], ["_16bit_kernel", 2.74, "32"], ["_16bit_kernel", 2.345, "32"], ["_16bit_kernel", 2.85, "32"]], "median_us": 2.359}
+{
+ "SUMMARY": {
+  "module": "p5_final.py",
+  "module_path": "/workspace/tilelang-mlir-ascend-950/examples/paged_cache_write_perf5/perf_opt/p5_final.py",
+  "workload": "decode",
+  "geometry": [
+   64,
+   8,
+   128,
+   4096,
+   16,
+   "bfloat16",
+   "bfloat16"
+  ],
+  "cfg": "(2, 1024)",
+  "launches_per_window": 10,
+  "warm_per_window": 2,
+  "samples_us": [
+   2.264,
+   2.332,
+   2.335,
+   2.345,
+   2.353,
+   2.365,
+   2.694,
+   2.74,
+   2.812,
+   2.85
+  ],
+  "rep_medians_us": [
+   2.359
+  ],
+  "median_us": 2.359,
+  "spread_pct": 0.0,
+  "model_bytes": 524800,
+  "achieved_tbps": 0.2225,
+  "mbu_pct": 13.9,
+  "max_block": {
+   "aiv_time": 2.083,
+   "vec": 0.0,
+   "scalar": 1.6327,
+   "mte2": 0.6467,
+   "mte3": 0.3145
+  },
+  "raw_profile_dir": "/workspace/tilelang-mlir-ascend-950/examples/paged_cache_write_perf5/perf_opt/profiles/r5_final/decode_r2/p5_final",
+  "measurement": "msopprof Task Duration(us), 10 launches/window, median; 1 windows"
+ }
+}
+
+--- stderr ---

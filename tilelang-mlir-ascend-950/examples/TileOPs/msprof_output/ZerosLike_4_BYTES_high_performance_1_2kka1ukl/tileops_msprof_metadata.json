@@ -1,0 +1,22 @@
+{
+  "kernel_name_requested": null,
+  "kernel_name_resolved": null,
+  "kernel_name_attempts": [
+    null
+  ],
+  "op_name": "ZerosLike_4_BYTES_high_performance_1",
+  "captured_op_names": [
+    "ZerosLike_4_BYTES_high_performance_1",
+    "_delta_main_kernel"
+  ],
+  "captured_op_count": 2,
+  "sample_count": 2,
+  "latency_us": 1961.202026,
+  "min_latency_us": 1403.93103,
+  "max_latency_us": 1961.202026,
+  "t_op_us": 3365.1330559999997,
+  "t_op_breakdown": {
+    "ZerosLike_4_BYTES_high_performance_1": 1961.202026,
+    "_delta_main_kernel": 1403.93103
+  }
+}

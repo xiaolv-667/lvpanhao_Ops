@@ -1,0 +1,117 @@
+{
+  "schema_version": 2,
+  "operator": "RoPEFwdOp",
+  "status": "failed",
+  "metadata": {
+    "run_id": "20261201_112559_231170_RoPEFwdOp",
+    "generated_at": "2026-12-01T11:26:03.270635+00:00",
+    "project_root": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs",
+    "git_commit": "c17ea4413213689a835ccc491328dbea5b0c691b",
+    "python": "3.12.15",
+    "platform": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+    "test_file": "tests/ops/test_rope.py",
+    "benchmark_file": "benchmarks/ops/bench_rope.py",
+    "prof_mode_requested": "msprof",
+    "kernel_name_requested": null,
+    "commands": {
+      "correctness": [
+        "/workspace/venv-ascend950/bin/python",
+        "-m",
+        "pytest",
+        "tests/ops/test_rope.py",
+        "-sv",
+        "--junitxml=/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_112559_231170_RoPEFwdOp/pytest/correctness.xml",
+        "-k phi"
+      ],
+      "benchmark": null
+    },
+    "exit_codes": {
+      "correctness": 5,
+      "benchmark": null
+    }
+  },
+  "setup": {
+    "metadata": {
+      "framework": "TileOPs Reporting 0.0.0",
+      "date": "2026-12-01T11:26:03.270635+00:00",
+      "evaluation_scope": "RoPEFwdOp",
+      "benchmark": "TileOPs pytest operator suite",
+      "profiler": "msprof",
+      "run_id": "20261201_112559_231170_RoPEFwdOp",
+      "git_commit": "c17ea4413213689a835ccc491328dbea5b0c691b",
+      "correctness_target": "tests/ops/test_rope.py",
+      "benchmark_target": "benchmarks/ops/bench_rope.py"
+    },
+    "environment": {
+      "npu": "Ascend950PR_9579 x 1",
+      "cpu": "x86_64",
+      "cann": "9.2.1",
+      "driver": "25.7.rc1.10",
+      "pytorch": "2.13.0+cpu",
+      "pytorch_npu": "2.13.0rc1",
+      "tilelang": "0.1.15",
+      "python": "3.12.15",
+      "os": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+      "container": "container"
+    }
+  },
+  "summary": {
+    "correctness_passed": false,
+    "correctness_tests": 0,
+    "correctness_failed": 0,
+    "operator_count": 1,
+    "total_cases": 0,
+    "passed_cases": 0,
+    "failed_cases": 0,
+    "pass_rate": null,
+    "benchmark_requested": false,
+    "benchmark_passed": false,
+    "benchmark_tests": 0,
+    "benchmark_failed": 0,
+    "invalid_acceptance_count": 0,
+    "case_count": 0,
+    "msprof_case_count": 0,
+    "profiler_fallback_count": 0,
+    "kernel_filter_fallback_count": 0,
+    "invalid_profile_count": 0
+  },
+  "correctness": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_112559_231170_RoPEFwdOp/pytest/correctness.xml",
+    "status": "passed",
+    "tests": 0,
+    "passed": 0,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": []
+  },
+  "benchmark_tests": {
+    "status": "skipped",
+    "tests": 0,
+    "passed": 0,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": []
+  },
+  "performance": {
+    "source": null,
+    "requested_prof_mode": null,
+    "cases": []
+  },
+  "operators": [
+    {
+      "operator": "RoPEFwdOp",
+      "family": "rope",
+      "cases": 0,
+      "passed": 0,
+      "failed": 0,
+      "pass_rate": null,
+      "avg_max_abs_err": null,
+      "max_abs_err": null,
+      "performance_cases": 0
+    }
+  ],
+  "acceptance_summary": {},
+  "warnings": []
+}

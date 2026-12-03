@@ -2,6 +2,34 @@
 
 > 逐次追加。每次 `DESIGN.md` 产出后写一节，最新在最上。
 
+## Stage 1 (design probe) — dq 分组部分和 — 2026-12-02（判定：不修订）
+
+### 做了什么
+在部署体 `perf_opt/_bwd_kernel.py`（sha256 `1053425b…`）上用文本补丁（`design_probe_dqgroup_make.py`，逐锚点断言）
+只改 dq store-atomic 的**目标地址**：`g = (n0//96) % G`，`dq_acc` 扩成 `(G*total_q, H, D)` 的 G 条 band，
+其余（tiling / 5 GEMM / 缓冲 / A5 旋转 / dk·dv 路径）逐字节冻结；`dq_groups=1` 是字节级对照。
+runner（`design_probe_dqgroup_{case,run_ab}.py`）同进程 A/B/B/A 交替，分相计时 zero / main / reduce（events 口径；
+本环境 `msopprof` DBI 在 mixed 上 `exit -11`）。三个 case（mixed / 8x4k / kimi）× G=1/4/8/16（+kimi G=43）。
+
+### 结论（实测）
+- **原子字节与 G 无关**：mixed 恒 **370.7 GB RMW**（iterations × 49 152 B × 2），主侧持平甚至变慢
+  （mixed +1.1~1.3%、8x4k +5.0~5.5%、kimi +0.6~0.7%）——分组破坏了单累加器的 L2 复用。
+- **总账全为回退**：mixed G=4 **+5.68%** / G=8 **+9.64%** / G=16 **+18.35%**（zero + 归约随 G 线性）。
+  scratch mixed G=4/8/16 = 11.81/23.62/47.25 GiB（≤64 ✓），G=43 = 135.6 GiB（装不下）。
+- **数值可过**：dq max_abs ≤ 1.953e-3、越界 cell 0；dk/dv 12/12 回合逐位。
+- **G=43 校准（kimi）**：主侧 +0.07%、总账 +64.4% —— 不复现「两遍 dq −14.56%」，因为那是 **plain store**
+  去掉 RMW 读换来的，不是「扇出降到 G」换来的。
+
+### Value Point（D）
+| title | vp_type | evidence |
+|---|---|---|
+| **store-atomic 的成本是字节，不是扇出**：把原子目标拆成 G 个累加器（总写次数不变）主侧零收益/微降；「每 KV 块一个 partial 的两遍 dq −14.56%」是 **plain-store** 效应，二者机制不同，不能互推 | D | `DESIGN.md` §12.4；`design_probe_dqgroup_{mixed,8x4k,kimi,kimi_G43}_run.log` |
+
+### Transferable Lesson
+「降低每累加器的写者数」只在**写者数是成本**时有用；对本平台的 GM store-atomic，成本是**字节 × RMW**，
+写者数只影响 L2 复用（写者越集中越热）。优化跨块累加时先问「写次数会不会变」，再问「扇出」。
+
+
 ## Stage 3 (develop) Retrospective — first_impl attempt 1 — 2026-11-26（v5 epilogue 旋转落地，A5）
 
 ### 0. 结论与验收对照

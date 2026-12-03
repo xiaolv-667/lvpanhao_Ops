@@ -573,7 +573,13 @@ def _bwd_kernel(
                         p = T.exp(st_u[i, j] * scale - lse_u[j])
                         pv = T.if_then_else(vis, p, T.cast(0, "float32"))
                         p16_u[i, j] = T.cast(pv, dt)
-                        dsT_u[i, j] = T.cast(pv * (dp_u[i, j] - dlt_u[j]), dt)
+                        # Masked lane must be exactly 0, not ``0 * x``: the padded
+                        # ``dlt`` lanes come from a partial 1-D GM->UB copy that never
+                        # writes them, so ``0 * <uninit>`` can be NaN and poison dK.
+                        # Ported from the 2026-12-01 dk fix (perf_opt/_bwd_kernel.py).
+                        dsv = T.if_then_else(vis, pv * (dp_u[i, j] - dlt_u[j]),
+                                             T.cast(0, "float32"))
+                        dsT_u[i, j] = T.cast(dsv, dt)
         else:
             with T.SimtVF(threads=128):
                 for i, j in T.Parallel(_HN, _BM):
@@ -585,7 +591,13 @@ def _bwd_kernel(
                     p = T.exp(st_u[i, j] * scale - lse_u[j])
                     pv = T.if_then_else(vis, p, T.cast(0, "float32"))
                     p16_u[i, j] = T.cast(pv, dt)
-                    dsT_u[i, j] = T.cast(pv * (dp_u[i, j] - dlt_u[j]), dt)
+                    # Masked lane must be exactly 0, not ``0 * x``: the padded
+                    # ``dlt`` lanes come from a partial 1-D GM->UB copy that never
+                    # writes them, so ``0 * <uninit>`` can be NaN and poison dK.
+                    # Ported from the 2026-12-01 dk fix (perf_opt/_bwd_kernel.py).
+                    dsv = T.if_then_else(vis, pv * (dp_u[i, j] - dlt_u[j]),
+                                         T.cast(0, "float32"))
+                    dsT_u[i, j] = T.cast(dsv, dt)
         # UB -> L1: M-split of the two produced half tiles (into version ``v``).
         T.dual_copy(p16_u, pT_dst)
         T.dual_copy(dsT_u, dsT_dst)

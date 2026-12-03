@@ -1,0 +1,51 @@
+{"run": "p5_c1_wbh_fp8-fp16_r0", "cfg": "(24, 512)", "launches": [["_fp8_kernel", 5.234, "43"], ["_fp8_kernel", 5.143, "43"], ["_fp8_kernel", 5.717, "43"], ["_fp8_kernel", 5.168, "43"], ["_fp8_kernel", 5.071, "43"], ["_fp8_kernel", 5.332, "43"], ["_fp8_kernel", 5.677, "43"], ["_fp8_kernel", 5.155, "43"], ["_fp8_kernel", 5.306, "43"], ["_fp8_kernel", 5.155, "43"]], "median_us": 5.201}
+{
+ "SUMMARY": {
+  "module": "p5_c1_wbh.py",
+  "module_path": "/workspace/tilelang-mlir-ascend-950/examples/paged_cache_write_perf5/perf_opt/p5_c1_wbh.py",
+  "workload": "fp8-fp16",
+  "geometry": [
+   1024,
+   4,
+   128,
+   512,
+   32,
+   "float16",
+   "float8_e4m3fn"
+  ],
+  "cfg": "(24, 512)",
+  "launches_per_window": 10,
+  "warm_per_window": 2,
+  "samples_us": [
+   5.071,
+   5.143,
+   5.155,
+   5.155,
+   5.168,
+   5.234,
+   5.306,
+   5.332,
+   5.677,
+   5.717
+  ],
+  "rep_medians_us": [
+   5.201
+  ],
+  "median_us": 5.201,
+  "spread_pct": 0.0,
+  "model_bytes": 3153928,
+  "achieved_tbps": 0.6064,
+  "mbu_pct": 37.9,
+  "max_block": {
+   "aiv_time": 5.1424,
+   "vec": 2.0024,
+   "scalar": 3.3091,
+   "mte2": 1.7939,
+   "mte3": 0.9697
+  },
+  "raw_profile_dir": "/workspace/tilelang-mlir-ascend-950/examples/paged_cache_write_perf5/perf_opt/profiles/r1_wbh/fp8-fp16_r0",
+  "measurement": "msopprof Task Duration(us), 10 launches/window, median; 1 windows"
+ }
+}
+
+--- stderr ---

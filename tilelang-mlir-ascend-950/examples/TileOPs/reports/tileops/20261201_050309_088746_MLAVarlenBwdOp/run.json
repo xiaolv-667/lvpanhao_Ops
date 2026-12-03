@@ -1,0 +1,729 @@
+{
+  "schema_version": 2,
+  "operator": "MLAVarlenBwdOp",
+  "status": "passed",
+  "metadata": {
+    "run_id": "20261201_050309_088746_MLAVarlenBwdOp",
+    "generated_at": "2026-12-01T05:04:03.909480+00:00",
+    "project_root": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs",
+    "git_commit": "eb7542de05450abe2790a0e5bc47f6b609161b4a",
+    "python": "3.12.15",
+    "platform": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+    "test_file": "tests/ops/test_mla_varlen_bwd.py",
+    "benchmark_file": "benchmarks/ops/bench_mla_varlen_bwd.py",
+    "prof_mode_requested": "events",
+    "kernel_name_requested": null,
+    "commands": {
+      "correctness": [
+        "/workspace/venv-ascend950/bin/python",
+        "-m",
+        "pytest",
+        "tests/ops/test_mla_varlen_bwd.py",
+        "-sv",
+        "--junitxml=/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_050309_088746_MLAVarlenBwdOp/pytest/correctness.xml"
+      ],
+      "benchmark": [
+        "/workspace/venv-ascend950/bin/python",
+        "-m",
+        "pytest",
+        "benchmarks/ops/bench_mla_varlen_bwd.py",
+        "-sv",
+        "--junitxml=/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_050309_088746_MLAVarlenBwdOp/pytest/benchmark.xml",
+        "-m",
+        "not smoke"
+      ]
+    },
+    "exit_codes": {
+      "correctness": 0,
+      "benchmark": 0
+    }
+  },
+  "setup": {
+    "metadata": {
+      "framework": "TileOPs Reporting 0.0.0",
+      "date": "2026-12-01T05:04:03.909480+00:00",
+      "evaluation_scope": "MLAVarlenBwdOp",
+      "benchmark": "TileOPs pytest operator suite",
+      "profiler": "events",
+      "run_id": "20261201_050309_088746_MLAVarlenBwdOp",
+      "git_commit": "eb7542de05450abe2790a0e5bc47f6b609161b4a",
+      "correctness_target": "tests/ops/test_mla_varlen_bwd.py",
+      "benchmark_target": "benchmarks/ops/bench_mla_varlen_bwd.py"
+    },
+    "environment": {
+      "npu": "Ascend950PR_9579 x 1",
+      "cpu": "x86_64",
+      "cann": "9.2.1",
+      "driver": "25.7.rc1.10",
+      "pytorch": "2.13.0+cpu",
+      "pytorch_npu": "2.13.0rc1",
+      "tilelang": "0.1.15",
+      "python": "3.12.15",
+      "os": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+      "container": "container"
+    }
+  },
+  "summary": {
+    "correctness_passed": true,
+    "correctness_tests": 12,
+    "correctness_failed": 0,
+    "operator_count": 1,
+    "total_cases": 12,
+    "passed_cases": 12,
+    "failed_cases": 0,
+    "pass_rate": 1.0,
+    "benchmark_requested": true,
+    "benchmark_passed": true,
+    "benchmark_tests": 4,
+    "benchmark_failed": 0,
+    "invalid_acceptance_count": 0,
+    "case_count": 4,
+    "msprof_case_count": 0,
+    "profiler_fallback_count": 0,
+    "kernel_filter_fallback_count": 0,
+    "invalid_profile_count": 0
+  },
+  "correctness": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_050309_088746_MLAVarlenBwdOp/pytest/correctness.xml",
+    "status": "passed",
+    "tests": 12,
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_op[smoke-varlen-bwd-bf16]",
+        "name": "test_mla_varlen_bwd_op[smoke-varlen-bwd-bf16]",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 2.224,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "max_abs_err": "3.12e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_op[smoke-varlen-bwd-fp16]",
+        "name": "test_mla_varlen_bwd_op[smoke-varlen-bwd-fp16]",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 0.119,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "max_abs_err": "1.95e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_op[smoke-varlen-bwd-single-request]",
+        "name": "test_mla_varlen_bwd_op[smoke-varlen-bwd-single-request]",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 0.107,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "max_abs_err": "3.12e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_op[full-varlen-bwd-ragged]",
+        "name": "test_mla_varlen_bwd_op[full-varlen-bwd-ragged]",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 0.109,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "max_abs_err": "1.56e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_op[full-varlen-bwd-q128-kv320]",
+        "name": "test_mla_varlen_bwd_op[full-varlen-bwd-q128-kv320]",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 0.005,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "max_abs_err": "1.56e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_op[full-varlen-bwd-q320-kv128]",
+        "name": "test_mla_varlen_bwd_op[full-varlen-bwd-q320-kv128]",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 0.005,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "max_abs_err": "1.56e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_op[full-varlen-bwd-noncausal]",
+        "name": "test_mla_varlen_bwd_op[full-varlen-bwd-noncausal]",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 0.257,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "max_abs_err": "3.91e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_op[full-varlen-bwd-sm-scale]",
+        "name": "test_mla_varlen_bwd_op[full-varlen-bwd-sm-scale]",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 0.109,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "max_abs_err": "1.56e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_general_kernel",
+        "name": "test_mla_varlen_bwd_general_kernel",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 0.119,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "max_abs_err": "1.56e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_validate_inputs_accepts_prefix_offsets",
+        "name": "test_mla_varlen_bwd_validate_inputs_accepts_prefix_offsets",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 0.005,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "max_abs_err": "3.12e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_rejects_a_token_major_lse",
+        "name": "test_mla_varlen_bwd_rejects_a_token_major_lse",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_mla_varlen_bwd::test_mla_varlen_bwd_eval_roofline",
+        "name": "test_mla_varlen_bwd_eval_roofline",
+        "classname": "tests.ops.test_mla_varlen_bwd",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      }
+    ]
+  },
+  "benchmark_tests": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_050309_088746_MLAVarlenBwdOp/pytest/benchmark.xml",
+    "status": "passed",
+    "tests": 4,
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "nodeid": "benchmarks.ops.bench_mla_varlen_bwd::test_mla_varlen_bwd_bench[ds-v3-8x4k-bfloat16]",
+        "name": "test_mla_varlen_bwd_bench[ds-v3-8x4k-bfloat16]",
+        "classname": "benchmarks.ops.bench_mla_varlen_bwd",
+        "time_s": 8.547,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "tileops_latency_us": "141520.3354"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_mla_varlen_bwd::test_mla_varlen_bwd_bench[ds-v3-8x4k-float16]",
+        "name": "test_mla_varlen_bwd_bench[ds-v3-8x4k-float16]",
+        "classname": "benchmarks.ops.bench_mla_varlen_bwd",
+        "time_s": 6.548,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "tileops_latency_us": "145154.8264"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_mla_varlen_bwd::test_mla_varlen_bwd_bench[ds-v3-mixed-bfloat16]",
+        "name": "test_mla_varlen_bwd_bench[ds-v3-mixed-bfloat16]",
+        "classname": "benchmarks.ops.bench_mla_varlen_bwd",
+        "time_s": 17.498,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "tileops_latency_us": "393809.4452"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_mla_varlen_bwd::test_mla_varlen_bwd_bench[kimi-k2-4x8k-bfloat16]",
+        "name": "test_mla_varlen_bwd_bench[kimi-k2-4x8k-bfloat16]",
+        "classname": "benchmarks.ops.bench_mla_varlen_bwd",
+        "time_s": 6.51,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "MLAVarlenBwdOp",
+          "op_module": "tileops.ops.attention.mla_varlen_bwd",
+          "tileops_latency_us": "143090.3015"
+        }
+      }
+    ]
+  },
+  "performance": {
+    "source": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_050309_088746_MLAVarlenBwdOp/benchmark.json",
+    "requested_prof_mode": "events",
+    "cases": [
+      {
+        "operator": "MLAVarlenBwdOp",
+        "case_id": "MLAVarlenBwdOp-42781b32a36f",
+        "label": "ds-v3-8x4k",
+        "params": {
+          "dim_qk": 192,
+          "dim_v": 128,
+          "dtype": "bfloat16",
+          "heads": 128,
+          "is_causal": true,
+          "kv_lens": [
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096
+          ],
+          "q_lens": [
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096
+          ],
+          "sm_scale": null
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 141520.3353881836,
+        "prof_mode": "events",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": null,
+        "msprof": null,
+        "acceptance": {
+          "class": "compute",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 141520.3353881836,
+          "roofline_flops": 14341174722560.0,
+          "roofline_bytes": 10754195528.0,
+          "arithmetic_intensity": 1333.54230776452,
+          "metric": "MFU",
+          "value": 26.808596491862158,
+          "value_measured": 27.351280631373537,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [],
+          "achieved_tflops": 101.33649473923896,
+          "achieved_tbps": 0.07599046100690582,
+          "mfu_ceiling_percent": 100.0,
+          "mu_value": 4.749403812931614,
+          "mu_value_measured": 5.336408778574847,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "2026-11-25 Cube redesign: msprof aic_cube_ratio 20.8% / aiv_vec_ratio 35.7%; 8x4k 71 TFLOP/s > Vector peak 47 → the FLOPs execute on Cube."
+        }
+      },
+      {
+        "operator": "MLAVarlenBwdOp",
+        "case_id": "MLAVarlenBwdOp-3e7917abd57b",
+        "label": "ds-v3-8x4k",
+        "params": {
+          "dim_qk": 192,
+          "dim_v": 128,
+          "dtype": "float16",
+          "heads": 128,
+          "is_causal": true,
+          "kv_lens": [
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096
+          ],
+          "q_lens": [
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096,
+            4096
+          ],
+          "sm_scale": null
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 145154.82635498047,
+        "prof_mode": "events",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": null,
+        "msprof": null,
+        "acceptance": {
+          "class": "compute",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 145154.82635498047,
+          "roofline_flops": 14341174722560.0,
+          "roofline_bytes": 10754195528.0,
+          "arithmetic_intensity": 1333.54230776452,
+          "metric": "MFU",
+          "value": 26.13734356676897,
+          "value_measured": 26.66643959038777,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "float16"
+          },
+          "notes": [],
+          "achieved_tflops": 98.7991586823867,
+          "achieved_tbps": 0.07408775717660461,
+          "mfu_ceiling_percent": 100.0,
+          "mu_value": 4.630484823537788,
+          "mu_value_measured": 5.202791936559313,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "2026-11-25 Cube redesign: msprof aic_cube_ratio 20.8% / aiv_vec_ratio 35.7%; 8x4k 71 TFLOP/s > Vector peak 47 → the FLOPs execute on Cube."
+        }
+      },
+      {
+        "operator": "MLAVarlenBwdOp",
+        "case_id": "MLAVarlenBwdOp-22e55d4f19ed",
+        "label": "ds-v3-mixed",
+        "params": {
+          "dim_qk": 192,
+          "dim_v": 128,
+          "dtype": "bfloat16",
+          "heads": 128,
+          "is_causal": true,
+          "kv_lens": [
+            512,
+            1024,
+            2048,
+            4096,
+            8192,
+            16384
+          ],
+          "q_lens": [
+            512,
+            1024,
+            2048,
+            4096,
+            8192,
+            16384
+          ],
+          "sm_scale": null
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 393809.4451904297,
+        "prof_mode": "events",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": null,
+        "msprof": null,
+        "acceptance": {
+          "class": "compute",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 393809.4451904297,
+          "roofline_flops": 38226104254464.0,
+          "roofline_bytes": 10586161208.0,
+          "arithmetic_intensity": 3610.950513919663,
+          "metric": "MFU",
+          "value": 25.67923679015458,
+          "value_measured": 26.199059397242728,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [],
+          "achieved_tflops": 97.06751506678431,
+          "achieved_tbps": 0.02688143044126577,
+          "mfu_ceiling_percent": 100.0,
+          "mu_value": 1.6800894025791104,
+          "mu_value_measured": 1.8877409017742814,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "2026-11-25 Cube redesign: msprof aic_cube_ratio 20.8% / aiv_vec_ratio 35.7%; 8x4k 71 TFLOP/s > Vector peak 47 → the FLOPs execute on Cube."
+        }
+      },
+      {
+        "operator": "MLAVarlenBwdOp",
+        "case_id": "MLAVarlenBwdOp-40ce6d108415",
+        "label": "kimi-k2-4x8k",
+        "params": {
+          "dim_qk": 192,
+          "dim_v": 128,
+          "dtype": "bfloat16",
+          "heads": 64,
+          "is_causal": true,
+          "kv_lens": [
+            8192,
+            8192,
+            8192,
+            8192
+          ],
+          "q_lens": [
+            8192,
+            8192,
+            8192,
+            8192
+          ],
+          "sm_scale": null
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 143090.30151367188,
+        "prof_mode": "events",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": null,
+        "msprof": null,
+        "acceptance": {
+          "class": "compute",
+          "compute_unit": "cube",
+          "status": "measured",
+          "t_op_us": 143090.30151367188,
+          "roofline_flops": 14338887778304.0,
+          "roofline_bytes": 5377097768.0,
+          "arithmetic_intensity": 2666.6593015356902,
+          "metric": "MFU",
+          "value": 26.510228261308363,
+          "value_measured": 27.04687255809598,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "cube",
+            "compute_tflops": 378.0,
+            "compute_tflops_measured": 370.5,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [],
+          "achieved_tflops": 100.20866282774561,
+          "achieved_tbps": 0.037578352348962195,
+          "mfu_ceiling_percent": 100.0,
+          "mu_value": 2.348647021810137,
+          "mu_value_measured": 2.6389292379889184,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "2026-11-25 Cube redesign: msprof aic_cube_ratio 20.8% / aiv_vec_ratio 35.7%; 8x4k 71 TFLOP/s > Vector peak 47 → the FLOPs execute on Cube."
+        }
+      }
+    ]
+  },
+  "operators": [
+    {
+      "operator": "MLAVarlenBwdOp",
+      "family": "attention",
+      "cases": 12,
+      "passed": 12,
+      "failed": 0,
+      "pass_rate": 1.0,
+      "avg_max_abs_err": 0.017745999999999998,
+      "max_abs_err": 0.0312,
+      "performance_cases": 4
+    }
+  ],
+  "acceptance_summary": {
+    "MLAVarlenBwdOp": {
+      "classes": [
+        "compute"
+      ],
+      "cases": 4,
+      "metric": "MFU",
+      "best": 26.808596491862158,
+      "worst": 25.67923679015458,
+      "passed": 0,
+      "failed": 4,
+      "invalid": 0,
+      "blocked": 0,
+      "metrics": {
+        "MFU": {
+          "cases": 4,
+          "best": 26.808596491862158,
+          "worst": 25.67923679015458,
+          "passed": 0,
+          "failed": 4
+        }
+      },
+      "blocked_notes": []
+    }
+  },
+  "warnings": []
+}

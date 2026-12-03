@@ -1,0 +1,3 @@
+{"action": "init", "migration_mode": null, "mode": "optimize", "phase_after": "TUNING", "phase_before": null, "scenario": "optimize", "stage_plan": [4], "ts": "2026-12-02T01:01:25Z"}
+{"action": "start", "mode": "optimize", "phase_after": "TUNING", "phase_before": "TUNING", "stage": 4, "subagent": "tilelang-op-optimizer", "ts": "2026-12-02T01:01:30Z"}
+{"action": "complete", "duration_s": 6083.0, "mode": "optimize", "phase_after": "DONE", "phase_before": "TUNING", "snapshot": ["examples/moe_permute_align_perf4/perf_opt/MoEPermuteAlignFwdOp.py"], "stage": 4, "subagent": "tilelang-op-optimizer", "ts": "2026-12-02T02:42:53Z", "verdict": "pass"}

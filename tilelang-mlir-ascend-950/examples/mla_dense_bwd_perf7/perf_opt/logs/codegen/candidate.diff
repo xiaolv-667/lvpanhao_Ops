@@ -1,0 +1,47 @@
+--- TileOPs/tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py	2026-12-01 03:39:56.337188809 +0000
++++ mla_dense_bwd_perf7/perf_opt/MLADenseBwdOp.py	2026-12-03 01:57:48.677977191 +0000
+@@ -570,8 +570,13 @@
+         T.gemm(a_p, b_hi[0:dim_v, 0:_BM], dv_c, transpose_B=True,
+                clear_accum=clear_prev)
+         # dQ accumulates across blocks -> hardware store-atomic into fp32.
++        # (task perf7) The accumulator is addressed as a *rank-2* strided region
++        # on the in-kernel (B*S, H*D) view of the same buffer, not as a 4-D
++        # region with two fixed indices: the atomic target is
++        # ``dq2d[b*S_q + m0, h*D:(h+1)*D]``.  Layout and bytes are unchanged.
+         T.set_atomic("add", "float32")
+-        T.copy(dq_c, dq_acc[b, m0_p : m0_p + _BM, h, :])
++        T.copy(dq_c, dq_acc[b * seq_q + m0_p : b * seq_q + m0_p + _BM,
++                            h * dim_qk : (h + 1) * dim_qk])
+         T.set_atomic_none()
+ 
+     @T.prim_func
+@@ -584,7 +589,7 @@
+         delta: T.Tensor((batch, heads, seq_q), "float32"),  # type: ignore
+         cu_q: T.Tensor((batch + 1,), "int32"),  # type: ignore
+         cu_kv: T.Tensor((batch + 1,), "int32"),  # type: ignore
+-        dq_acc: T.Tensor((batch, seq_q, heads, dim_qk), "float32"),  # type: ignore
++        dq_acc: T.Tensor((batch * seq_q, heads * dim_qk), "float32"),  # type: ignore
+         dk: T.Tensor((batch, seq_kv, heads, dim_qk), dt),  # type: ignore
+         dv: T.Tensor((batch, seq_kv, heads, dim_v), dt),  # type: ignore
+     ) -> None:
+@@ -751,7 +756,19 @@
+ 
+     kernel = tilelang.compile(_bwd_main, target="ascend")
+     _simd_body_gate(kernel, (batch, heads, dim_qk, dim_v, seq_q, seq_kv, dtype, a2_fast))
+-    return kernel
++
++    # (task perf7) Host adapter: the public contract keeps the original 4-D
++    # ``(B, S_q, H, D)`` accumulator, but the compiled program addresses the same
++    # storage as the rank-2 ``(B*S_q, H*D)`` view.  ``reshape`` is a zero-copy
++    # metadata operation on the contiguous tensor, so the factory signature
++    # (and therefore the wrapper / op layer) is unchanged.
++    def _run(q, k, v, dout, lse, delta, cu_q, cu_kv, dq_acc, dk, dv):
++        return kernel(q, k, v, dout, lse, delta, cu_q, cu_kv,
++                      dq_acc.reshape(-1, heads * dim_qk), dk, dv)
++
++    _run.get_kernel_source = kernel.get_kernel_source
++    _run._compiled = kernel
++    return _run
+ 
+ 
+ def _launch(batch, heads, dim_qk, dim_v, seq_q, seq_kv, is_causal, scale, dtype, a2_fast=True):

@@ -634,7 +634,20 @@ def _bwd_kernel(
                         p = T.exp(st_u[i, j] * scale - lse_u[j])
                         pv = T.if_then_else(vis, p, T.cast(0, "float32"))
                         p16_u[i, j] = T.cast(pv, dt)
-                        dsT_u[i, j] = T.cast(pv * (dp_u[i, j] - dlt_u[j]), dt)
+                        # A masked lane must be *exactly* 0, not ``0 * x``.
+                        # ``dlt_u[j]`` is filled by a 1-D GM->UB statistics copy
+                        # whose padded lanes (``j >= len_q - m0``) that copy never
+                        # writes (unlike a 2-D/L1 copy it gets no OOB zero fill), so
+                        # the raw ``pv * (dp - dlt)`` is ``0 * <uninit>`` and becomes
+                        # NaN whenever the residue there is non-finite -- measured as
+                        # one *whole* dK head slab (18624 cells, dense S_kv=97 H=127).
+                        # dK contracts over the query axis, so a single NaN column
+                        # poisons the tile; dV is immune (``p16`` is a bare cast) and
+                        # dQ is immune (those lanes are never stored).  The select is
+                        # bitwise identical on every visible lane.
+                        dsv = T.if_then_else(vis, pv * (dp_u[i, j] - dlt_u[j]),
+                                             T.cast(0, "float32"))
+                        dsT_u[i, j] = T.cast(dsv, dt)
         else:
             with T.SimtVF(threads=128):
                 for i, j in T.Parallel(_HN, _BM):
@@ -646,7 +659,9 @@ def _bwd_kernel(
                     p = T.exp(st_u[i, j] * scale - lse_u[j])
                     pv = T.if_then_else(vis, p, T.cast(0, "float32"))
                     p16_u[i, j] = T.cast(pv, dt)
-                    dsT_u[i, j] = T.cast(pv * (dp_u[i, j] - dlt_u[j]), dt)
+                    dsv = T.if_then_else(vis, pv * (dp_u[i, j] - dlt_u[j]),
+                                         T.cast(0, "float32"))
+                    dsT_u[i, j] = T.cast(dsv, dt)
         # UB -> L1: M-split of the two produced half tiles (into version ``v``).
         T.dual_copy(p16_u, pT_dst)
         T.dual_copy(dsT_u, dsT_dst)

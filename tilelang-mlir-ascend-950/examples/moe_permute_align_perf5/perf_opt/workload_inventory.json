@@ -1,0 +1,370 @@
+{
+  "schema": "stage4-workload-inventory-v1",
+  "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+  "op_name": "MoEPermuteAlignFwdOp",
+  "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+  "generated_from": "tileops.manifest:moe.yaml MoEPermuteAlignFwdOp.workloads (12 rows via workloads_to_params; no pytest marks -> no smoke case)",
+  "t_op_definition": "platform msprof kernel-only Task Duration(us), summed over every launch of one operator call (measurement.scope=kernel, unit=us); adjudication uses the production report (--op MoEPermuteAlignFwdOp --prof-mode msprof), median of >=3 captures.",
+  "deployed_source": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel/perf_opt/moe_permute_align.py",
+    "sha256": "437bc89a2c3dac257c1f39ceedc634dcf5b69709c0ee4df19566bb0d4e2cf89c",
+    "resolved_by": "inspect.getsourcefile of the three perf_opt/_make_*_kernel re-exports -> this module (pre-round baseline under test)"
+  },
+  "class_counts": {
+    "tune": 12,
+    "smoke": 0,
+    "skipped": 0
+  },
+  "workloads": [
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "kimi-k2-t1",
+      "pytest_id": "kimi-k2-t1-int32",
+      "label": "kimi-k2-t1",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          1,
+          8
+        ],
+        "numel": 8,
+        "padded": 24263
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 384,
+        "block_size": 64,
+        "tokens": 1,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 2,
+      "g_place": 1,
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "kimi-k2-t32",
+      "pytest_id": "kimi-k2-t32-int32",
+      "label": "kimi-k2-t32",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          32,
+          8
+        ],
+        "numel": 256,
+        "padded": 24511
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 384,
+        "block_size": 64,
+        "tokens": 32,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 2,
+      "g_place": 1,
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "kimi-k2-t512",
+      "pytest_id": "kimi-k2-t512-int32",
+      "label": "kimi-k2-t512",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          512,
+          8
+        ],
+        "numel": 4096,
+        "padded": 28351
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 384,
+        "block_size": 64,
+        "tokens": 512,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 3,
+      "g_place": 8,
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "kimi-k2-t4096",
+      "pytest_id": "kimi-k2-t4096-int32",
+      "label": "kimi-k2-t4096",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          4096,
+          8
+        ],
+        "numel": 32768,
+        "padded": 57023
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 384,
+        "block_size": 64,
+        "tokens": 4096,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 3,
+      "g_place": 56,
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "ds-v3-t1",
+      "pytest_id": "ds-v3-t1-int32",
+      "label": "ds-v3-t1",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          1,
+          8
+        ],
+        "numel": 8,
+        "padded": 16199
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 256,
+        "block_size": 64,
+        "tokens": 1,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 2,
+      "g_place": 1,
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "ds-v3-t32",
+      "pytest_id": "ds-v3-t32-int32",
+      "label": "ds-v3-t32",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          32,
+          8
+        ],
+        "numel": 256,
+        "padded": 16447
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 256,
+        "block_size": 64,
+        "tokens": 32,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 2,
+      "g_place": 1,
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "ds-v3-t512",
+      "pytest_id": "ds-v3-t512-int32",
+      "label": "ds-v3-t512",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          512,
+          8
+        ],
+        "numel": 4096,
+        "padded": 20287
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 256,
+        "block_size": 64,
+        "tokens": 512,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 3,
+      "g_place": 8,
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "ds-v3-t4096",
+      "pytest_id": "ds-v3-t4096-int32",
+      "label": "ds-v3-t4096",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          4096,
+          8
+        ],
+        "numel": 32768,
+        "padded": 48959
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 256,
+        "block_size": 64,
+        "tokens": 4096,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 3,
+      "g_place": 56,
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "qwen3-235b-t1",
+      "pytest_id": "qwen3-235b-t1-int32",
+      "label": "qwen3-235b-t1",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          1,
+          8
+        ],
+        "numel": 8,
+        "padded": 8135
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 128,
+        "block_size": 64,
+        "tokens": 1,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 2,
+      "g_place": 1,
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "qwen3-235b-t32",
+      "pytest_id": "qwen3-235b-t32-int32",
+      "label": "qwen3-235b-t32",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          32,
+          8
+        ],
+        "numel": 256,
+        "padded": 8383
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 128,
+        "block_size": 64,
+        "tokens": 32,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 2,
+      "g_place": 1,
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "qwen3-235b-t512",
+      "pytest_id": "qwen3-235b-t512-int32",
+      "label": "qwen3-235b-t512",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          512,
+          8
+        ],
+        "numel": 4096,
+        "padded": 12223
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 128,
+        "block_size": 64,
+        "tokens": 512,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 3,
+      "g_place": 8,
+      "tuning_status": "winner_merged"
+    },
+    {
+      "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_moe_permute_align.py::test_permute_align_bench",
+      "kernel_id": "tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel::MoEPermuteAlignKernel::forward",
+      "workload_id": "qwen3-235b-t4096",
+      "pytest_id": "qwen3-235b-t4096-int32",
+      "label": "qwen3-235b-t4096",
+      "marks": [],
+      "shape": {
+        "topk_ids_shape": [
+          4096,
+          8
+        ],
+        "numel": 32768,
+        "padded": 40895
+      },
+      "dtype": "int32",
+      "params": {
+        "num_experts": 128,
+        "block_size": 64,
+        "tokens": 4096,
+        "top_k": 8
+      },
+      "kind": "tune",
+      "reason": "no pytest mark in bench_moe_permute_align.py: all 12 manifest workloads are non-smoke and measured.",
+      "launches_baseline": 3,
+      "g_place": 56,
+      "tuning_status": "winner_merged"
+    }
+  ],
+  "production_adoption": {
+    "deployed_path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel/perf_opt/moe_permute_align.py",
+    "deployed_sha256": "3dc5d1a0136e1de62a8bffcd170f6e2967a900b234d34845e1cc41de0f5e7a42",
+    "baseline_sha256": "437bc89a2c3dac257c1f39ceedc634dcf5b69709c0ee4df19566bb0d4e2cf89c",
+    "backup": "examples/TileOPs/tileops/kernels/moe/moe_permute_align/moe_permute_align_kernel/history_version/moe_permute_align_pre_ilp.py",
+    "production_reports": [
+      "20261202_075006_174648",
+      "20261202_075356_688255"
+    ],
+    "regression": {
+      "pytest": "30 passed",
+      "tail_sentinel": "ALL PASS 12/12"
+    }
+  }
+}

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="4" time="708.421" timestamp="2026-12-01T04:30:56.716738+00:00" hostname="bf9599ead56e"><testcase classname="benchmarks.ops.bench_mla_varlen_bwd" name="test_mla_varlen_bwd_bench[ds-v3-8x4k-bfloat16]" time="35.521"><properties><property name="op" value="MLAVarlenBwdOp" /><property name="op_module" value="tileops.ops.attention.mla_varlen_bwd" /><property name="tileops_latency_us" value="140978.9078" /></properties></testcase><testcase classname="benchmarks.ops.bench_mla_varlen_bwd" name="test_mla_varlen_bwd_bench[ds-v3-8x4k-float16]" time="35.676"><properties><property name="op" value="MLAVarlenBwdOp" /><property name="op_module" value="tileops.ops.attention.mla_varlen_bwd" /><property name="tileops_latency_us" value="145157.7606" /></properties></testcase><testcase classname="benchmarks.ops.bench_mla_varlen_bwd" name="test_mla_varlen_bwd_bench[ds-v3-mixed-bfloat16]" time="606.069"><failure message="subprocess.TimeoutExpired: Command '['/usr/local/Ascend/cann-9.2.1/bin/msopprof', '--output=/workspace/tileops_msprof_gqsq4ml2/msprof_output', '--launch-count=10', '--warm-up=5', '--aic-metrics=Roofline', '/workspace/venv-ascend950/bin/python', '/workspace/tileops_msprof_gqsq4ml2/prof_script.py']' timed out after 600 seconds">q_lens = [512, 1024, 2048, 4096, 8192, 16384]
+kv_lens = [512, 1024, 2048, 4096, 8192, 16384], heads = 128, dim_qk = 192
+dim_v = 128, is_causal = True, sm_scale = None, dtype = torch.bfloat16
+
+    @pytest.mark.parametrize(
+        "q_lens, kv_lens, heads, dim_qk, dim_v, is_causal, sm_scale, dtype",
+        _manifest_params(load_workloads(_MLA_VARLEN_BWD_OP)),
+    )
+    def test_mla_varlen_bwd_bench(
+        q_lens: list,
+        kv_lens: list,
+        heads: int,
+        dim_qk: int,
+        dim_v: int,
+        is_causal: bool,
+        sm_scale,
+        dtype: torch.dtype,
+    ) -&gt; None:
+        test = MLAVarlenBwdWorkload(q_lens, kv_lens, heads, dim_qk, dim_v, dtype, is_causal, sm_scale)
+        inputs = test.gen_inputs()
+    
+        op = MLAVarlenBwdOp(is_causal=is_causal, sm_scale=sm_scale)
+        bm = ManifestBenchmark(_MLA_VARLEN_BWD_OP, op, test)
+&gt;       result = bm.profile(op, *inputs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+benchmarks/ops/bench_mla_varlen_bwd.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tileops/benchmark/benchmark_base.py:279: in profile
+    latency, prof_mode, prof_output_dir = _bench_with_mode(functor, args=inputs, mode=mode)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/benchmark_base.py:234: in _bench_with_mode
+    latency, prof_output_dir = bench_kernel_msprof(functor, args=args)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tileops/benchmark/msprof.py:565: in bench_kernel_msprof
+    result = subprocess.run(
+/usr/local/python3.12.15/lib/python3.12/subprocess.py:550: in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/python3.12.15/lib/python3.12/subprocess.py:1209: in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/python3.12.15/lib/python3.12/subprocess.py:2116: in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;Popen: returncode: -9 args: ['/usr/local/Ascend/cann-9.2.1/bin/msopprof', '...&gt;
+endtime = 936864.826426683, orig_timeout = 600
+stdout_seq = [b'[WARN]  Currently, the root permission is used, which is unrecommended. Please ensure the security of the execution..._performance_1\n', b'[2026-12-01 04:32:22] [218302] [ProfDataCollect.cpp:1307] [INFO] Warm Up enabled. times:5\n', ...]
+stderr_seq = [b'=================================================================\n                   &gt;&gt;&gt;&gt;&gt;   MindStudio   &lt;&lt;&lt;&lt;&lt;\n ...:44] Warning: LD_PRELOAD detected, FunctionLoader prefers RTLD_DEFAULT for symbol resolution. (function operator())\n']
+skip_check_and_raise = False
+
+    def _check_timeout(self, endtime, orig_timeout, stdout_seq, stderr_seq,
+                       skip_check_and_raise=False):
+        """Convenience for checking if a timeout has expired."""
+        if endtime is None:
+            return
+        if skip_check_and_raise or _time() &gt; endtime:
+&gt;           raise TimeoutExpired(
+                    self.args, orig_timeout,
+                    output=b''.join(stdout_seq) if stdout_seq else None,
+                    stderr=b''.join(stderr_seq) if stderr_seq else None)
+E           subprocess.TimeoutExpired: Command '['/usr/local/Ascend/cann-9.2.1/bin/msopprof', '--output=/workspace/tileops_msprof_gqsq4ml2/msprof_output', '--launch-count=10', '--warm-up=5', '--aic-metrics=Roofline', '/workspace/venv-ascend950/bin/python', '/workspace/tileops_msprof_gqsq4ml2/prof_script.py']' timed out after 600 seconds
+
+/usr/local/python3.12.15/lib/python3.12/subprocess.py:1253: TimeoutExpired</failure></testcase><testcase classname="benchmarks.ops.bench_mla_varlen_bwd" name="test_mla_varlen_bwd_bench[kimi-k2-4x8k-bfloat16]" time="30.584"><properties><property name="op" value="MLAVarlenBwdOp" /><property name="op_module" value="tileops.ops.attention.mla_varlen_bwd" /><property name="tileops_latency_us" value="140349.5682" /></properties></testcase></testsuite></testsuites>

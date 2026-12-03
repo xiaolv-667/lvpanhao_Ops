@@ -1,7 +1,7 @@
 [
  {
   "op": "SSDChunkCouplingFwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261130_000726_588103_SSDChunkCouplingFwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261203_052906_725766_SSDChunkCouplingFwdOp/run.json",
   "status": "passed",
   "ct": 8,
   "cf": 0,
@@ -12,40 +12,40 @@
  },
  {
   "op": "MoEPermuteAlignFwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261125_211348_889262_MoEPermuteAlignFwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261202_075356_688255_MoEPermuteAlignFwdOp/run.json",
   "status": "passed",
   "ct": 30,
   "cf": 0,
   "cases": 12,
   "valid": 12,
-  "lat_min": 5.264,
-  "lat_max": 9.593
+  "lat_min": null,
+  "lat_max": null
  },
  {
   "op": "SharedExpertMLPFwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261126_113212_605164_SharedExpertMLPFwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261130_065220_980157_SharedExpertMLPFwdOp/run.json",
   "status": "passed",
   "ct": 25,
   "cf": 0,
   "cases": 6,
   "valid": 6,
-  "lat_min": 24.233,
-  "lat_max": 807.964966
+  "lat_min": null,
+  "lat_max": null
  },
  {
   "op": "PagedKVCacheWriteFwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261126_144507_424312_PagedKVCacheWriteFwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261203_090318_473756_PagedKVCacheWriteFwdOp/run.json",
   "status": "passed",
   "ct": 15,
   "cf": 0,
   "cases": 7,
   "valid": 7,
-  "lat_min": 1.866,
-  "lat_max": 43.368
+  "lat_min": null,
+  "lat_max": null
  },
  {
   "op": "MLADenseBwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261130_045333_549207_MLADenseBwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261201_035414_450141_MLADenseBwdOp/run.json",
   "status": "passed",
   "ct": 10,
   "cf": 0,
@@ -67,25 +67,25 @@
  },
  {
   "op": "RoPEFwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261127_081320_789404_RoPEFwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261201_061445_705454_RoPEFwdOp/run.json",
   "status": "passed",
   "ct": 34,
   "cf": 0,
   "cases": 7,
   "valid": 7,
-  "lat_min": 3.482,
-  "lat_max": 114.846001
+  "lat_min": null,
+  "lat_max": null
  },
  {
   "op": "ChainSpeculativeSamplingFwdOp",
-  "rj": "examples/TileOPs/reports/tileops/20261126_104637_151538_ChainSpeculativeSamplingFwdOp/run.json",
+  "rj": "examples/TileOPs/reports/tileops/20261203_052641_339231_ChainSpeculativeSamplingFwdOp/run.json",
   "status": "passed",
   "ct": 9,
   "cf": 0,
   "cases": 7,
   "valid": 7,
-  "lat_min": 44.585999,
-  "lat_max": 191.507996
+  "lat_min": null,
+  "lat_max": null
  },
  {
   "op": "EngramGateConvFwdOp",

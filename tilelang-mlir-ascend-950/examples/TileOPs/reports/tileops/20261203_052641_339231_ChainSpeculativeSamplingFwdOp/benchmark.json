@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-03T05:28:59.537589+00:00",
+  "profiling_mode_requested": "msprof",
+  "environment": [
+    "- **Torch version**: 2.13.0+cpu",
+    "- **torch_npu version**: 2.13.0.rc1",
+    "- **NPU model**: Ascend950PR_9579",
+    "- **NPU count**: 1"
+  ],
+  "records": [
+    {
+      "operator": "ChainSpeculativeSamplingFwdOp",
+      "case_id": "ChainSpeculativeSamplingFwdOp-2214409a4b3e",
+      "label": "llama-8b-b16-n4-float32",
+      "params": {
+        "batch": 16,
+        "num_draft": 4,
+        "vocab": 128256
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261203_052641_339231_ChainSpeculativeSamplingFwdOp/artifacts/msprof/main_kernel_6d532ny9",
+        "bandwidth_tbs": 0.3418652452735904,
+        "latency_us": 24.014,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 24.014,
+          "max_latency_us": 49.439999,
+          "min_latency_us": 7.278,
+          "op_name": "main_kernel",
+          "sample_count": 3,
+          "t_op_breakdown": {
+            "main_kernel": 80.731999
+          },
+          "t_op_us": 80.731999
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.25636845173648704
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "ChainSpeculativeSamplingFwdOp",
+      "case_id": "ChainSpeculativeSamplingFwdOp-5c73563422a4",
+      "label": "llama-8b-b64-n4-float32",
+      "params": {
+        "batch": 64,
+        "num_draft": 4,
+        "vocab": 128256
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261203_052641_339231_ChainSpeculativeSamplingFwdOp/artifacts/msprof/main_kernel_hkq5s6ra",
+        "bandwidth_tbs": 0.7239932413516433,
+        "latency_us": 45.356998,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 45.356998,
+          "max_latency_us": 100.866997,
+          "min_latency_us": 13.125,
+          "op_name": "main_kernel",
+          "sample_count": 3,
+          "t_op_breakdown": {
+            "main_kernel": 159.348995
+          },
+          "t_op_us": 159.348995
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.5429311701801782
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "ChainSpeculativeSamplingFwdOp",
+      "case_id": "ChainSpeculativeSamplingFwdOp-15bb63115fb1",
+      "label": "ds-v3-mtp-n1-float32",
+      "params": {
+        "batch": 64,
+        "num_draft": 1,
+        "vocab": 129280
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261203_052641_339231_ChainSpeculativeSamplingFwdOp/artifacts/msprof/main_kernel_rc8f157f",
+        "bandwidth_tbs": 0.7166850436326628,
+        "latency_us": 46.181,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 46.181,
+          "max_latency_us": 71.258003,
+          "min_latency_us": 8.686,
+          "op_name": "main_kernel",
+          "sample_count": 3,
+          "t_op_breakdown": {
+            "main_kernel": 126.125003
+          },
+          "t_op_us": 126.125003
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.5374927351075118
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "ChainSpeculativeSamplingFwdOp",
+      "case_id": "ChainSpeculativeSamplingFwdOp-1e7f9741490f",
+      "label": "ds-v3-mtp-n3-float32",
+      "params": {
+        "batch": 64,
+        "num_draft": 3,
+        "vocab": 129280
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261203_052641_339231_ChainSpeculativeSamplingFwdOp/artifacts/msprof/main_kernel_fgzzwt_4",
+        "bandwidth_tbs": 0.7119655533677973,
+        "latency_us": 46.490002,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 46.490002,
+          "max_latency_us": 81.693001,
+          "min_latency_us": 11.404,
+          "op_name": "main_kernel",
+          "sample_count": 3,
+          "t_op_breakdown": {
+            "main_kernel": 139.58700299999998
+          },
+          "t_op_us": 139.58700299999998
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.5339257245030878
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "ChainSpeculativeSamplingFwdOp",
+      "case_id": "ChainSpeculativeSamplingFwdOp-5bf8f71cd90b",
+      "label": "qwen3-235b-eagle-n5-float32",
+      "params": {
+        "batch": 32,
+        "num_draft": 5,
+        "vocab": 151936
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261203_052641_339231_ChainSpeculativeSamplingFwdOp/artifacts/msprof/main_kernel_auud8dvy",
+        "bandwidth_tbs": 0.749167690527585,
+        "latency_us": 25.962999,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 25.962999,
+          "max_latency_us": 76.655998,
+          "min_latency_us": 9.817,
+          "op_name": "main_kernel",
+          "sample_count": 3,
+          "t_op_breakdown": {
+            "main_kernel": 112.43599699999999
+          },
+          "t_op_us": 112.43599699999999
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.5618075169205221
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "ChainSpeculativeSamplingFwdOp",
+      "case_id": "ChainSpeculativeSamplingFwdOp-5f62b7e2b109",
+      "label": "llama-8b-b17-n8-float32",
+      "params": {
+        "batch": 17,
+        "num_draft": 8,
+        "vocab": 128256
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261203_052641_339231_ChainSpeculativeSamplingFwdOp/artifacts/msprof/main_kernel_ctae5xs_",
+        "bandwidth_tbs": 0.369634168043727,
+        "latency_us": 23.601,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 23.601,
+          "max_latency_us": 50.298,
+          "min_latency_us": 9.874,
+          "op_name": "main_kernel",
+          "sample_count": 3,
+          "t_op_breakdown": {
+            "main_kernel": 83.773
+          },
+          "t_op_us": 83.773
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.2771638913605356
+      },
+      "tag": "tileops"
+    },
+    {
+      "operator": "ChainSpeculativeSamplingFwdOp",
+      "case_id": "ChainSpeculativeSamplingFwdOp-0cad75f62d6b",
+      "label": "llama2-7b-b256-n1-float32",
+      "params": {
+        "batch": 256,
+        "num_draft": 1,
+        "vocab": 32000
+      },
+      "result": {
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261203_052641_339231_ChainSpeculativeSamplingFwdOp/artifacts/msprof/main_kernel_x96xfh2l",
+        "bandwidth_tbs": 0.38181857198687214,
+        "latency_us": 85.836998,
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 85.836998,
+          "max_latency_us": 100.539001,
+          "min_latency_us": 17.966,
+          "op_name": "main_kernel",
+          "sample_count": 3,
+          "t_op_breakdown": {
+            "main_kernel": 204.341999
+          },
+          "t_op_us": 204.341999
+        },
+        "prof_mode": "msprof",
+        "tflops": 0.2863190532362281
+      },
+      "tag": "tileops"
+    }
+  ]
+}

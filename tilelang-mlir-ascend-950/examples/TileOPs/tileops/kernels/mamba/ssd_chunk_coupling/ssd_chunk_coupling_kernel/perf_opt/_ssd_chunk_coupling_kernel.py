@@ -6,6 +6,17 @@
 # and the ``--level`` entry point are byte-identical to the Stage-3 module, so
 # this file is a drop-in replacement (same factory signature, same numerics).
 #
+# Round 5 addition (task ``examples/ssd_chunk_coupling_perf5``): **balanced
+# half-panel task packing for ``28 < panels <= 32``** (see section 2d-2 below).
+# The 32-panel 2p7b geometry put four blocks on a second whole panel (512 KB)
+# while the other 24 idled at 256 KB; splitting every panel into two 128-row
+# bands (64 tasks / 28 blocks) gives every block >= 2 tasks (cross-task
+# pipelining) and, with a byte-balanced map that loads each 3-task block with
+# three 128 KB band-0 halves, caps the worst block at 384 KB -- the minimum
+# reachable for this task set.  Measured 2p7b 9.71 -> 8.72 us (-10.2 %).  The
+# ``panels <= 28`` and ``panels > 32`` paths compile to byte-identical kernels
+# (same source sha as the round-4 baseline), so 780m and grouped are unchanged.
+#
 # Round 4 addition (task ``examples/ssd_chunk_coupling_perf4``): **persistent
 # grid + round-robin task numbering for ``panels > 28``**.
 #
@@ -138,6 +149,37 @@ def golden_ssd_chunk_coupling(C_mat, B_mat, chunk_len):
 # ---------------------------------------------------------------------------
 # 2. Kernel factory (DESIGN.md 3.3 / 5.2, one compiled artefact per shape)
 # ---------------------------------------------------------------------------
+def _corner_epilogue_simd(cvh, coh, cd, sh, sb, dtype):
+    """Masked corner epilogue on the current AIV sub-block, 64-lane registers.
+
+    The corner is a ``2*sb`` square of fp32 L0C results that has already been
+    split by the hardware: this sub-block owns ``sh = sb // 2`` rows, and
+    ``cd = sub_block_id * sh`` converts the local row index back to the global
+    one, so the keep rule is ``j - i <= cd`` for every row.
+
+    One row is exactly one 64-lane fp32 register.  ``vcmps`` builds the keep
+    predicate (lane index vs the scalar ``i + cd``), ``vsel`` bit-selects the
+    register against an exact ``+0.0`` (never ``x * 0``: a masked non-finite
+    accumulator must still come out as an exact zero), and the single cast to
+    the output dtype is the same one the per-lane spelling performed.
+    """
+    with T.SimdVF():
+        full = T.simd._bind(T.simd.pset(32))
+        zero = T.simd._bind(T.simd.vdup(T.float32(0.0), "float32", full))
+        jvec = T.simd._bind(T.simd.vci(0, "int32"))
+        for i in range(sh):
+            keep = T.simd._bind(T.simd.vcmps(jvec, T.cast(i, "int32") + cd, op="le"))
+            row = T.simd._bind(T.simd.vsel(T.simd.vld(cvh[i, 0]), zero, keep))
+            T.evaluate(
+                T.simd.vsts(
+                    coh[i, 0],
+                    T.simd.vcvt(row, dtype, round="ROUND_R", sat=False, part=0),
+                    full,
+                    dist="PK_B32",
+                )
+            )
+
+
 def _tile_shape(chunk_len, d_state):
     """``BL``/``BK`` of DESIGN.md 5.2 plus the contract checks of 5.4 / 9.1."""
     block_l = None
@@ -349,18 +391,7 @@ def _ssd_chunk_coupling_kernel_row_panel(batch, num_chunks, n_groups, chunk_len,
             T.copy(bl1a[0:SB, :], y1)
             T.gemm(x1, y1, b0, transpose_B=True, clear_accum=True)
             T.dual_copy(b0, cvh)
-            with T.SimtVF(threads=128):
-                for i, j in T.Parallel(SH, SB):
-                    coh[i, j] = T.cast(
-                        T.reinterpret(
-                            T.bitwise_and(
-                                T.reinterpret(cvh[i, j], "int32"),
-                                -T.cast((j - i) <= cd, "int32"),
-                            ),
-                            "float32",
-                        ),
-                        dtype,
-                    )
+            _corner_epilogue_simd(cvh, coh, cd, SH, SB, dtype)
             T.dual_copy(coh, cb[bb, bc, bg, 0:SB, 0:SB])
             # (1,0) 64x64 strictly lower -> fixpipe
             T.copy(cl1a[SB : 2 * SB, :], x1)
@@ -372,18 +403,7 @@ def _ssd_chunk_coupling_kernel_row_panel(batch, num_chunks, n_groups, chunk_len,
             T.copy(bl1a[SB : 2 * SB, :], y1)
             T.gemm(x1, y1, b2, transpose_B=True, clear_accum=True)
             T.dual_copy(b2, cvh)
-            with T.SimtVF(threads=128):
-                for i, j in T.Parallel(SH, SB):
-                    coh[i, j] = T.cast(
-                        T.reinterpret(
-                            T.bitwise_and(
-                                T.reinterpret(cvh[i, j], "int32"),
-                                -T.cast((j - i) <= cd, "int32"),
-                            ),
-                            "float32",
-                        ),
-                        dtype,
-                    )
+            _corner_epilogue_simd(cvh, coh, cd, SH, SB, dtype)
             T.dual_copy(coh, cb[bb, bc, bg, SB : 2 * SB, SB : 2 * SB])
             # (0,1) 64x64 strictly upper -> exact zeros
             with T.SimtVF(threads=128):
@@ -406,18 +426,7 @@ def _ssd_chunk_coupling_kernel_row_panel(batch, num_chunks, n_groups, chunk_len,
             T.copy(bl1b[0:SB, :], y1)
             T.gemm(x1, y1, b0, transpose_B=True, clear_accum=True)
             T.dual_copy(b0, cvh)
-            with T.SimtVF(threads=128):
-                for i, j in T.Parallel(SH, SB):
-                    coh[i, j] = T.cast(
-                        T.reinterpret(
-                            T.bitwise_and(
-                                T.reinterpret(cvh[i, j], "int32"),
-                                -T.cast((j - i) <= cd, "int32"),
-                            ),
-                            "float32",
-                        ),
-                        dtype,
-                    )
+            _corner_epilogue_simd(cvh, coh, cd, SH, SB, dtype)
             T.dual_copy(coh, cb[bb, bc, bg, BL : BL + SB, BL : BL + SB])
 
             T.copy(cl1b[SB : 2 * SB, :], x1)
@@ -429,18 +438,7 @@ def _ssd_chunk_coupling_kernel_row_panel(batch, num_chunks, n_groups, chunk_len,
             T.copy(bl1b[SB : 2 * SB, :], y1)
             T.gemm(x1, y1, b2, transpose_B=True, clear_accum=True)
             T.dual_copy(b2, cvh)
-            with T.SimtVF(threads=128):
-                for i, j in T.Parallel(SH, SB):
-                    coh[i, j] = T.cast(
-                        T.reinterpret(
-                            T.bitwise_and(
-                                T.reinterpret(cvh[i, j], "int32"),
-                                -T.cast((j - i) <= cd, "int32"),
-                            ),
-                            "float32",
-                        ),
-                        dtype,
-                    )
+            _corner_epilogue_simd(cvh, coh, cd, SH, SB, dtype)
             T.dual_copy(coh, cb[bb, bc, bg, BL + SB : 2 * BL, BL + SB : 2 * BL])
 
             with T.SimtVF(threads=128):
@@ -655,6 +653,219 @@ def _ssd_chunk_coupling_kernel_persistent(batch, num_chunks, n_groups, chunk_len
 
 
 # ---------------------------------------------------------------------------
+# 2d-2. Round-5 tuned factory: half-panel task granularity for the
+# "one-wave-plus-small-tail" geometries (28 < panels <= TUNED_HALF_PANEL_MAX).
+# The gate is 32: at most 4 panels may sit above the 28 Cube cores, so at most
+# 8 of the 28 blocks take 3 halves (28 + 4*2 = 36 <= 3*28 tasks).  The
+# byte-balanced packing below additionally needs ``B0REST >= 0`` (it breaks at
+# panels >= 34), which the gate plus the build-time guard enforces.
+#
+# The 28-block whole-panel persistent grid leaves ``panels - 28`` panels on a
+# *serial second task*: for 2p7b (32 panels) four blocks walk two whole panels
+# while the other 24 blocks idle after one, so the wall is
+# ``T_one_wave + T_second_chain``.  This factory splits every panel into two
+# 128-row bands (band 0 = output rows [0,BL), band 1 = rows [BL,2BL)), i.e.
+# ``2*panels`` tasks, and distributes them round-robin over the same 28 blocks:
+#   * 2p7b: 64 tasks = 8 blocks x 3 + 20 blocks x 2, and every block now runs a
+#     *loop* of >= 2 tasks, so the loop-carried buffer reuse that pipelines
+#     task n+1's C/B load under task n's epilogue (already relied on by the
+#     grouped-prefill case) engages for the whole workload instead of only on
+#     the 4 second-wave blocks;
+#   * the long tail drops from one whole panel to one half panel.
+# Read amplification is 1.125x (band 1 re-reads B[0:BL)); band 0 reads
+# C[0:BL]+B[0:BL] = 64 KB and writes 64 KB, band 1 reads C[BL:2BL]+B[0:2BL)
+# = 96 KB and writes 64 KB.
+# ---------------------------------------------------------------------------
+TUNED_HALF_PANEL_MAX = 32   # 28 + 4: at most 4 panels may be split into 2 bands
+TUNED_HALF_GRID = 28        # blocks for the half-panel artifact (experiment knob)
+
+
+@functools.lru_cache(maxsize=32)
+def _ssd_chunk_coupling_kernel_half_panel(batch, num_chunks, n_groups, chunk_len,
+                                          d_state, dtype):
+    """Half-panel artifact: two 128-row bands per panel, round-robin on 28 blocks."""
+    BL, _ = _tile_shape(chunk_len, d_state)
+    if chunk_len // BL != 2:
+        return _ssd_chunk_coupling_kernel_v3(
+            batch, num_chunks, n_groups, chunk_len, d_state, dtype
+        )
+
+    Q, N, G = chunk_len, d_state, n_groups
+    S = num_chunks * Q
+    panels = batch * num_chunks * n_groups
+    ntasks = 2 * panels
+    nb = TUNED_HALF_GRID
+
+    # ---- byte-balanced task packing (see header note) ------------------
+    # band 0 = 128 KB / band 1 = 160 KB.  With 2*panels halves on nb blocks,
+    # 2*(panels-nb) blocks must take 3 tasks and (nb - that) take 2.  Placing
+    # three *band-0* halves on each 3-task block caps the worst block at
+    # 3*128 = 384 KB (vs 448 KB for a naive ring map), which is the minimum
+    # reachable for this task set.
+    leftover = panels - nb
+    N3 = 2 * leftover            # number of 3-task (heavy) blocks
+    NL = nb - N3                 # number of 2-task (light) blocks
+    B0REST = panels - 3 * N3     # band-0 halves left for the light blocks
+    N24 = 3 * leftover           # offset of the second band-1 run
+
+    # ---- gate guard: the packing below is only valid while the gate holds ----
+    # Replayed at build time (cheap Python ints) so a widened dispatch fails
+    # loudly here instead of silently producing out-of-range panel ids.
+    assert panels <= TUNED_HALF_PANEL_MAX, (panels, TUNED_HALF_PANEL_MAX)
+    assert B0REST >= 0 and 3 * N3 + 2 * B0REST + 2 * N24 == 2 * panels, (N3, B0REST, N24)
+    _cov = [0] * panels
+    for _b in range(nb):
+        _j = _b - N3
+        if _b < N3:
+            _tasks = [(_b + _w * N3, 1) for _w in range(3)]
+        elif _j < B0REST:
+            _tasks = [(3 * N3 + _j, 1), (_j, 2)]
+        else:
+            _tasks = [(_j, 2), (_j + N24, 2)]
+        for _pid, _band in _tasks:
+            assert 0 <= _pid < panels, (_b, _pid)
+            _cov[_pid] |= _band
+    assert set(_cov) == {3}, _cov          # one band 0 + one band 1 per panel
+    c_shape = (batch, S, G, N)
+    cb_shape = (batch, num_chunks, G, Q, Q)
+    SB = BL // 2        # 64: sub-tile edge
+    SH = SB // 2        # 32 rows per AIV for a 64x64 sub-tile
+    zh = TUNED_ZERO_SLICE  # rows of the exact-zero payload buffer
+
+    @T.prim_func
+    def main(
+        C_mat: T.Tensor(c_shape, dtype),
+        B_mat: T.Tensor(c_shape, dtype),
+        cb: T.Tensor(cb_shape, dtype),
+    ):
+        with T.Kernel(nb) as bid:
+            # 3 tasks on the heavy blocks, 2 on the light ones
+            nlocal = T.if_then_else(bid < N3, 3, 2)
+
+            cl1a = T.alloc_l1((BL, N), dtype)
+            cl1b = T.alloc_l1((BL, N), dtype)
+            bl1a = T.alloc_l1((BL, N), dtype)
+            bl1b = T.alloc_l1((BL, N), dtype)
+            x0 = T.alloc_l0a((BL, N), dtype)
+            y0 = T.alloc_l0b((BL, N), dtype)
+            x1 = T.alloc_l0a((SB, N), dtype)
+            y1 = T.alloc_l0b((SB, N), dtype)
+            a1 = T.alloc_l0c((BL, BL), "float32")
+            b0 = T.alloc_l0c((SB, SB), "float32")
+            b1 = T.alloc_l0c((SB, SB), "float32")
+            b2 = T.alloc_l0c((SB, SB), "float32")
+            cvh = T.alloc_shared((SH, SB), "float32")
+            coh = T.alloc_shared((SH, SB), dtype)
+            zq = T.alloc_shared((zh, BL), dtype)
+            zc = T.alloc_shared((zh, SB), dtype)
+
+            for w in T.serial(nlocal):
+                j = bid - N3
+                # heavy blocks (bid < N3): three band-0 halves, panels bid,
+                # bid+N3, bid+2*N3.  light blocks: see the packing note.
+                pid_h = bid + w * N3
+                pid_l = T.if_then_else(
+                    w == 0,
+                    T.if_then_else(j < B0REST, 3 * N3 + j, j),
+                    T.if_then_else(j < B0REST, j, j + N24),
+                )
+                pid = T.if_then_else(bid < N3, pid_h, pid_l)
+                r = T.if_then_else(
+                    bid < N3, 0,
+                    T.if_then_else(w == 0, T.if_then_else(j < B0REST, 0, 1), 1),
+                )
+                bb = pid // (num_chunks * G)
+                cg = pid % (num_chunks * G)
+                bc = cg // G
+                bg = cg % G
+                sid = T.call_extern("int64", "asc_get_sub_block_id")
+                cd = T.cast(sid, "int32") * SH      # corner keep boundary
+
+                if r == 0:
+                    # ======== band 0: output rows / cols [0, BL) ===========
+                    T.copy(C_mat[bb, bc * Q : bc * Q + BL, bg, 0:N], cl1a)
+                    T.copy(B_mat[bb, bc * Q : bc * Q + BL, bg, 0:N], bl1a)
+                    # (0,0) corner 64x64 -> masked
+                    T.copy(cl1a[0:SB, :], x1)
+                    T.copy(bl1a[0:SB, :], y1)
+                    T.gemm(x1, y1, b0, transpose_B=True, clear_accum=True)
+                    T.dual_copy(b0, cvh)
+                    _corner_epilogue_simd(cvh, coh, cd, SH, SB, dtype)
+                    T.dual_copy(coh, cb[bb, bc, bg, 0:SB, 0:SB])
+                    # (1,0) 64x64 strictly lower -> fixpipe
+                    T.copy(cl1a[SB : 2 * SB, :], x1)
+                    T.copy(bl1a[0:SB, :], y1)
+                    T.gemm(x1, y1, b1, transpose_B=True, clear_accum=True)
+                    T.copy(b1, cb[bb, bc, bg, SB : 2 * SB, 0:SB])
+                    # (1,1) corner 64x64 -> masked
+                    T.copy(cl1a[SB : 2 * SB, :], x1)
+                    T.copy(bl1a[SB : 2 * SB, :], y1)
+                    T.gemm(x1, y1, b2, transpose_B=True, clear_accum=True)
+                    T.dual_copy(b2, cvh)
+                    _corner_epilogue_simd(cvh, coh, cd, SH, SB, dtype)
+                    T.dual_copy(coh, cb[bb, bc, bg, SB : 2 * SB, SB : 2 * SB])
+                    # strictly-upper 64x64 inside cols [0,BL) -> exact zeros
+                    with T.SimtVF(threads=128):
+                        for i, j in T.Parallel(zh, SB):
+                            zc[i, j] = T.cast(T.float32(0.0), dtype)
+                    for z in range(SB // (2 * zh)):
+                        T.dual_copy(
+                            zc,
+                            cb[bb, bc, bg, z * 2 * zh : (z + 1) * 2 * zh, SB : 2 * SB],
+                        )
+                    # cols [BL, 2*BL) are all strictly upper -> exact zeros
+                    with T.SimtVF(threads=128):
+                        for i, j in T.Parallel(zh, BL):
+                            zq[i, j] = T.cast(T.float32(0.0), dtype)
+                    for z in range(BL // (2 * zh)):
+                        T.dual_copy(
+                            zq,
+                            cb[bb, bc, bg, z * 2 * zh : (z + 1) * 2 * zh, BL : 2 * BL],
+                        )
+                else:
+                    # ======== band 1: output rows / cols [BL, 2*BL) =========
+                    T.copy(C_mat[bb, bc * Q + BL : bc * Q + 2 * BL, bg, 0:N], cl1b)
+                    T.copy(B_mat[bb, bc * Q : bc * Q + BL, bg, 0:N], bl1a)
+                    T.copy(B_mat[bb, bc * Q + BL : bc * Q + 2 * BL, bg, 0:N], bl1b)
+                    # tile (1,0): strictly lower 128 -> fixpipe
+                    T.copy(cl1b, x0)
+                    T.copy(bl1a, y0)
+                    T.gemm(x0, y0, a1, transpose_B=True, clear_accum=True)
+                    T.copy(a1, cb[bb, bc, bg, BL : 2 * BL, 0:BL])
+                    # diagonal band at rows/cols [BL, 2*BL)
+                    T.copy(cl1b[0:SB, :], x1)
+                    T.copy(bl1b[0:SB, :], y1)
+                    T.gemm(x1, y1, b0, transpose_B=True, clear_accum=True)
+                    T.dual_copy(b0, cvh)
+                    _corner_epilogue_simd(cvh, coh, cd, SH, SB, dtype)
+                    T.dual_copy(coh, cb[bb, bc, bg, BL : BL + SB, BL : BL + SB])
+                    # (1,0) 64x64 strictly lower -> fixpipe
+                    T.copy(cl1b[SB : 2 * SB, :], x1)
+                    T.copy(bl1b[0:SB, :], y1)
+                    T.gemm(x1, y1, b1, transpose_B=True, clear_accum=True)
+                    T.copy(b1, cb[bb, bc, bg, BL + SB : 2 * BL, BL : BL + SB])
+                    # (1,1) corner 64x64 -> masked
+                    T.copy(cl1b[SB : 2 * SB, :], x1)
+                    T.copy(bl1b[SB : 2 * SB, :], y1)
+                    T.gemm(x1, y1, b2, transpose_B=True, clear_accum=True)
+                    T.dual_copy(b2, cvh)
+                    _corner_epilogue_simd(cvh, coh, cd, SH, SB, dtype)
+                    T.dual_copy(coh, cb[bb, bc, bg, BL + SB : 2 * BL, BL + SB : 2 * BL])
+                    # strictly-upper 64x64 inside cols [BL,2*BL) -> exact zeros
+                    with T.SimtVF(threads=128):
+                        for i, j in T.Parallel(zh, SB):
+                            zc[i, j] = T.cast(T.float32(0.0), dtype)
+                    for z in range(SB // (2 * zh)):
+                        T.dual_copy(
+                            zc,
+                            cb[bb, bc, bg,
+                               BL + z * 2 * zh : BL + (z + 1) * 2 * zh, BL + SB : 2 * BL],
+                        )
+
+    return tilelang.compile(main, target="ascend", out_idx=-1)
+
+
+# ---------------------------------------------------------------------------
 # 2e. Entry point: pick one compiled artefact per geometry (compile-time choice)
 # ---------------------------------------------------------------------------
 @functools.lru_cache(maxsize=32)
@@ -662,6 +873,10 @@ def _ssd_chunk_coupling_kernel(batch, num_chunks, n_groups, chunk_len, d_state, 
     """Dispatch: persistent grid when there are more panels than Cube cores."""
     panels = batch * num_chunks * n_groups
     if panels > TUNED_PERSISTENT_MIN_PANELS:
+        if panels <= TUNED_HALF_PANEL_MAX:
+            return _ssd_chunk_coupling_kernel_half_panel(
+                batch, num_chunks, n_groups, chunk_len, d_state, dtype
+            )
         return _ssd_chunk_coupling_kernel_persistent(
             batch, num_chunks, n_groups, chunk_len, d_state, dtype
         )

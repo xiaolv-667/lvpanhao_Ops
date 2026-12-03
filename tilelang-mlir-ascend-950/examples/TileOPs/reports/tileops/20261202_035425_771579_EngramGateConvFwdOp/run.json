@@ -1,0 +1,1874 @@
+{
+  "schema_version": 2,
+  "operator": "EngramGateConvFwdOp",
+  "status": "passed",
+  "metadata": {
+    "run_id": "20261202_035425_771579_EngramGateConvFwdOp",
+    "generated_at": "2026-12-02T03:57:26.594712+00:00",
+    "project_root": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs",
+    "git_commit": "c17ea4413213689a835ccc491328dbea5b0c691b",
+    "python": "3.12.15",
+    "platform": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+    "test_file": "tests/ops/test_engram.py",
+    "benchmark_file": "benchmarks/ops/bench_engram.py",
+    "prof_mode_requested": "msprof",
+    "kernel_name_requested": null,
+    "commands": {
+      "correctness": [
+        "/workspace/venv-ascend950/bin/python",
+        "-m",
+        "pytest",
+        "tests/ops/test_engram.py",
+        "-sv",
+        "--junitxml=/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/pytest/correctness.xml"
+      ],
+      "benchmark": [
+        "/workspace/venv-ascend950/bin/python",
+        "-m",
+        "pytest",
+        "benchmarks/ops/bench_engram.py",
+        "-sv",
+        "--junitxml=/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/pytest/benchmark.xml",
+        "-m",
+        "not smoke"
+      ]
+    },
+    "exit_codes": {
+      "correctness": 0,
+      "benchmark": 0
+    }
+  },
+  "setup": {
+    "metadata": {
+      "framework": "TileOPs Reporting 0.0.0",
+      "date": "2026-12-02T03:57:26.594712+00:00",
+      "evaluation_scope": "EngramGateConvFwdOp",
+      "benchmark": "TileOPs pytest operator suite",
+      "profiler": "msprof",
+      "run_id": "20261202_035425_771579_EngramGateConvFwdOp",
+      "git_commit": "c17ea4413213689a835ccc491328dbea5b0c691b",
+      "correctness_target": "tests/ops/test_engram.py",
+      "benchmark_target": "benchmarks/ops/bench_engram.py"
+    },
+    "environment": {
+      "npu": "Ascend950PR_9579 x 1",
+      "cpu": "x86_64",
+      "cann": "9.2.1",
+      "driver": "25.7.rc1.10",
+      "pytorch": "2.13.0+cpu",
+      "pytorch_npu": "2.13.0rc1",
+      "tilelang": "0.1.15",
+      "python": "3.12.15",
+      "os": "Linux-6.6.0-159.4.3.154.oe2403sp4.x86_64-x86_64-with-glibc2.35",
+      "container": "container"
+    }
+  },
+  "summary": {
+    "correctness_passed": true,
+    "correctness_tests": 46,
+    "correctness_failed": 0,
+    "operator_count": 1,
+    "total_cases": 46,
+    "passed_cases": 46,
+    "failed_cases": 0,
+    "pass_rate": 1.0,
+    "benchmark_requested": true,
+    "benchmark_passed": true,
+    "benchmark_tests": 10,
+    "benchmark_failed": 0,
+    "invalid_acceptance_count": 0,
+    "case_count": 10,
+    "msprof_case_count": 10,
+    "profiler_fallback_count": 0,
+    "kernel_filter_fallback_count": 0,
+    "invalid_profile_count": 0
+  },
+  "correctness": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/pytest/correctness.xml",
+    "status": "passed",
+    "tests": 46,
+    "passed": 46,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd[1-32-256-dtype0]",
+        "name": "test_engram_gate_conv_fwd[1-32-256-dtype0]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 2.289,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv",
+          "max_abs_err": "1.83e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd[1-32-256-dtype1]",
+        "name": "test_engram_gate_conv_fwd[1-32-256-dtype1]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.06,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv",
+          "max_abs_err": "1.90e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd[2-64-512-dtype2]",
+        "name": "test_engram_gate_conv_fwd[2-64-512-dtype2]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.06,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv",
+          "max_abs_err": "2.44e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd[2-16-256-dtype3]",
+        "name": "test_engram_gate_conv_fwd[2-16-256-dtype3]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.058,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv",
+          "max_abs_err": "1.90e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd[1-128-256-dtype4]",
+        "name": "test_engram_gate_conv_fwd[1-128-256-dtype4]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.059,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv",
+          "max_abs_err": "1.95e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd[3-96-768-dtype5]",
+        "name": "test_engram_gate_conv_fwd[3-96-768-dtype5]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.233,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv",
+          "max_abs_err": "9.77e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd_outputs_are_fresh",
+        "name": "test_engram_gate_conv_fwd_outputs_are_fresh",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.002,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd_matches_each_output",
+        "name": "test_engram_gate_conv_fwd_matches_each_output",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.002,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd_noncontiguous",
+        "name": "test_engram_gate_conv_fwd_noncontiguous",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.063,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd_rejects_unsupported_dtype",
+        "name": "test_engram_gate_conv_fwd_rejects_unsupported_dtype",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd_rejects_wide_d",
+        "name": "test_engram_gate_conv_fwd_rejects_wide_d",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd_roofline[dtype0]",
+        "name": "test_engram_gate_conv_fwd_roofline[dtype0]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.002,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv",
+          "max_abs_err": "1.83e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_fwd_roofline[dtype1]",
+        "name": "test_engram_gate_conv_fwd_roofline[dtype1]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.002,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv",
+          "max_abs_err": "1.90e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd[1-32-256-dtype0]",
+        "name": "test_engram_gate_conv_bwd[1-32-256-dtype0]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.138,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "max_abs_err": "4.39e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd[1-32-256-dtype1]",
+        "name": "test_engram_gate_conv_bwd[1-32-256-dtype1]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.108,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "max_abs_err": "1.95e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd[2-64-512-dtype2]",
+        "name": "test_engram_gate_conv_bwd[2-64-512-dtype2]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.125,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "max_abs_err": "8.95e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd[2-16-256-dtype3]",
+        "name": "test_engram_gate_conv_bwd[2-16-256-dtype3]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.108,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "max_abs_err": "1.95e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd[2-512-256-dtype4]",
+        "name": "test_engram_gate_conv_bwd[2-512-256-dtype4]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.298,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "max_abs_err": "1.79e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd[3-401-256-dtype5]",
+        "name": "test_engram_gate_conv_bwd[3-401-256-dtype5]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.11,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "max_abs_err": "1.06e-02"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd[1-8-256-dtype6]",
+        "name": "test_engram_gate_conv_bwd[1-8-256-dtype6]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.125,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "max_abs_err": "3.16e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd[2-1-256-dtype7]",
+        "name": "test_engram_gate_conv_bwd[2-1-256-dtype7]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.123,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "max_abs_err": "1.22e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd_dconv_w_keeps_nonfinite_like_torch[inf]",
+        "name": "test_engram_gate_conv_bwd_dconv_w_keeps_nonfinite_like_torch[inf]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.368,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd_dconv_w_keeps_nonfinite_like_torch[-inf]",
+        "name": "test_engram_gate_conv_bwd_dconv_w_keeps_nonfinite_like_torch[-inf]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.003,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd_matches_each_output",
+        "name": "test_engram_gate_conv_bwd_matches_each_output",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.003,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd_weight_grads_are_fp32",
+        "name": "test_engram_gate_conv_bwd_weight_grads_are_fp32",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd_noncontiguous",
+        "name": "test_engram_gate_conv_bwd_noncontiguous",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.131,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd_rejects_unsupported_dtype",
+        "name": "test_engram_gate_conv_bwd_rejects_unsupported_dtype",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.002,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd_rejects_non_fp32_saved_scalars",
+        "name": "test_engram_gate_conv_bwd_rejects_non_fp32_saved_scalars",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd_roofline[dtype0]",
+        "name": "test_engram_gate_conv_bwd_roofline[dtype0]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.003,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "max_abs_err": "4.39e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_gate_conv_bwd_roofline[dtype1]",
+        "name": "test_engram_gate_conv_bwd_roofline[dtype1]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.002,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "max_abs_err": "1.95e-03"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode[1-512-256-12-4-3-dtype0]",
+        "name": "test_engram_decode[1-512-256-12-4-3-dtype0]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.068,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode[1-512-256-12-4-3-dtype1]",
+        "name": "test_engram_decode[1-512-256-12-4-3-dtype1]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.06,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode[17-519-256-12-4-3-dtype2]",
+        "name": "test_engram_decode[17-519-256-12-4-3-dtype2]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.06,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "max_abs_err": "1.22e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode[1-512-256-1-1-1-dtype3]",
+        "name": "test_engram_decode[1-512-256-1-1-1-dtype3]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.057,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode[4-1024-512-20-4-5-dtype4]",
+        "name": "test_engram_decode[4-1024-512-20-4-5-dtype4]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.059,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "max_abs_err": "1.22e-04"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode[8-512-256-18-4-3-dtype5]",
+        "name": "test_engram_decode[8-512-256-18-4-3-dtype5]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.062,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "max_abs_err": "6.10e-05"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode_matches_each_output",
+        "name": "test_engram_decode_matches_each_output",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.058,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode_new_conv_state_history",
+        "name": "test_engram_decode_new_conv_state_history",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.003,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode_partial_cache",
+        "name": "test_engram_decode_partial_cache",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.026,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode_multi_step",
+        "name": "test_engram_decode_multi_step",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.069,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode_noncontiguous",
+        "name": "test_engram_decode_noncontiguous",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.027,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode_rejects_unsupported_dtype",
+        "name": "test_engram_decode_rejects_unsupported_dtype",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode_rejects_too_small_cache",
+        "name": "test_engram_decode_rejects_too_small_cache",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode_rejects_overlong_conv_state",
+        "name": "test_engram_decode_rejects_overlong_conv_state",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.001,
+        "outcome": "passed",
+        "message": null,
+        "properties": {}
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode_roofline[dtype0]",
+        "name": "test_engram_decode_roofline[dtype0]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.002,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "max_abs_err": "0.00e+00"
+        }
+      },
+      {
+        "nodeid": "tests.ops.test_engram::test_engram_decode_roofline[dtype1]",
+        "name": "test_engram_decode_roofline[dtype1]",
+        "classname": "tests.ops.test_engram",
+        "time_s": 0.002,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "max_abs_err": "0.00e+00"
+        }
+      }
+    ]
+  },
+  "benchmark_tests": {
+    "path": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/pytest/benchmark.xml",
+    "status": "passed",
+    "tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "nodeid": "benchmarks.ops.bench_engram::test_engram_gate_conv_fwd_bench[train-s64-float16]",
+        "name": "test_engram_gate_conv_fwd_bench[train-s64-float16]",
+        "classname": "benchmarks.ops.bench_engram",
+        "time_s": 17.884,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv",
+          "tileops_latency_us": "6.6920"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_engram::test_engram_gate_conv_fwd_bench[train-s128-bfloat16]",
+        "name": "test_engram_gate_conv_fwd_bench[train-s128-bfloat16]",
+        "classname": "benchmarks.ops.bench_engram",
+        "time_s": 15.738,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv",
+          "tileops_latency_us": "5.6370"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_engram::test_engram_gate_conv_fwd_bench[train-s96-bfloat16]",
+        "name": "test_engram_gate_conv_fwd_bench[train-s96-bfloat16]",
+        "classname": "benchmarks.ops.bench_engram",
+        "time_s": 15.752,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv",
+          "tileops_latency_us": "8.5390"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_engram::test_engram_gate_conv_bwd_bench[train-s64-float16]",
+        "name": "test_engram_gate_conv_bwd_bench[train-s64-float16]",
+        "classname": "benchmarks.ops.bench_engram",
+        "time_s": 15.939,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "tileops_latency_us": "5.8480"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_engram::test_engram_gate_conv_bwd_bench[train-s128-bfloat16]",
+        "name": "test_engram_gate_conv_bwd_bench[train-s128-bfloat16]",
+        "classname": "benchmarks.ops.bench_engram",
+        "time_s": 14.863,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "tileops_latency_us": "4.8500"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_engram::test_engram_gate_conv_bwd_bench[train-s96-bfloat16]",
+        "name": "test_engram_gate_conv_bwd_bench[train-s96-bfloat16]",
+        "classname": "benchmarks.ops.bench_engram",
+        "time_s": 16.0,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramGateConvBwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_gate_conv_bwd",
+          "tileops_latency_us": "9.8270"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_engram::test_engram_decode_bench[serving-b1-float16]",
+        "name": "test_engram_decode_bench[serving-b1-float16]",
+        "classname": "benchmarks.ops.bench_engram",
+        "time_s": 16.579,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "tileops_latency_us": "3.0460"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_engram::test_engram_decode_bench[serving-b4-float16]",
+        "name": "test_engram_decode_bench[serving-b4-float16]",
+        "classname": "benchmarks.ops.bench_engram",
+        "time_s": 14.809,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "tileops_latency_us": "4.9280"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_engram::test_engram_decode_bench[serving-b8-bfloat16]",
+        "name": "test_engram_decode_bench[serving-b8-bfloat16]",
+        "classname": "benchmarks.ops.bench_engram",
+        "time_s": 17.963,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "tileops_latency_us": "3.2720"
+        }
+      },
+      {
+        "nodeid": "benchmarks.ops.bench_engram::test_engram_decode_bench[decode-partial-cache-float16]",
+        "name": "test_engram_decode_bench[decode-partial-cache-float16]",
+        "classname": "benchmarks.ops.bench_engram",
+        "time_s": 16.9,
+        "outcome": "passed",
+        "message": null,
+        "properties": {
+          "op": "EngramDecodeFwdOp",
+          "op_module": "tileops.ops.sequence_modeling.engram_decode",
+          "tileops_latency_us": "2.8510"
+        }
+      }
+    ]
+  },
+  "performance": {
+    "source": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/benchmark.json",
+    "requested_prof_mode": "msprof",
+    "cases": [
+      {
+        "operator": "EngramGateConvFwdOp",
+        "case_id": "EngramGateConvFwdOp-fe3783cd8c6d",
+        "label": "train-s64",
+        "params": {
+          "M": 2,
+          "d": 512,
+          "dtype": "float16",
+          "eps": 1e-06,
+          "seq_len": 64
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 6.692,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/artifacts/msprof/main_kernel_j9a0s9o_",
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 6.692,
+          "max_latency_us": 6.692,
+          "min_latency_us": 6.692,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {
+            "main_kernel": 6.692
+          },
+          "t_op_us": 6.692
+        },
+        "acceptance": {
+          "class": "memory",
+          "compute_unit": "vector",
+          "status": "measured",
+          "t_op_us": 6.692,
+          "roofline_flops": 1890048.0,
+          "roofline_bytes": 663552.0,
+          "arithmetic_intensity": 2.8483796296296298,
+          "metric": "MFU",
+          "value": 0.6009232999707494,
+          "value_measured": null,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "vector",
+            "compute_tflops": 47.0,
+            "compute_tflops_measured": null,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "float16"
+          },
+          "notes": [
+            "memory-bound: MFU is capped at AI/balance = 9.70% by HBM bandwidth"
+          ],
+          "achieved_tflops": 0.28243395098625224,
+          "achieved_tbps": 0.09915600717274357,
+          "mfu_ceiling_percent": 9.696611505122144,
+          "mu_value": 6.197250448296472,
+          "mu_value_measured": 6.963202750894914,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "no AIC block; aiv_vec_ratio 44.1%"
+        }
+      },
+      {
+        "operator": "EngramGateConvFwdOp",
+        "case_id": "EngramGateConvFwdOp-c0ab4d67cb66",
+        "label": "train-s128",
+        "params": {
+          "M": 1,
+          "d": 256,
+          "dtype": "bfloat16",
+          "eps": 1e-06,
+          "seq_len": 128
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 5.637,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/artifacts/msprof/main_kernel_jwr3i4yj",
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 5.637,
+          "max_latency_us": 5.637,
+          "min_latency_us": 5.637,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {
+            "main_kernel": 5.637
+          },
+          "t_op_us": 5.637
+        },
+        "acceptance": {
+          "class": "latency",
+          "compute_unit": "vector",
+          "status": "measured",
+          "t_op_us": 5.637,
+          "roofline_flops": 948992.0,
+          "roofline_bytes": 332800.0,
+          "arithmetic_intensity": 2.8515384615384614,
+          "metric": "MFU",
+          "value": 0.3581926405700936,
+          "value_measured": null,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "vector",
+            "compute_tflops": 47.0,
+            "compute_tflops_measured": null,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [],
+          "achieved_tflops": 0.16835054106794398,
+          "achieved_tbps": 0.05903849565371652,
+          "mfu_ceiling_percent": 9.70736497545008,
+          "mu_value": 3.6899059783572823,
+          "mu_value_measured": 4.145961773435149,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "no AIC block; aiv_vec_ratio 44.1%"
+        }
+      },
+      {
+        "operator": "EngramGateConvFwdOp",
+        "case_id": "EngramGateConvFwdOp-2b0aae920d57",
+        "label": "train-s96",
+        "params": {
+          "M": 3,
+          "d": 768,
+          "dtype": "bfloat16",
+          "eps": 1e-06,
+          "seq_len": 96
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 8.539,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/artifacts/msprof/main_kernel_4naltfg8",
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 8.539,
+          "max_latency_us": 8.539,
+          "min_latency_us": 8.539,
+          "op_name": "main_kernel",
+          "sample_count": 1,
+          "t_op_breakdown": {
+            "main_kernel": 8.539
+          },
+          "t_op_us": 8.539
+        },
+        "acceptance": {
+          "class": "memory",
+          "compute_unit": "vector",
+          "status": "measured",
+          "t_op_us": 8.539,
+          "roofline_flops": 6390720.0,
+          "roofline_bytes": 2225664.0,
+          "arithmetic_intensity": 2.871376811594203,
+          "metric": "MFU",
+          "value": 1.592373415592538,
+          "value_measured": null,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "vector",
+            "compute_tflops": 47.0,
+            "compute_tflops_measured": null,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [
+            "memory-bound: MFU is capped at AI/balance = 9.77% by HBM bandwidth"
+          ],
+          "achieved_tflops": 0.7484155053284929,
+          "achieved_tbps": 0.2606469141585666,
+          "mfu_ceiling_percent": 9.77489978415048,
+          "mu_value": 16.29043213491041,
+          "mu_value_measured": 18.303856331360016,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "no AIC block; aiv_vec_ratio 44.1%"
+        }
+      },
+      {
+        "operator": "EngramGateConvBwdOp",
+        "case_id": "EngramGateConvBwdOp-fe3783cd8c6d",
+        "label": "train-s64",
+        "params": {
+          "M": 2,
+          "d": 512,
+          "dtype": "float16",
+          "eps": 1e-06,
+          "seq_len": 64
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 5.848,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/artifacts/msprof/main_kernel_mz3tr_1y",
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 5.848,
+          "max_latency_us": 5.848,
+          "min_latency_us": 2.73,
+          "op_name": "main_kernel",
+          "sample_count": 2,
+          "t_op_breakdown": {
+            "main_kernel": 8.578
+          },
+          "t_op_us": 8.578
+        },
+        "acceptance": {
+          "class": "memory",
+          "compute_unit": "vector",
+          "status": "measured",
+          "t_op_us": 8.578,
+          "roofline_flops": 4486400.0,
+          "roofline_bytes": 1069056.0,
+          "arithmetic_intensity": 4.196599616858237,
+          "metric": "MFU",
+          "value": 1.1127922493464235,
+          "value_measured": null,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "vector",
+            "compute_tflops": 47.0,
+            "compute_tflops_measured": null,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "float16"
+          },
+          "notes": [
+            "memory-bound: MFU is capped at AI/balance = 14.29% by HBM bandwidth"
+          ],
+          "achieved_tflops": 0.523012357192819,
+          "achieved_tbps": 0.12462765213336444,
+          "mfu_ceiling_percent": 14.286296568028042,
+          "mu_value": 7.789228258335276,
+          "mu_value_measured": 8.751941863298065,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "no AIC block; aiv_vec_ratio 45.2%"
+        }
+      },
+      {
+        "operator": "EngramGateConvBwdOp",
+        "case_id": "EngramGateConvBwdOp-c0ab4d67cb66",
+        "label": "train-s128",
+        "params": {
+          "M": 1,
+          "d": 256,
+          "dtype": "bfloat16",
+          "eps": 1e-06,
+          "seq_len": 128
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 4.85,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/artifacts/msprof/main_kernel_gglpk217",
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 4.85,
+          "max_latency_us": 4.85,
+          "min_latency_us": 2.389,
+          "op_name": "main_kernel",
+          "sample_count": 2,
+          "t_op_breakdown": {
+            "main_kernel": 7.238999999999999
+          },
+          "t_op_us": 7.238999999999999
+        },
+        "acceptance": {
+          "class": "memory",
+          "compute_unit": "vector",
+          "status": "measured",
+          "t_op_us": 7.238999999999999,
+          "roofline_flops": 2253056.0,
+          "roofline_bytes": 535552.0,
+          "arithmetic_intensity": 4.20697896749522,
+          "metric": "MFU",
+          "value": 0.6622097209853248,
+          "value_measured": null,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "vector",
+            "compute_tflops": 47.0,
+            "compute_tflops_measured": null,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [
+            "memory-bound: MFU is capped at AI/balance = 14.32% by HBM bandwidth"
+          ],
+          "achieved_tflops": 0.31123856886310264,
+          "achieved_tbps": 0.07398148915596078,
+          "mfu_ceiling_percent": 14.321630527643304,
+          "mu_value": 4.623843072247548,
+          "mu_value_measured": 5.1953292946601675,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "no AIC block; aiv_vec_ratio 45.2%"
+        }
+      },
+      {
+        "operator": "EngramGateConvBwdOp",
+        "case_id": "EngramGateConvBwdOp-2b0aae920d57",
+        "label": "train-s96",
+        "params": {
+          "M": 3,
+          "d": 768,
+          "dtype": "bfloat16",
+          "eps": 1e-06,
+          "seq_len": 96
+        },
+        "config": null,
+        "tag": "tileops",
+        "latency_us": 9.827,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/artifacts/msprof/main_kernel_uuhp1awb",
+        "msprof": {
+          "captured_op_count": 1,
+          "captured_op_names": [
+            "main_kernel"
+          ],
+          "kernel_name_attempts": [
+            "main"
+          ],
+          "kernel_name_requested": "main",
+          "kernel_name_resolved": "main",
+          "latency_us": 9.827,
+          "max_latency_us": 9.827,
+          "min_latency_us": 2.731,
+          "op_name": "main_kernel",
+          "sample_count": 2,
+          "t_op_breakdown": {
+            "main_kernel": 12.558
+          },
+          "t_op_us": 12.558
+        },
+        "acceptance": {
+          "class": "memory",
+          "compute_unit": "vector",
+          "status": "measured",
+          "t_op_us": 12.558,
+          "roofline_flops": 15181632.0,
+          "roofline_bytes": 3571200.0,
+          "arithmetic_intensity": 4.251129032258064,
+          "metric": "MFU",
+          "value": 2.5721726931717686,
+          "value_measured": null,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "vector",
+            "compute_tflops": 47.0,
+            "compute_tflops_measured": null,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [
+            "memory-bound: MFU is capped at AI/balance = 14.47% by HBM bandwidth"
+          ],
+          "achieved_tflops": 1.2089211657907313,
+          "achieved_tbps": 0.28437649307214524,
+          "mfu_ceiling_percent": 14.471928620452983,
+          "mu_value": 17.773530817009078,
+          "mu_value_measured": 19.97025934495402,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "no AIC block; aiv_vec_ratio 45.2%"
+        }
+      },
+      {
+        "operator": "EngramDecodeFwdOp",
+        "case_id": "EngramDecodeFwdOp-9abd96bfe99e",
+        "label": "serving-b1",
+        "params": {
+          "batch": 1,
+          "conv_kernel_size": 4,
+          "conv_len": 12,
+          "d": 256,
+          "d_mem": 512,
+          "dilation": 3,
+          "dtype": "float16",
+          "eps": 1e-06,
+          "max_conv_len": 12
+        },
+        "config": {
+          "block_k": 256,
+          "block_m": 16,
+          "block_n": 64,
+          "num_stages": 2
+        },
+        "tag": "tileops",
+        "latency_us": 3.046,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/artifacts/msprof/engram_decode_step_kernel_pb30mq0j",
+        "msprof": {
+          "captured_op_count": 2,
+          "captured_op_names": [
+            "engram_decode_step_kernel",
+            "engram_project_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 3.046,
+          "max_latency_us": 3.046,
+          "min_latency_us": 3.044,
+          "op_name": "engram_decode_step_kernel",
+          "sample_count": 2,
+          "t_op_breakdown": {
+            "engram_decode_step_kernel": 3.044,
+            "engram_project_kernel": 3.046
+          },
+          "t_op_us": 6.09
+        },
+        "acceptance": {
+          "class": "latency",
+          "compute_unit": "vector",
+          "status": "measured",
+          "t_op_us": 6.09,
+          "roofline_flops": 530452.0,
+          "roofline_bytes": 541696.0,
+          "arithmetic_intensity": 0.9792429702268431,
+          "metric": "MFU",
+          "value": 0.18532369073821753,
+          "value_measured": null,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "vector",
+            "compute_tflops": 47.0,
+            "compute_tflops_measured": null,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "float16"
+          },
+          "notes": [],
+          "achieved_tflops": 0.08710213464696225,
+          "achieved_tbps": 0.08894844006568146,
+          "mfu_ceiling_percent": 3.333593090133934,
+          "mu_value": 5.559277504105091,
+          "mu_value_measured": 6.246379218095608,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "no AIC block; aiv_vec_ratio 44.4%"
+        }
+      },
+      {
+        "operator": "EngramDecodeFwdOp",
+        "case_id": "EngramDecodeFwdOp-0f76b47837e2",
+        "label": "serving-b4",
+        "params": {
+          "batch": 4,
+          "conv_kernel_size": 4,
+          "conv_len": 20,
+          "d": 512,
+          "d_mem": 1024,
+          "dilation": 5,
+          "dtype": "float16",
+          "eps": 1e-06,
+          "max_conv_len": 20
+        },
+        "config": {
+          "block_k": 256,
+          "block_m": 16,
+          "block_n": 64,
+          "num_stages": 2
+        },
+        "tag": "tileops",
+        "latency_us": 4.928,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/artifacts/msprof/engram_decode_step_kernel_n_15mvvc",
+        "msprof": {
+          "captured_op_count": 2,
+          "captured_op_names": [
+            "engram_decode_step_kernel",
+            "engram_project_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 4.928,
+          "max_latency_us": 4.928,
+          "min_latency_us": 3.303,
+          "op_name": "engram_decode_step_kernel",
+          "sample_count": 2,
+          "t_op_breakdown": {
+            "engram_decode_step_kernel": 3.303,
+            "engram_project_kernel": 4.928
+          },
+          "t_op_us": 8.231
+        },
+        "acceptance": {
+          "class": "memory",
+          "compute_unit": "vector",
+          "status": "measured",
+          "t_op_us": 8.231,
+          "roofline_flops": 8437840.0,
+          "roofline_bytes": 2283520.0,
+          "arithmetic_intensity": 3.6951022982062782,
+          "metric": "MFU",
+          "value": 2.1811263593524224,
+          "value_measured": null,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "vector",
+            "compute_tflops": 47.0,
+            "compute_tflops_measured": null,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "float16"
+          },
+          "notes": [
+            "memory-bound: MFU is capped at AI/balance = 12.58% by HBM bandwidth"
+          ],
+          "achieved_tflops": 1.0251293888956385,
+          "achieved_tbps": 0.2774292309561414,
+          "mfu_ceiling_percent": 12.579071653468182,
+          "mu_value": 17.339326934758837,
+          "mu_value_measured": 19.482389814335775,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "no AIC block; aiv_vec_ratio 44.4%"
+        }
+      },
+      {
+        "operator": "EngramDecodeFwdOp",
+        "case_id": "EngramDecodeFwdOp-6b2786be08aa",
+        "label": "serving-b8",
+        "params": {
+          "batch": 8,
+          "conv_kernel_size": 4,
+          "conv_len": 18,
+          "d": 256,
+          "d_mem": 512,
+          "dilation": 3,
+          "dtype": "bfloat16",
+          "eps": 1e-06,
+          "max_conv_len": 18
+        },
+        "config": {
+          "block_k": 256,
+          "block_m": 16,
+          "block_n": 64,
+          "num_stages": 2
+        },
+        "tag": "tileops",
+        "latency_us": 3.272,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/artifacts/msprof/engram_decode_step_kernel_teo3tu5k",
+        "msprof": {
+          "captured_op_count": 2,
+          "captured_op_names": [
+            "engram_decode_step_kernel",
+            "engram_project_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 3.272,
+          "max_latency_us": 3.272,
+          "min_latency_us": 3.267,
+          "op_name": "engram_decode_step_kernel",
+          "sample_count": 2,
+          "t_op_breakdown": {
+            "engram_decode_step_kernel": 3.272,
+            "engram_project_kernel": 3.267
+          },
+          "t_op_us": 6.539
+        },
+        "acceptance": {
+          "class": "memory",
+          "compute_unit": "vector",
+          "status": "measured",
+          "t_op_us": 6.539,
+          "roofline_flops": 4243616.0,
+          "roofline_bytes": 691200.0,
+          "arithmetic_intensity": 6.139490740740741,
+          "metric": "MFU",
+          "value": 1.3807876147371094,
+          "value_measured": null,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "vector",
+            "compute_tflops": 47.0,
+            "compute_tflops_measured": null,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "bfloat16"
+          },
+          "notes": [
+            "memory-bound: MFU is capped at AI/balance = 20.90% by HBM bandwidth"
+          ],
+          "achieved_tflops": 0.6489701789264414,
+          "achieved_tbps": 0.10570423612173116,
+          "mfu_ceiling_percent": 20.90039401103231,
+          "mu_value": 6.606514757608197,
+          "mu_value_measured": 7.423050289447413,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "no AIC block; aiv_vec_ratio 44.4%"
+        }
+      },
+      {
+        "operator": "EngramDecodeFwdOp",
+        "case_id": "EngramDecodeFwdOp-a35fed079d24",
+        "label": "decode-partial-cache",
+        "params": {
+          "batch": 2,
+          "conv_kernel_size": 4,
+          "conv_len": 5,
+          "d": 256,
+          "d_mem": 512,
+          "dilation": 3,
+          "dtype": "float16",
+          "eps": 1e-06,
+          "max_conv_len": 12
+        },
+        "config": {
+          "block_k": 256,
+          "block_m": 16,
+          "block_n": 64,
+          "num_stages": 2
+        },
+        "tag": "tileops",
+        "latency_us": 2.851,
+        "prof_mode": "msprof",
+        "profiler_valid": true,
+        "invalid_reason": null,
+        "artifact_dir": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_035425_771579_EngramGateConvFwdOp/artifacts/msprof/PadV3_e1345c336ff11c15a25aa8fa9e41b47b_high_performance_30021_tupn2s58",
+        "msprof": {
+          "captured_op_count": 3,
+          "captured_op_names": [
+            "PadV3_e1345c336ff11c15a25aa8fa9e41b47b_high_performance_30021",
+            "engram_decode_step_kernel",
+            "engram_project_kernel"
+          ],
+          "kernel_name_attempts": [
+            null
+          ],
+          "kernel_name_requested": null,
+          "kernel_name_resolved": null,
+          "latency_us": 2.851,
+          "max_latency_us": 2.971,
+          "min_latency_us": 2.788,
+          "op_name": "PadV3_e1345c336ff11c15a25aa8fa9e41b47b_high_performance_30021",
+          "sample_count": 3,
+          "t_op_breakdown": {
+            "PadV3_e1345c336ff11c15a25aa8fa9e41b47b_high_performance_30021": 2.788,
+            "engram_decode_step_kernel": 2.851,
+            "engram_project_kernel": 2.971
+          },
+          "t_op_us": 8.61
+        },
+        "acceptance": {
+          "class": "memory",
+          "compute_unit": "vector",
+          "status": "measured",
+          "t_op_us": 8.61,
+          "roofline_flops": 1060904.0,
+          "roofline_bytes": 548864.0,
+          "arithmetic_intensity": 1.9329086986940298,
+          "metric": "MFU",
+          "value": 0.2621652210443078,
+          "value_measured": null,
+          "target_percent": 90.0,
+          "pass": false,
+          "peak_used": {
+            "unit": "vector",
+            "compute_tflops": 47.0,
+            "compute_tflops_measured": null,
+            "bandwidth_tbs": 1.6,
+            "bandwidth_tbs_measured": 1.424,
+            "dtype": "float16"
+          },
+          "notes": [
+            "memory-bound: MFU is capped at AI/balance = 6.58% by HBM bandwidth",
+            "report-underreports: use t_op_us"
+          ],
+          "achieved_tflops": 0.12321765389082465,
+          "achieved_tbps": 0.0637472706155633,
+          "mfu_ceiling_percent": 6.5801147189583995,
+          "mu_value": 3.9842044134727064,
+          "mu_value_measured": 4.476634172441243,
+          "peaks_provenance": {
+            "hardware": "ascend-950pr-9579",
+            "board": "A310-50-C00MM304A1 / Ascend950PR V100",
+            "toolchain": "ascend / CANN 9.2.1",
+            "status": "vendor_spec_plus_measured",
+            "primary": {
+              "source": "Ascend 950PR SKU table (user-provided, 2026-11-24); 28-core column",
+              "cube_bf16_fp16": "378 TFLOPS",
+              "cube_fp8_int8": "756 TFLOPS",
+              "cube_fp32_tf32": "189 TFLOPS",
+              "cube_vector_total_bf16": "425 TFLOPS",
+              "vector_bf16_fp16": "47 TFLOPS",
+              "vector_fp32": "23 TFLOPS",
+              "bandwidth": "1.6 TB/s",
+              "memory": "128 GiB HBM @3200 MHz (npu-smi)"
+            },
+            "measured": {
+              "compute_method": "torch bf16 matmul 8192^3, 3 warmup + 15 reps, median -> 370.5 TFLOPS (98.0% of 378)",
+              "compute_crosscheck_4096": "353.5 TFLOPS",
+              "bandwidth_method": "bf16 copy_ 512 MiB, 20 reps, median -> 1.424 TB/s read+write (89.0% of 1.6)",
+              "bandwidth_tier_resolution": "measured 1.424 > 1.4 rules out the 1.4 TB/s tier; 128 GiB also matches the 1.6 TB/s SKU",
+              "date": "2026-11-24"
+            },
+            "estimated": "fp32/fp8 cube peaks scale the measured bf16 ratio (0.980) onto the vendor values; re-calibrate per dtype before claiming those",
+            "date": "2026-11-24",
+            "owner": "tilelang-op-conductor"
+          },
+          "compute_unit_evidence": "no AIC block; aiv_vec_ratio 44.4%"
+        }
+      }
+    ]
+  },
+  "operators": [
+    {
+      "operator": "EngramGateConvFwdOp",
+      "family": "sequence_modeling",
+      "cases": 28,
+      "passed": 28,
+      "failed": 0,
+      "pass_rate": 1.0,
+      "avg_max_abs_err": 0.001154625,
+      "max_abs_err": 0.00195,
+      "performance_cases": 3
+    }
+  ],
+  "acceptance_summary": {
+    "EngramGateConvFwdOp": {
+      "classes": [
+        "latency",
+        "memory"
+      ],
+      "cases": 3,
+      "metric": "MFU",
+      "best": 1.592373415592538,
+      "worst": 0.3581926405700936,
+      "passed": 0,
+      "failed": 3,
+      "invalid": 0,
+      "blocked": 0,
+      "metrics": {
+        "MFU": {
+          "cases": 3,
+          "best": 1.592373415592538,
+          "worst": 0.3581926405700936,
+          "passed": 0,
+          "failed": 3
+        }
+      },
+      "blocked_notes": [
+        "memory-bound: MFU is capped at AI/balance = 9.70% by HBM bandwidth",
+        "memory-bound: MFU is capped at AI/balance = 9.77% by HBM bandwidth"
+      ]
+    },
+    "EngramGateConvBwdOp": {
+      "classes": [
+        "memory"
+      ],
+      "cases": 3,
+      "metric": "MFU",
+      "best": 2.5721726931717686,
+      "worst": 0.6622097209853248,
+      "passed": 0,
+      "failed": 3,
+      "invalid": 0,
+      "blocked": 0,
+      "metrics": {
+        "MFU": {
+          "cases": 3,
+          "best": 2.5721726931717686,
+          "worst": 0.6622097209853248,
+          "passed": 0,
+          "failed": 3
+        }
+      },
+      "blocked_notes": [
+        "memory-bound: MFU is capped at AI/balance = 14.29% by HBM bandwidth",
+        "memory-bound: MFU is capped at AI/balance = 14.32% by HBM bandwidth",
+        "memory-bound: MFU is capped at AI/balance = 14.47% by HBM bandwidth"
+      ]
+    },
+    "EngramDecodeFwdOp": {
+      "classes": [
+        "latency",
+        "memory"
+      ],
+      "cases": 4,
+      "metric": "MFU",
+      "best": 2.1811263593524224,
+      "worst": 0.18532369073821753,
+      "passed": 0,
+      "failed": 4,
+      "invalid": 0,
+      "blocked": 0,
+      "metrics": {
+        "MFU": {
+          "cases": 4,
+          "best": 2.1811263593524224,
+          "worst": 0.18532369073821753,
+          "passed": 0,
+          "failed": 4
+        }
+      },
+      "blocked_notes": [
+        "memory-bound: MFU is capped at AI/balance = 12.58% by HBM bandwidth",
+        "memory-bound: MFU is capped at AI/balance = 20.90% by HBM bandwidth",
+        "memory-bound: MFU is capped at AI/balance = 6.58% by HBM bandwidth",
+        "report-underreports: use t_op_us"
+      ]
+    }
+  },
+  "warnings": []
+}

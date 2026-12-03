@@ -1,0 +1,208 @@
+{
+  "method": "msprof op --aic-metrics=Roofline; Memory.csv read/write_main_memory_datas(KB) are KiB, bytes = KiB*1024",
+  "report_captures": {
+    "SSDChunkCouplingFwdOp/mamba2-grouped-prefill": {
+      "capture": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_073345_270369_SSDChunkCouplingFwdOp/artifacts/msprof/main_kernel_zac3uxf4",
+      "kernel": [
+        "main_kernel"
+      ],
+      "blocks": 28,
+      "task_duration_us": 43.423,
+      "model_bytes": 75497472,
+      "hbm_read_bytes": 37763072,
+      "hbm_write_bytes": 37748736,
+      "hbm_total_bytes": 75511808,
+      "hbm_read_MiB": 36.0137,
+      "hbm_write_MiB": 36.0,
+      "model_vs_hbm_pct": 0.019,
+      "eff_read_TBps": 0.8697,
+      "eff_write_TBps": 0.8693,
+      "eff_total_TBps": 1.739,
+      "mbu_at_1p6_pct": 108.69,
+      "reported_mbu_at_1p6_pct": 108.67,
+      "l2_read": {
+        "hit": 82.0,
+        "miss": 164010.0,
+        "victim": 130904.0,
+        "hit_rate_pct": 0.05
+      },
+      "l2_write": {
+        "hit": 188110.0,
+        "miss": 0.0,
+        "victim": 33074.0,
+        "hit_rate_pct": 100.0
+      },
+      "label": "SSDChunkCouplingFwdOp/mamba2-grouped-prefill",
+      "report_latency_us": 43.423,
+      "report_bandwidth_tbs": 1.7386516822881883
+    },
+    "PagedKVCacheWriteFwdOp/llama-8b-prefill-bfloat16": {
+      "capture": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261202_040933_059478_PagedKVCacheWriteFwdOp/artifacts/msprof/_16bit_kernel_s26fj9ig",
+      "kernel": [
+        "_16bit_kernel"
+      ],
+      "blocks": 256,
+      "task_duration_us": 41.602,
+      "model_bytes": 67174400,
+      "hbm_read_bytes": 33693440,
+      "hbm_write_bytes": 33554432,
+      "hbm_total_bytes": 67247872,
+      "hbm_read_MiB": 32.1326,
+      "hbm_write_MiB": 32.0,
+      "model_vs_hbm_pct": 0.109,
+      "eff_read_TBps": 0.8099,
+      "eff_write_TBps": 0.8066,
+      "eff_total_TBps": 1.6165,
+      "mbu_at_1p6_pct": 101.03,
+      "reported_mbu_at_1p6_pct": 100.92,
+      "l2_read": {
+        "hit": 317.0,
+        "miss": 29223.0,
+        "victim": 233434.0,
+        "hit_rate_pct": 1.07
+      },
+      "l2_write": {
+        "hit": 237301.0,
+        "miss": 0.0,
+        "victim": 24843.0,
+        "hit_rate_pct": 100.0
+      },
+      "label": "PagedKVCacheWriteFwdOp/llama-8b-prefill-bfloat16",
+      "report_latency_us": 41.602001,
+      "report_bandwidth_tbs": 1.614691562552484
+    },
+    "RoPEFwdOp/gptj-6b-prefill": {
+      "capture": "/workspace/tilelang-mlir-ascend-950/examples/TileOPs/reports/tileops/20261201_121740_260413_RoPEFwdOp/artifacts/msprof/main_kernel_bbh5e6pr",
+      "kernel": [
+        "main_kernel"
+      ],
+      "blocks": 342,
+      "task_duration_us": 44.121,
+      "model_bytes": 67289344,
+      "hbm_read_bytes": 34795776,
+      "hbm_write_bytes": 33554432,
+      "hbm_total_bytes": 68350208,
+      "hbm_read_MiB": 33.1838,
+      "hbm_write_MiB": 32.0,
+      "model_vs_hbm_pct": 1.577,
+      "eff_read_TBps": 0.7886,
+      "eff_write_TBps": 0.7605,
+      "eff_total_TBps": 1.5492,
+      "mbu_at_1p6_pct": 96.82,
+      "reported_mbu_at_1p6_pct": 95.32,
+      "l2_read": {
+        "hit": 7558.0,
+        "miss": 49982.0,
+        "victim": 214302.0,
+        "hit_rate_pct": 13.14
+      },
+      "l2_write": {
+        "hit": 65536.0,
+        "miss": 0.0,
+        "victim": 0.0,
+        "hit_rate_pct": 100.0
+      },
+      "label": "RoPEFwdOp/gptj-6b-prefill",
+      "report_latency_us": 44.120998,
+      "report_bandwidth_tbs": 1.5251092914988007
+    }
+  },
+  "fresh_captures": {
+    "ssd": {
+      "capture": "/workspace/tilelang-mlir-ascend-950/examples/metrics_audit_perf1/raw/ssd",
+      "kernel": [
+        "main_kernel"
+      ],
+      "blocks": 28,
+      "task_duration_us": 42.799,
+      "model_bytes": 75497472,
+      "hbm_read_bytes": 37759488,
+      "hbm_write_bytes": 37748736,
+      "hbm_total_bytes": 75508224,
+      "hbm_read_MiB": 36.0103,
+      "hbm_write_MiB": 36.0,
+      "model_vs_hbm_pct": 0.014,
+      "eff_read_TBps": 0.8823,
+      "eff_write_TBps": 0.882,
+      "eff_total_TBps": 1.7643,
+      "mbu_at_1p6_pct": 110.27,
+      "reported_mbu_at_1p6_pct": 110.25,
+      "l2_read": {
+        "hit": 111.0,
+        "miss": 163094.0,
+        "victim": 131819.0,
+        "hit_rate_pct": 0.07
+      },
+      "l2_write": {
+        "hit": 190791.0,
+        "miss": 0.0,
+        "victim": 30393.0,
+        "hit_rate_pct": 100.0
+      }
+    },
+    "paged": {
+      "capture": "/workspace/tilelang-mlir-ascend-950/examples/metrics_audit_perf1/raw/paged",
+      "kernel": [
+        "_16bit_kernel"
+      ],
+      "blocks": 256,
+      "task_duration_us": 42.972,
+      "model_bytes": 67174400,
+      "hbm_read_bytes": 33696512,
+      "hbm_write_bytes": 33554432,
+      "hbm_total_bytes": 67250944,
+      "hbm_read_MiB": 32.1355,
+      "hbm_write_MiB": 32.0,
+      "model_vs_hbm_pct": 0.114,
+      "eff_read_TBps": 0.7842,
+      "eff_write_TBps": 0.7808,
+      "eff_total_TBps": 1.565,
+      "mbu_at_1p6_pct": 97.81,
+      "reported_mbu_at_1p6_pct": 97.7,
+      "l2_read": {
+        "hit": 341.0,
+        "miss": 27304.0,
+        "victim": 235353.0,
+        "hit_rate_pct": 1.23
+      },
+      "l2_write": {
+        "hit": 237221.0,
+        "miss": 0.0,
+        "victim": 24923.0,
+        "hit_rate_pct": 100.0
+      }
+    },
+    "rope": {
+      "capture": "/workspace/tilelang-mlir-ascend-950/examples/metrics_audit_perf1/raw/rope",
+      "kernel": [
+        "main_kernel"
+      ],
+      "blocks": 342,
+      "task_duration_us": 44.299,
+      "model_bytes": 67289216,
+      "hbm_read_bytes": 34795776,
+      "hbm_write_bytes": 33554432,
+      "hbm_total_bytes": 68350208,
+      "hbm_read_MiB": 33.1838,
+      "hbm_write_MiB": 32.0,
+      "model_vs_hbm_pct": 1.577,
+      "eff_read_TBps": 0.7855,
+      "eff_write_TBps": 0.7575,
+      "eff_total_TBps": 1.5429,
+      "mbu_at_1p6_pct": 96.43,
+      "reported_mbu_at_1p6_pct": 94.94,
+      "l2_read": {
+        "hit": 7455.0,
+        "miss": 49550.0,
+        "victim": 214837.0,
+        "hit_rate_pct": 13.08
+      },
+      "l2_write": {
+        "hit": 65536.0,
+        "miss": 0.0,
+        "victim": 0.0,
+        "hit_rate_pct": 100.0
+      }
+    }
+  }
+}

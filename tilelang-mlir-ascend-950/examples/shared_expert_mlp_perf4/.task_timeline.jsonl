@@ -1,2 +1,3 @@
 {"action": "init", "migration_mode": null, "mode": "optimize", "phase_after": "TUNING", "phase_before": null, "scenario": "optimize", "stage_plan": [4], "ts": "2026-11-30T06:03:42Z"}
 {"action": "start", "mode": "optimize", "phase_after": "TUNING", "phase_before": "TUNING", "stage": 4, "subagent": "tilelang-op-optimizer", "ts": "2026-11-30T06:03:47Z"}
+{"action": "complete", "duration_s": 2595.0, "mode": "optimize", "phase_after": "DONE", "phase_before": "TUNING", "snapshot": ["examples/shared_expert_mlp_perf4/perf_opt/SharedExpertMLPFwdOp.py"], "stage": 4, "subagent": "tilelang-op-optimizer", "ts": "2026-11-30T06:47:02Z", "verdict": "pass"}

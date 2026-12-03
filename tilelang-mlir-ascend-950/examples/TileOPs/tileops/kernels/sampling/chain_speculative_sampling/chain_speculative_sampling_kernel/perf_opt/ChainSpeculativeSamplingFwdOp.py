@@ -54,6 +54,8 @@ _ROUNDS = 10
 _UNIFORM_BITS = 24
 _UNIFORM_SCALE = 2.0 ** -_UNIFORM_BITS
 
+_BIND = T.simd._bind  # flatten a register chain into one bound temp a step
+
 _THREADS = 128
 _MAX_GRID = 65535  # device block-grid limit (TRAP-950-grid-over-65535)
 _MAX_FOLD_BLOCKS = 512  # measured knee of the fold grid (blocks beyond it cost more than they save)
@@ -66,6 +68,16 @@ _MAX_BLOCKS = 56  # vector cores of Ascend950PR_9579 (runtime probe, see run_L0)
 # the wrapper's baseline/perf_opt switch reads the same value the kernel used.
 SMALL_BATCH_MAX = 40
 FOLD_GRID_MODE = "persistent"  # "persistent" (small batch) | "parts" (legacy)
+# Round 4 folded grid (measured): one wave (56 blocks) for the small-batch region
+# and for short rows (ntile < 8, i.e. a few tiles a row -- 56 keeps the concurrent
+# blocks inside a few rows, 112 loses on the per-block staging cost); two waves
+# (112 blocks) for long rows, where 112 both hides the descriptor latency and
+# keeps the wave count low.  Measured fold us (bs=56 / 112 / 224 / parts-grid):
+# qwen3 82 / 113 / - , b16 54 / 78 / -, n3 163 / 95 / 107 (parts 512: 214),
+# b64 300(512) / 114 / 137, n1 161 / 94 / 103, b256 102 / 115 / 128 (parts 512: 128).
+FOLD_BLOCKS_SMALL = 56
+FOLD_BLOCKS_LARGE = 112
+FOLD_LARGE_MIN_NTILE = 8
 _F32 = "float32"
 
 # Stage spellings.  ``fold``: how the residual fold masks the draft row;
@@ -81,6 +93,10 @@ _KNOBS = {
     "split": "k3",      # "none" (one core a row) | "k3" (chain | fold | locate)
     "parts": 0,         # tile groups a row is split into (0 = auto-plan)
     "ctl": "local",     # locate's prefix/walk state: "shared" (round 1) | "local"
+    # ---- round 4: descriptor-staged fold -------------------------------------
+    "fold_dma": 1,      # 1 = stage each fold task's window into UB (T.copy)
+    "fold_blocks": 0,   # fold grid override (0 = the plan's block count)
+    "fold_simd": 1,     # fold UB residual pass: SimtVF per-lane (0) | SimdVF 64-lane (1)
 }
 
 
@@ -644,9 +660,16 @@ def _build(batch, num_draft, vocab, tile, threads, blocks, knobs):
 
                         for l in T.Parallel(threads):
                             part = T.alloc_local((1,), _F32)
+                            lv = T.alloc_local((4,), _F32)
                             part[0] = T.float32(0)
-                            for k in T.serial(per_lane):
-                                part[0] = part[0] + r_ub[l * per_lane + k]
+                            for k in T.serial(per_lane // 4):
+                                for u in T.unroll(4):
+                                    lv[u] = r_ub[l * per_lane + k * 4 + u]
+                                for u in T.unroll(4):
+                                    part[0] = part[0] + lv[u]
+                            for k in T.serial(per_lane % 4):
+                                part[0] = part[0] + r_ub[
+                                    l * per_lane + per_lane - per_lane % 4 + k]
                             lane_sum[l] = part[0]
 
                         lpick[0] = threads - 1
@@ -755,7 +778,16 @@ def _split_gain(batch, vocab, parts):
 
 
 def _build_chain(batch, num_draft, vocab, threads, blocks):
-    """Kernel 1: the chain test, one row a core (``blocks`` cores, rows strided)."""
+    """Kernel 1: the chain test, one row a core (``blocks`` cores, rows strided).
+
+    The two probabilities a draw tests (``draft_probs[row, j, ids[j]]`` and
+    ``target_probs[row, j, ids[j]]``) are gathered for every draw up front, in
+    one parallel region, instead of one at a time inside the serial Philox loop:
+    the addresses depend only on ``ids``, so the loads are independent, and in
+    the loop each one used to expose a full GM latency before the next round
+    could start.  The values, their indices and the acceptance comparisons are
+    unchanged.
+    """
     per_core = -(-batch // blocks)
     ndraw = num_draft + 1
 
@@ -771,6 +803,8 @@ def _build_chain(batch, num_draft, vocab, threads, blocks):
     ) -> None:
         with T.Kernel(blocks) as bx:
             ids = T.alloc_shared((num_draft,), "int32")
+            dp = T.alloc_shared((num_draft,), _F32)
+            tp = T.alloc_shared((num_draft,), _F32)
             for rr in T.serial(per_core):
                 line = bx + rr * blocks
                 if line < batch:
@@ -782,6 +816,9 @@ def _build_chain(batch, num_draft, vocab, threads, blocks):
                         bwl = T.alloc_local((2,), "uint32")
                         for j in T.Parallel(num_draft):
                             ids[j] = draft_token_ids[line * num_draft + j]
+                        for j in T.Parallel(num_draft):
+                            dp[j] = draft_probs[(line * num_draft + j) * vocab + ids[j]]
+                            tp[j] = target_probs[(line * ndraw + j) * vocab + ids[j]]
                         nl[0] = num_draft
                         for j in T.serial(ndraw):
                             cwl[0] = T.cast(j, "uint32")
@@ -810,8 +847,8 @@ def _build_chain(batch, num_draft, vocab, threads, blocks):
                                 if (
                                     T.cast(cwl[0] >> T.uint32(32 - _UNIFORM_BITS), _F32)
                                     * T.float32(_UNIFORM_SCALE)
-                                    * draft_probs[(line * num_draft + j) * vocab + ids[j]]
-                                    >= target_probs[(line * ndraw + j) * vocab + ids[j]]
+                                    * dp[j]
+                                    >= tp[j]
                                 ):
                                     nl[0] = T.min(nl[0], j)
                         if T.get_thread_binding() == 0:
@@ -819,7 +856,6 @@ def _build_chain(batch, num_draft, vocab, threads, blocks):
                             u_out[line] = u_tokl[0]
 
     return main
-
 
 
 def _persistent_plan(batch, ntile):
@@ -925,6 +961,253 @@ def _build_fold_persistent(batch, num_draft, vocab, tile, threads, blocks, tpb,
                     if T.get_thread_binding() == 0:
                         if task < total:
                             tile_sum[task] = s[0]
+
+    return main
+
+
+def _fold_lane_sums_simd(t_ub, d_ub, lane_sum, zero, use_draft, threads,
+                         per_lane, ndsp):
+    """Emit the residual partial sums of one tile as 64-lane vector registers.
+
+    Thread ``l`` accumulates ``max(t[l + k*threads] - d[l + k*threads], 0)`` for
+    ``k`` ascending -- exactly the per-thread order of the ``T.SimtVF``
+    per-lane spelling (``T.Parallel(tile)`` maps element ``l + k*threads`` to
+    thread ``l`` in that order).  One SIMT thread becomes one lane of a 64-lane
+    fp32 register, so the fp32 grouping, the accumulation order and therefore
+    every downstream bit are unchanged; only the instruction that carries the
+    same arithmetic changes (a 256 B register step instead of a
+    one-element-per-lane SIMT step, measured 7.4 cycles per SIMT instruction).
+    ``use_draft`` is a compile-time flag: the bonus row never reads the draft
+    row (its window is stale) and uses ``max(t, 0)`` instead.
+    """
+    for g in range(ndsp):
+        v = zero
+        for j in range(per_lane):
+            off = j * threads + g * 64
+            if use_draft:
+                step = T.simd.vmax(
+                    T.simd.vsub(T.simd.vld(t_ub[off]), T.simd.vld(d_ub[off])), zero
+                )
+            else:
+                step = T.simd.vmax(T.simd.vld(t_ub[off]), zero)
+            v = _BIND(T.simd.vadd(v, _BIND(step)))
+        T.evaluate(T.simd.vsts(lane_sum[g * 64], v))
+
+
+def _build_fold_dma(batch, num_draft, vocab, tile, threads, blocks,
+                    fold_mode="hoist", fold_simd=0):
+    """Kernel 2: residual fold, UB-staged windows, per-task table, direct reduce.
+
+    The task -> (row, tile) walk is resolved once a block into a small table
+    (target/draft base, accepted length, ``tile_sum`` slot), so the copy loop
+    carries no shared read-modify-write chain and no runtime division; the
+    window copy of the bonus row is skipped (that row never reads the draft
+    row); and the lane sums feed the block reducer directly instead of going
+    through a shared round trip.  The reduction order and the block all-reduce
+    are unchanged, so every tile sum is bit-identical.
+
+    ``fold_simd`` selects the execution model of the UB residual pass only.
+    With ``1`` the per-thread partial sums are formed by 64-lane ``T.SimdVF``
+    vector registers (``vld/vsub/vmax/vadd``) instead of 128-lane ``T.SimtVF``
+    per-lane steps: thread ``l`` still accumulates ``l, l+threads, ...``
+    ascending, one lane of a 256 B register per thread, so the fp32 grouping --
+    and every downstream bit -- is unchanged.
+    """
+    ntile = -(-vocab // tile)
+    full_tiles = vocab // tile
+    tail = vocab - full_tiles * tile
+    per_lane = tile // threads
+    ndraw = num_draft + 1
+    rows = batch * ndraw
+    total_full = batch * full_tiles
+    tpb_full = -(-total_full // blocks) if total_full else 0
+    tpb_tail = -(-batch // blocks)
+    step_tf = blocks % full_tiles if full_tiles else 0
+    step_line = blocks // full_tiles if full_tiles else 0
+    use_simd = bool(fold_simd) and threads % 64 == 0
+    ndsp = threads // 64  # 64-lane vector registers per thread step
+
+    @T.prim_func
+    def main(
+        draft_probs: T.Tensor((batch * num_draft * vocab,), _F32),
+        target_probs: T.Tensor((rows * vocab,), _F32),
+        ns_in: T.Tensor((batch,), "int32"),
+        tile_sum: T.Tensor((batch * ntile,), _F32),
+    ) -> None:
+        with T.Kernel(blocks) as bx:
+            t_ub = T.alloc_shared((tile,), _F32)
+            d_ub = T.alloc_shared((tile,), _F32)
+            ns_ub = T.alloc_shared((batch,), "int32")
+            if use_simd:
+                lane_sum = T.alloc_shared((threads,), _F32)
+            T.copy(ns_in, ns_ub)
+            if total_full > 0:
+                bts = T.alloc_shared((tpb_full,), "int32")
+                bds = T.alloc_shared((tpb_full,), "int32")
+                nts = T.alloc_shared((tpb_full,), "int32")
+                tis = T.alloc_shared((tpb_full,), "int32")
+                idx = T.alloc_shared((2,), "int32")
+                idx[0] = bx // full_tiles
+                idx[1] = bx % full_tiles
+                for k in T.serial(tpb_full):
+                    nlfk = ns_ub[idx[0]]
+                    bts[k] = (idx[0] * ndraw + nlfk) * vocab + idx[1] * tile
+                    bds[k] = (idx[0] * num_draft + T.min(nlfk, num_draft - 1)) * vocab \
+                        + idx[1] * tile
+                    nts[k] = nlfk
+                    tis[k] = idx[0] * ntile + idx[1]
+                    idx[1] = idx[1] + step_tf
+                    idx[0] = T.min(
+                        idx[0] + step_line + T.if_then_else(idx[1] >= full_tiles, 1, 0),
+                        batch - 1,
+                    )
+                    idx[1] = T.if_then_else(idx[1] >= full_tiles, idx[1] - full_tiles, idx[1])
+                for k in T.serial(tpb_full):
+                    T.copy(target_probs[bts[k]:bts[k] + tile], t_ub)
+                    if nts[k] < num_draft:
+                        T.copy(draft_probs[bds[k]:bds[k] + tile], d_ub)
+                    if use_simd:
+                        with T.SimdVF():
+                            full = T.simd.pset(32)
+                            zero = T.simd.vdup(T.float32(0), "float32", full)
+                            if nts[k] < num_draft:
+                                _fold_lane_sums_simd(
+                                    t_ub, d_ub, lane_sum, zero, True,
+                                    threads, per_lane, ndsp,
+                                )
+                            else:
+                                # The bonus row (all drafts accepted) never reads
+                                # the draft row.
+                                _fold_lane_sums_simd(
+                                    t_ub, d_ub, lane_sum, zero, False,
+                                    threads, per_lane, ndsp,
+                                )
+                        with T.SimtVF(threads=threads):
+                            can = T.alloc_reducer((1,), _F32, op="sum")
+                            s = T.alloc_fragment((1,), _F32)
+                            T.reducer_init(can)
+                            for l in T.Parallel(threads):
+                                T.reducer_update(can[0], lane_sum[l])
+                            T.finalize_reducer(can, s)
+                            if T.get_thread_binding() == 0:
+                                if k * blocks + bx < total_full:
+                                    tile_sum[tis[k]] = s[0]
+                    else:
+                        with T.SimtVF(threads=threads):
+                            can = T.alloc_reducer((1,), _F32, op="sum")
+                            s = T.alloc_fragment((1,), _F32)
+                            nl = T.alloc_local((1,), "int32")
+                            av = T.alloc_local((4,), _F32)
+                            bv = T.alloc_local((4,), _F32)
+                            nl[0] = nts[k]
+                            T.reducer_init(can)
+                            for l in T.Parallel(threads):
+                                part = T.alloc_local((1,), _F32)
+                                part[0] = T.float32(0)
+                                if nl[0] < num_draft:
+                                    for j in T.serial(per_lane // 4):
+                                        for u in T.unroll(4):
+                                            av[u] = t_ub[l + (j * 4 + u) * threads]
+                                            bv[u] = d_ub[l + (j * 4 + u) * threads]
+                                        for u in T.unroll(4):
+                                            part[0] = part[0] + T.max(
+                                                av[u] - bv[u], T.float32(0))
+                                    for j in T.serial(per_lane % 4):
+                                        part[0] = part[0] + T.max(
+                                            t_ub[l + (per_lane - per_lane % 4 + j) * threads]
+                                            - d_ub[l + (per_lane - per_lane % 4 + j) * threads],
+                                            T.float32(0))
+                                else:
+                                    for j in T.serial(per_lane // 4):
+                                        for u in T.unroll(4):
+                                            av[u] = t_ub[l + (j * 4 + u) * threads]
+                                        for u in T.unroll(4):
+                                            part[0] = part[0] + T.max(av[u], T.float32(0))
+                                    for j in T.serial(per_lane % 4):
+                                        part[0] = part[0] + T.max(
+                                            t_ub[l + (per_lane - per_lane % 4 + j) * threads],
+                                            T.float32(0))
+                                T.reducer_update(can[0], part[0])
+                            T.finalize_reducer(can, s)
+                            if T.get_thread_binding() == 0:
+                                if k * blocks + bx < total_full:
+                                    tile_sum[tis[k]] = s[0]
+            if tail > 0:
+                for k in T.serial(tpb_tail):
+                    taskt = k * blocks + bx
+                    line = T.min(taskt, batch - 1)
+                    nlf = ns_ub[line]
+                    bt = (line * ndraw + nlf) * vocab + full_tiles * tile
+                    bd = (line * num_draft + T.min(nlf, num_draft - 1)) * vocab + full_tiles * tile
+                    T.fill(t_ub[tail:tile], T.float32(0))
+                    T.fill(d_ub[tail:tile], T.float32(0))
+                    T.copy(target_probs[bt:bt + tail], t_ub[0:tail])
+                    if nlf < num_draft:
+                        T.copy(draft_probs[bd:bd + tail], d_ub[0:tail])
+                    if use_simd:
+                        with T.SimdVF():
+                            full = T.simd.pset(32)
+                            zero = T.simd.vdup(T.float32(0), "float32", full)
+                            if nlf < num_draft:
+                                _fold_lane_sums_simd(
+                                    t_ub, d_ub, lane_sum, zero, True,
+                                    threads, per_lane, ndsp,
+                                )
+                            else:
+                                _fold_lane_sums_simd(
+                                    t_ub, d_ub, lane_sum, zero, False,
+                                    threads, per_lane, ndsp,
+                                )
+                        with T.SimtVF(threads=threads):
+                            cant = T.alloc_reducer((1,), _F32, op="sum")
+                            st = T.alloc_fragment((1,), _F32)
+                            T.reducer_init(cant)
+                            for l in T.Parallel(threads):
+                                T.reducer_update(cant[0], lane_sum[l])
+                            T.finalize_reducer(cant, st)
+                            if T.get_thread_binding() == 0:
+                                if taskt < batch:
+                                    tile_sum[line * ntile + ntile - 1] = st[0]
+                    else:
+                        with T.SimtVF(threads=threads):
+                            cant = T.alloc_reducer((1,), _F32, op="sum")
+                            st = T.alloc_fragment((1,), _F32)
+                            nlt = T.alloc_local((1,), "int32")
+                            avt = T.alloc_local((4,), _F32)
+                            bvt = T.alloc_local((4,), _F32)
+                            nlt[0] = nlf
+                            T.reducer_init(cant)
+                            for l in T.Parallel(threads):
+                                partt = T.alloc_local((1,), _F32)
+                                partt[0] = T.float32(0)
+                                if nlt[0] < num_draft:
+                                    for j in T.serial(per_lane // 4):
+                                        for u in T.unroll(4):
+                                            avt[u] = t_ub[l + (j * 4 + u) * threads]
+                                            bvt[u] = d_ub[l + (j * 4 + u) * threads]
+                                        for u in T.unroll(4):
+                                            partt[0] = partt[0] + T.max(
+                                                avt[u] - bvt[u], T.float32(0))
+                                    for j in T.serial(per_lane % 4):
+                                        partt[0] = partt[0] + T.max(
+                                            t_ub[l + (per_lane - per_lane % 4 + j) * threads]
+                                            - d_ub[l + (per_lane - per_lane % 4 + j) * threads],
+                                            T.float32(0))
+                                else:
+                                    for j in T.serial(per_lane // 4):
+                                        for u in T.unroll(4):
+                                            avt[u] = t_ub[l + (j * 4 + u) * threads]
+                                        for u in T.unroll(4):
+                                            partt[0] = partt[0] + T.max(avt[u], T.float32(0))
+                                    for j in T.serial(per_lane % 4):
+                                        partt[0] = partt[0] + T.max(
+                                            t_ub[l + (per_lane - per_lane % 4 + j) * threads],
+                                            T.float32(0))
+                                T.reducer_update(cant[0], partt[0])
+                            T.finalize_reducer(cant, st)
+                            if T.get_thread_binding() == 0:
+                                if taskt < batch:
+                                    tile_sum[line * ntile + ntile - 1] = st[0]
 
     return main
 
@@ -1072,10 +1355,23 @@ def _build_locate(batch, num_draft, vocab, tile, threads, blocks, walk_mode="lan
                   recomp_mode="branch", ctl_mode="local"):
     """Kernel 3: coarse tile prefix, crossing-tile recompute, lane/element walk, emit.
 
-    The three prefix levels and the element walk are sequential reductions over
-    a handful of scalars.  They run in registers (``ctl_mode="local"``): as
-    shared scalars every write carries an implicit barrier, and the 128-step
-    lane prefix alone then costs about 36 us a row -- more than the fold.
+    Two costs of the original spelling are removed, both without touching a fp
+    grouping:
+
+    * the crossing tile is recomputed by staging its target/draft window into UB
+      with one descriptor copy (the same treatment the fold gets) and then
+      forming the residual elementwise on UB operands.  The window starts at the
+      runtime ``pick * tile``, which is fine for a descriptor (it is not the
+      per-element ``T.Parallel`` pass at a runtime base that
+      TRAP-950-dynamic-base-tile-pass aborts on); the row tail is masked by the
+      same per-element in-row predicate as before;
+    * the two prefix searches (tile and lane) and the element walk are written
+      branch-free with selects.  The inclusive prefix a lane comparison uses is
+      ``fp(prev + s_l)`` and every addend is non-negative, so that sequence is
+      monotone; "the first lane whose prefix exceeds the point" is therefore the
+      first true of a monotone predicate, and evaluating it for every lane with
+      selects produces the same ``lpick``/``rem``/``tok`` as the early-exit loop
+      -- the early-exit loop only saved arithmetic, not a different order.
     """
     ntile = -(-vocab // tile)
     per_core = -(-batch // blocks)
@@ -1096,155 +1392,137 @@ def _build_locate(batch, num_draft, vocab, tile, threads, blocks, walk_mode="lan
     ) -> None:
         with T.Kernel(blocks) as bx:
             r_ub = T.alloc_shared((tile,), _F32)
+            t_ub = T.alloc_shared((tile,), _F32)
+            d_ub = T.alloc_shared((tile,), _F32)
             lane_sum = T.alloc_shared((threads,), _F32)
             ts = T.alloc_shared((ntile,), _F32)
-            if ctl_mode == "shared":
-                point = T.alloc_shared((1,), _F32)
-                cum = T.alloc_shared((1,), _F32)
-                left = T.alloc_shared((1,), _F32)
-                rem = T.alloc_shared((1,), _F32)
-                pbase = T.alloc_shared((1,), "int32")
-                pick = T.alloc_shared((1,), "int32")
-                lpick = T.alloc_shared((1,), "int32")
-                hit = T.alloc_shared((1,), "int32")
-                lastt = T.alloc_shared((1,), "int32")
-                tok = T.alloc_shared((1,), "int32")
-
+            ctl_i = T.alloc_shared((2,), "int32")   # crossing tile, accepted length
+            ctl_f = T.alloc_shared((2,), _F32)      # point inside the tile, draw uniform
             for rr in T.serial(per_core):
                 line = bx + rr * blocks
                 if line < batch:
+                    # ---- coarse level: tile sums, total, last tile of mass ----
                     with T.SimtVF(threads=threads):
-                        nl = T.alloc_local((1,), "int32")
-                        ul = T.alloc_local((1,), _F32)
-                        at_tl = T.alloc_local((1,), "int32")
-                        at_dl = T.alloc_local((1,), "int32")
-                        if ctl_mode == "local":
-                            point = T.alloc_local((1,), _F32)
-                            cum = T.alloc_local((1,), _F32)
-                            left = T.alloc_local((1,), _F32)
-                            rem = T.alloc_local((1,), _F32)
-                            pbase = T.alloc_local((1,), "int32")
-                            pick = T.alloc_local((1,), "int32")
-                            lpick = T.alloc_local((1,), "int32")
-                            hit = T.alloc_local((1,), "int32")
-                            lastt = T.alloc_local((1,), "int32")
-                            tok = T.alloc_local((1,), "int32")
-                        if walk_mode == "tile":
-                            mxr = T.alloc_reducer((1,), _F32, op="max")
-                            m = T.alloc_fragment((1,), _F32)
-                        nl[0] = ns_in[line]
-                        ul[0] = u_in[line]
-                        at_tl[0] = (line * ndraw + nl[0]) * vocab
-                        at_dl[0] = (line * num_draft + T.min(nl[0], num_draft - 1)) * vocab
-                        for t in T.serial(ntile):
-                            ts[t] = tile_sum_in[line * ntile + t]
-
-                        # ---- coarse level: the row's tile sums in tile order ----
+                        nll = T.alloc_local((1,), "int32")
+                        ull = T.alloc_local((1,), _F32)
+                        v = T.alloc_local((1,), _F32)
+                        point = T.alloc_local((1,), _F32)
+                        cum = T.alloc_local((1,), _F32)
+                        leftl = T.alloc_local((1,), _F32)
+                        pickl = T.alloc_local((1,), "int32")
+                        hitl = T.alloc_local((1,), "int32")
+                        lastt = T.alloc_local((1,), "int32")
+                        taket = T.alloc_local((1,), "int32")
+                        nll[0] = ns_in[line]
+                        ull[0] = u_in[line]
                         point[0] = T.float32(0)
-                        for t in T.serial(ntile):
-                            point[0] = point[0] + ts[t]
-                        point[0] = ul[0] * point[0]
                         lastt[0] = 0
                         for t in T.serial(ntile):
-                            if ts[t] > T.float32(0):
-                                lastt[0] = t
-                        pick[0] = ntile - 1
-                        left[0] = point[0]
+                            v[0] = tile_sum_in[line * ntile + t]
+                            ts[t] = v[0]
+                            point[0] = point[0] + v[0]
+                            lastt[0] = T.if_then_else(v[0] > T.float32(0), t, lastt[0])
+                        point[0] = ull[0] * point[0]
+                        pickl[0] = ntile - 1
+                        leftl[0] = point[0]
                         cum[0] = T.float32(0)
-                        hit[0] = 0
+                        hitl[0] = 0
                         for t in T.serial(ntile):
-                            if hit[0] == 0:
-                                if cum[0] + ts[t] > point[0]:
-                                    pick[0] = t
-                                    hit[0] = 1
-                                    left[0] = point[0] - cum[0]
-                                cum[0] = cum[0] + ts[t]
-                        if hit[0] == 0:
-                            # The point reached the whole row's mass: no tile
-                            # crosses.  Scan the last tile of positive mass and
-                            # let the walk fail so the fallback answers.
-                            pick[0] = lastt[0]
-                            left[0] = cum[0] + T.float32(1.0)
-
-                        # Recompute the crossing tile.
-                        if recomp_mode == "branch":
-                            for t in T.serial(ntile):
-                                if t == pick[0]:
-                                    for i in T.Parallel(tile):
-                                        r_ub[i] = _residual(
-                                            draft_probs, target_probs, at_tl, at_dl, nl,
-                                            num_draft, vocab, t * tile, i,
-                                        )
-                        elif recomp_mode == "peel":
-                            for tp in range(ntile):
-                                if tp == pick[0]:
-                                    for i in T.Parallel(tile):
-                                        r_ub[i] = _residual(
-                                            draft_probs, target_probs, at_tl, at_dl, nl,
-                                            num_draft, vocab, tp * tile, i,
-                                        )
-                        else:  # "flat": one pass at the runtime base
+                            taket[0] = T.if_then_else(
+                                (hitl[0] == 0) & (cum[0] + ts[t] > point[0]), 1, 0)
+                            pickl[0] = T.if_then_else(taket[0] == 1, t, pickl[0])
+                            leftl[0] = T.if_then_else(
+                                taket[0] == 1, point[0] - cum[0], leftl[0])
+                            hitl[0] = T.if_then_else(taket[0] == 1, 1, hitl[0])
+                            cum[0] = cum[0] + ts[t]
+                        if hitl[0] == 0:
+                            pickl[0] = lastt[0]
+                            leftl[0] = cum[0] + T.float32(1.0)
+                        if T.get_thread_binding() == 0:
+                            ctl_i[0] = pickl[0]
+                            ctl_i[1] = nll[0]
+                            ctl_f[0] = leftl[0]
+                            ctl_f[1] = ull[0]
+                    # ---- crossing tile: one descriptor copy a row ----
+                    bt = (line * ndraw + ctl_i[1]) * vocab + ctl_i[0] * tile
+                    bd = (line * num_draft + T.min(ctl_i[1], num_draft - 1)) * vocab \
+                        + ctl_i[0] * tile
+                    T.copy(target_probs[bt:bt + tile], t_ub)
+                    T.copy(draft_probs[bd:bd + tile], d_ub)
+                    # ---- lane level + element walk + emit ----
+                    with T.SimtVF(threads=threads):
+                        nl = T.alloc_local((1,), "int32")
+                        left = T.alloc_local((1,), _F32)
+                        cum2 = T.alloc_local((1,), _F32)
+                        rem = T.alloc_local((1,), _F32)
+                        pbase = T.alloc_local((1,), "int32")
+                        lpick = T.alloc_local((1,), "int32")
+                        hit2 = T.alloc_local((1,), "int32")
+                        tok = T.alloc_local((1,), "int32")
+                        take = T.alloc_local((1,), "int32")
+                        nl[0] = ctl_i[1]
+                        left[0] = ctl_f[0]
+                        if nl[0] < num_draft:
                             for i in T.Parallel(tile):
-                                r_ub[i] = _residual(
-                                    draft_probs, target_probs, at_tl, at_dl, nl,
-                                    num_draft, vocab, pick[0] * tile, i,
+                                r_ub[i] = T.if_then_else(
+                                    ctl_i[0] * tile + i < vocab,
+                                    T.max(t_ub[i] - d_ub[i], T.float32(0)),
+                                    T.float32(0),
                                 )
-                        if walk_mode == "tile":
-                            T.reducer_init(mxr)
+                        else:
                             for i in T.Parallel(tile):
-                                T.reducer_update(
-                                    mxr[0],
-                                    T.if_then_else(
-                                        r_ub[i] > T.float32(0),
-                                        T.cast(pick[0] * tile + i, _F32),
-                                        T.float32(-1),
-                                    ),
+                                r_ub[i] = T.if_then_else(
+                                    ctl_i[0] * tile + i < vocab,
+                                    T.max(t_ub[i], T.float32(0)),
+                                    T.float32(0),
                                 )
-                            T.finalize_reducer(mxr, m)
-
                         for l in T.Parallel(threads):
                             part = T.alloc_local((1,), _F32)
+                            lv = T.alloc_local((4,), _F32)
                             part[0] = T.float32(0)
-                            for k in T.serial(per_lane):
-                                part[0] = part[0] + r_ub[l * per_lane + k]
+                            for k in T.serial(per_lane // 4):
+                                for u in T.unroll(4):
+                                    lv[u] = r_ub[l * per_lane + k * 4 + u]
+                                for u in T.unroll(4):
+                                    part[0] = part[0] + lv[u]
+                            for k in T.serial(per_lane % 4):
+                                part[0] = part[0] + r_ub[
+                                    l * per_lane + per_lane - per_lane % 4 + k]
                             lane_sum[l] = part[0]
-
-                        # ---- lane level ----
+                        # branch-free lane level (same fp values, monotone search)
                         lpick[0] = threads - 1
-                        cum[0] = T.float32(0)
+                        cum2[0] = T.float32(0)
                         rem[0] = left[0]
-                        hit[0] = 0
+                        hit2[0] = 0
                         for l in T.serial(threads):
-                            if hit[0] == 0:
-                                if cum[0] + lane_sum[l] > left[0]:
-                                    lpick[0] = l
-                                    rem[0] = left[0] - cum[0]
-                                    hit[0] = 1
-                                cum[0] = cum[0] + lane_sum[l]
-
-                        # ---- element level: first positive element past the point ----
+                            take[0] = T.if_then_else(
+                                (hit2[0] == 0) & (cum2[0] + lane_sum[l] > left[0]), 1, 0)
+                            lpick[0] = T.if_then_else(take[0] == 1, l, lpick[0])
+                            rem[0] = T.if_then_else(
+                                take[0] == 1, left[0] - cum2[0], rem[0])
+                            hit2[0] = T.if_then_else(take[0] == 1, 1, hit2[0])
+                            cum2[0] = cum2[0] + lane_sum[l]
+                        # element walk of the chosen lane
                         pbase[0] = lpick[0] * per_lane
                         tok[0] = -1
                         for k in T.serial(per_lane):
-                            if (tok[0] < 0) & (r_ub[pbase[0] + k] > rem[0]):
-                                tok[0] = pick[0] * tile + pbase[0] + k
+                            tok[0] = T.if_then_else(
+                                (tok[0] < 0) & (r_ub[pbase[0] + k] > rem[0]),
+                                ctl_i[0] * tile + pbase[0] + k, tok[0])
                             rem[0] = rem[0] - r_ub[pbase[0] + k]
                         if tok[0] < 0:
-                            if walk_mode == "lane":
-                                for l in T.serial(threads):
-                                    if lane_sum[threads - 1 - l] > T.float32(0):
-                                        pbase[0] = (threads - 1 - l) * per_lane
-                                        tok[0] = pick[0] * tile + pbase[0]
-                                        for k in T.serial(per_lane):
-                                            if r_ub[pbase[0] + k] > T.float32(0):
-                                                tok[0] = pick[0] * tile + pbase[0] + k
-                            else:
-                                tok[0] = T.cast(m[0], "int32")
+                            for l in T.serial(threads):
+                                if lane_sum[threads - 1 - l] > T.float32(0):
+                                    pbase[0] = (threads - 1 - l) * per_lane
+                                    tok[0] = ctl_i[0] * tile + pbase[0]
+                                    for k in T.serial(per_lane):
+                                        tok[0] = T.if_then_else(
+                                            r_ub[pbase[0] + k] > T.float32(0),
+                                            ctl_i[0] * tile + pbase[0] + k, tok[0])
                             if tok[0] < 0:
                                 tok[0] = vocab - 1
                         if tok[0] >= vocab:
                             tok[0] = vocab - 1
-
                         if T.get_thread_binding() == 0:
                             for j in T.serial(ndraw):
                                 output_token_ids[line * ndraw + j] = T.if_then_else(
@@ -1277,6 +1555,7 @@ class _SplitKernel:
         self.chunk = chunk
         self.ntile = -(-vocab // tile)
         self.tile = tile
+        total_tasks = batch * self.ntile
         # Small-batch region: fill every vector core by flattening (row, tile).
         # Larger batches already saturate the cores through ``parts``.
         self.persistent = (
@@ -1291,7 +1570,25 @@ class _SplitKernel:
             target="ascend",
             out_idx=[],
         )
-        if self.persistent:
+        if _KNOBS.get("fold_dma", 1):
+            # Round 4: descriptor-staged fold.  ``fold_blocks`` overrides the
+            # grid (0 = plan: one wave for the small-batch region, the ``parts``
+            # grid above it).
+            fblocks = _KNOBS.get("fold_blocks", 0) or (
+                fblocks if self.persistent
+                else (FOLD_BLOCKS_LARGE if self.ntile >= FOLD_LARGE_MIN_NTILE
+                      else FOLD_BLOCKS_SMALL))
+            fblocks = min(fblocks, total_tasks)
+            self.k_fold = tilelang.compile(
+                _build_fold_dma(batch, num_draft, vocab, tile, threads, fblocks,
+                                _KNOBS.get("fold", "hoist"),
+                                _KNOBS.get("fold_simd", 0)),
+                target="ascend",
+                out_idx=[],
+            )
+            self.fold_blocks = fblocks
+            self.fold_tpb = -(-total_tasks // fblocks)
+        elif self.persistent:
             self.k_fold = tilelang.compile(
                 _build_fold_persistent(batch, num_draft, vocab, tile, threads,
                                        fblocks, ftpb, _KNOBS.get("fold", "hoist")),

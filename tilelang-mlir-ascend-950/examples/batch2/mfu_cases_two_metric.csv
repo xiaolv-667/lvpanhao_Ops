@@ -1,0 +1,65 @@
+#,operator,case,dtype,unit,t_op_us,mfu_pct,mbu_pct,applicable,pass,note
+1,MLADenseBwd,ds-v2-lite-3k,bfloat16,cube,3168.374,42.10223969454167,9.944038194230943,MFU,,结构受限（AIC 地板 70 ms）
+2,MLADenseBwd,ds-v3-4k,bfloat16,cube,9998.575,47.43127822928643,8.402912559580518,MFU,,结构受限（AIC 地板 70 ms）
+3,MLADenseBwd,ds-v3-4k,float16,cube,9998.585,47.431232385210976,8.402904437856376,MFU,,结构受限（AIC 地板 70 ms）
+4,MLADenseBwd,ds-v3-b2-8k,bfloat16,cube,74440.74,50.95807172254429,4.5145791020103845,MFU,,结构受限（AIC 地板 70 ms）
+5,MLADenseBwd,kimi-k2-8k,bfloat16,cube,18214.118,52.06615747285778,4.612748844359322,MFU,,结构受限（AIC 地板 70 ms）
+6,MLAVarlenBwd,ds-v3-8x4k,bfloat16,cube,132052.528,28.73069990841709,5.089923142177589,MFU,,结构受限（BN≤118.9 + 原子 58x）
+7,MLAVarlenBwd,ds-v3-8x4k,float16,cube,132244.272,28.689042709999043,5.082543164002946,MFU,,结构受限（BN≤118.9 + 原子 58x）
+8,MLAVarlenBwd,ds-v3-mixed,bfloat16,cube,384707.377,26.286800278416983,1.7198398432314213,MFU,,结构受限（BN≤118.9 + 原子 58x）
+9,MLAVarlenBwd,kimi-k2-4x8k,bfloat16,cube,137447.396,27.598606247522742,2.445070775341408,MFU,,结构受限（BN≤118.9 + 原子 58x）
+10,MoEPermuteAlign,ds-v3-t1,int32,vector,6.232,,0.6603818998716304,T_op,,launch/固定开销
+11,MoEPermuteAlign,ds-v3-t32,int32,vector,6.31,,0.6719889064976227,T_op,,launch/固定开销
+12,MoEPermuteAlign,ds-v3-t4096,int32,vector,18.053,,1.1423724588711017,T_op,,launch/固定开销
+13,MoEPermuteAlign,ds-v3-t512,int32,vector,12.178,,0.5070824437510264,T_op,,launch/固定开销
+14,MoEPermuteAlign,kimi-k2-t1,int32,vector,6.943,,0.8876566325795766,T_op,,launch/固定开销
+15,MoEPermuteAlign,kimi-k2-t32,int32,vector,6.637,,0.9473783335844508,T_op,,launch/固定开销
+16,MoEPermuteAlign,kimi-k2-t4096,int32,vector,18.275,,1.2405335157318742,T_op,,launch/固定开销
+17,MoEPermuteAlign,kimi-k2-t512,int32,vector,12.189,,0.6746041512839446,T_op,,launch/固定开销
+18,MoEPermuteAlign,qwen3-235b-t1,int32,vector,5.585,,0.37027752909579226,T_op,,launch/固定开销
+19,MoEPermuteAlign,qwen3-235b-t32,int32,vector,6.304,,0.3478347081218274,T_op,,launch/固定开销
+20,MoEPermuteAlign,qwen3-235b-t4096,int32,vector,17.205,,1.0796716070909618,T_op,,launch/固定开销
+21,MoEPermuteAlign,qwen3-235b-t512,int32,vector,11.774,,0.3505817903855953,T_op,,launch/固定开销
+22,SharedExpertMLP,1x7168x18432,bfloat16,cube,530.069,0.3956927515093029,93.47275342404015,按shape,✅ MBU,
+23,SharedExpertMLP,32x5120x1536,bfloat16,cube,38.266,10.441006189754427,78.1393404066273,按shape,,到实测地板（MBU 78–86%）
+24,SharedExpertMLP,32x7168x2048,bfloat16,cube,64.654,11.534600819374992,86.03285312637816,按shape,,到实测地板（MBU 78–86%）
+25,SharedExpertMLP,32x7168x2048,float16,cube,64.593,11.545493984367623,86.11410171734096,按shape,,到实测地板（MBU 78–86%）
+26,SharedExpertMLP,4096x7168x2048,bfloat16,cube,1057.541,90.26319952950338,12.146154316657524,按shape,✅ MFU,
+27,SharedExpertMLP,512x7168x18432,bfloat16,cube,1135.307,94.59041348049256,44.448522166607525,按shape,✅ MFU,
+28,EngramConvFwd,train-s128,bfloat16,vector,5.609,0.35998073005769604,3.708325904795864,T_op,,launch 地板
+29,EngramConvFwd,train-s32,float16,vector,9.194,0.054370334029130926,0.5812486404176637,T_op,,launch 地板
+30,EngramConvFwd,train-s64,float16,vector,6.594,0.6098542195032234,6.289353958143767,T_op,,launch 地板
+31,EngramConvFwd,train-s96,bfloat16,vector,8.834,1.5391981656944398,15.746434231378768,T_op,,launch 地板
+32,PagedKVWrite,gpt-oss-120b-bfloat16,bfloat16,vector,4.817,,13.631720988166908,MBU,,
+33,PagedKVWrite,llama-8b-decode-bfloat16,bfloat16,vector,2.404,,13.643926788685524,MBU,,
+34,PagedKVWrite,llama-8b-decode-float16,float16,vector,2.593,,12.649440802159658,MBU,,
+35,PagedKVWrite,llama-8b-prefill-bfloat16,bfloat16,vector,42.961,,97.7258466452328,MBU,✅ MBU,
+36,PagedKVWrite,odd-tokens-and-page-float16,float16,vector,2.158,,0.2092215013901761,MBU,,
+37,PagedKVWrite,qwen3-235b-fp8-bfloat16-float8_e4m3fn,bfloat16,vector,14.333,1.2452453867061728,55.01154678015767,MBU,,
+38,PagedKVWrite,qwen3-235b-fp8-fp16-float16-float8_e4m3fn,float16,vector,5.435,0.8209798586779934,36.268721251149955,MBU,,
+39,RoPE,gptj-6b-decode-b32,float16,vector,3.547,0.11793484454948444,18.553143501550604,MBU,,
+40,RoPE,gptj-6b-prefill,float16,vector,44.139,0.6065419060578936,95.41928906409298,MBU,✅ MBU,
+41,RoPE,llama3-8b-b2-2k,float32,vector,113.763,2.404486214475632,93.34212353752976,MBU,✅ MBU,
+42,RoPE,llama3-8b-decode-b64,bfloat16,vector,5.838,0.35826900789398874,14.213086673518326,MBU,,
+43,RoPE,llama3-8b-prefill-4k,bfloat16,vector,57.692,2.3202656111277338,92.04853199666277,MBU,✅ MBU,
+44,RoPE,llama3-8b-prefill-4k,float16,vector,58.473,2.289274809868603,90.81907889111216,MBU,✅ MBU,
+45,RoPE,phi-2-query-only,bfloat16,vector,7.264,0.8998031680569875,88.69080396475769,MBU,,
+46,EngramDecode,decode-partial-cache,float16,vector,8.891,0.25387949085496453,3.858283657631312,T_op,,launch 地板
+47,EngramDecode,decode-s1,float16,vector,6.089,0.09375399656862918,2.8326490392511077,T_op,,launch 地板
+48,EngramDecode,serving-b1,float16,vector,5.741,0.196589666712375,5.897230447657202,T_op,,launch 地板
+49,EngramDecode,serving-b4,float16,vector,8.165,2.1987570194525152,17.47948560930802,T_op,,launch 地板
+50,EngramDecode,serving-b8,bfloat16,vector,6.094,1.4816163788588708,7.088939940925501,T_op,,launch 地板
+51,EngramConvBwd,train-s128,bfloat16,vector,7.139,0.6714856660894756,4.688611850399216,T_op,,双 launch 地板
+52,EngramConvBwd,train-s32,float16,vector,7.223,0.1638831039145048,1.2183303336563756,T_op,,双 launch 地板
+53,EngramConvBwd,train-s64,float16,vector,8.809,1.0836112969569325,7.584969917130207,T_op,,双 launch 地板
+54,EngramConvBwd,train-s96,bfloat16,vector,12.393,2.606418516973377,18.01016702977487,T_op,,双 launch 地板
+55,SSDChunkCoupling,mamba2-2p7b,bfloat16,cube,9.386,7.566020764912733,55.85851267845728,MBU,,到装箱下确界（8.8 µs 邻近）
+56,SSDChunkCoupling,mamba2-780m,float16,cube,6.09,5.83043275036707,43.044991789819385,MBU,,到装箱下确界（8.8 µs 邻近）
+57,SSDChunkCoupling,mamba2-grouped-prefill,float16,cube,41.212,15.508395784685204,114.49557825412123,MBU,✅ MBU,超名义 HBM（实测 ~1.75 TB/s）
+58,ChainSpecSampling,ds-v3-mtp-n1-float32,float32,vector,141.162,0.7645225374731347,14.65392244371715,T_op,,串行 locate 前缀 46.6 µs
+59,ChainSpecSampling,ds-v3-mtp-n3-float32,float32,vector,149.506,0.7218616159645717,13.836936217697374,T_op,,串行 locate 前缀 46.6 µs
+60,ChainSpecSampling,llama-8b-b16-n4-float32,float32,vector,88.104,0.3038124938253247,5.823765161896907,T_op,,串行 locate 前缀 46.6 µs
+61,ChainSpecSampling,llama-8b-b17-n8-float32,float32,vector,83.869,0.33910777231834255,6.501013330288586,T_op,,串行 locate 前缀 46.6 µs
+62,ChainSpecSampling,llama-8b-b64-n4-float32,float32,vector,170.352,0.6285126097412723,12.047906404435373,T_op,,串行 locate 前缀 46.6 µs
+63,ChainSpecSampling,llama2-7b-b256-n1-float32,float32,vector,208.383,0.5127842246949855,9.829904739444286,T_op,,串行 locate 前缀 46.6 µs
+64,ChainSpecSampling,qwen3-235b-eagle-n5-float32,float32,vector,116.922,0.5423983138517466,10.397230632387403,T_op,,串行 locate 前缀 46.6 µs

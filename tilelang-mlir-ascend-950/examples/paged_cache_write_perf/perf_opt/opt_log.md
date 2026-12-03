@@ -566,3 +566,40 @@ the ones most likely to be marked invalid.
 sha256, `msprof_raw_path` = the accepted report's artifact dir). The Stage 4 rows are unchanged
 (append-only); the `final` rows stay the ones the Final Performance Test Data table is
 reconciled against.
+
+## 15. 报告重跑（口径更正）— 2026-12-02
+
+`examples/TileOPs/tileops/reporting/acceptance.py` 中 >100% 带宽 case 的注记已由
+`bandwidth-above-hbm: inputs likely L2-resident across launches (not a defect)` 更正为
+`bandwidth-above-nominal-hbm(1.6): measured counters match model bytes (+-0.02%); mixed read+write peak ~1.75 TB/s, not L2, not a defect`。
+依据：硬件计数器审计 `examples/metrics_audit_perf1/AUDIT_REPORT.md` 证明模型字节精确（+0.02%）、非 L2，
+超出 1.6 TB/s 来自写带宽更高（隐含写 ~2.02 TB/s）。本节只重跑生产报告验证新注记，
+**未改任何 kernel / op / manifest / test / bench**。
+
+- **run_id**：`20261202_083253_016802_PagedKVCacheWriteFwdOp`
+- **path**：`examples/TileOPs/reports/tileops/20261202_083253_016802_PagedKVCacheWriteFwdOp/`
+  （`run.json` / `report.md` / `report.html` / `pytest/` / `artifacts/msprof/`）
+- **command**：`TILEOPS_TASK_DIR=examples/paged_cache_write TMPDIR=/workspace python -m tileops.reporting.cli run --op PagedKVCacheWriteFwdOp --prof-mode msprof --pytest-arg=-k --pytest-arg=cache_write`（平台 env `env-950pr.sh`）
+- **status**：**passed**；correctness 15/15；`invalid_acceptance=0`、`invalid_profile=0`；warnings 为空
+- **measured artifact**：`examples/TileOPs/tileops/kernels/attention/paged_cache_write/paged_cache_write_kernel/perf_opt/_paged_cache_write_kernel.py`
+  sha256 `445b0af62bf8e44643f8fc9284c423f8508885824b517f184e53e23929cf43ed`
+  （注意：这是集成包当前的 round-3 版本；本任务 `perf_opt/PagedKVCacheWriteFwdOp.py` 的 Stage 4 最终版为
+  sha256 `99a43c…`。集成包文件在 2026-12-02 04:05 由本任务之外的进程更新过，本次只读测量当前生产文件，未改动它。）
+
+| case | workload_id | t_op_us | achieved_tbps | MBU | notes |
+|---|---|---:|---:|---:|---|
+| llama-8b-decode-bf16 | `llama-8b-decode-bfloat16-bfloat16` | 2.404 | 0.2183 | 13.64% | latency-bound note |
+| llama-8b-decode-fp16 | `llama-8b-decode-float16-float16` | 2.593 | 0.2024 | 12.65% | latency-bound note |
+| llama-8b-prefill-bf16 | `llama-8b-prefill-bfloat16-bfloat16` | 42.961 | 1.5636 | **97.73%** | 未达 101% 注记阈值 |
+| qwen3-235b-fp8-bf16 | `qwen3-235b-fp8-bfloat16-float8_e4m3fn` | 14.333 | 0.8802 | 55.01% | memory-bound MFU cap note |
+| gpt-oss-120b-bf16 | `gpt-oss-120b-bfloat16-bfloat16` | 4.817 | 0.2181 | 13.63% | — |
+| odd-tokens-and-page-fp16 | `odd-tokens-and-page-float16-float16` | 2.158 | 0.00335 | 0.21% | latency-bound note |
+| qwen3-235b-fp8-fp16 | `qwen3-235b-fp8-fp16-float16-float8_e4m3fn` | 5.435 | 0.5803 | 36.27% | memory-bound MFU cap note |
+
+- **新注记命中**：**本算子本次无 case 命中**。最高带宽 case `llama-8b-prefill` 为 1.5636 TB/s（MBU 97.73%），
+  低于 acceptance 的 `> peak_bw * 1.01`（>1.616 TB/s）阈值；`run.json` 中 `L2-resident` 出现 **0** 次。
+- 新注记文案的实机验证见 SSD 任务：`examples/ssd_chunk_coupling_perf5/perf_opt/opt_log.md` §9
+  （`mamba2-grouped-prefill` 1.7476 TB/s / MBU 109.23%，命中 `bandwidth-above-nominal-hbm`）。
+- **口径说明**：本次生产报告测的是集成包当前文件（round-3，445b0a），因此部分 case 与 §14 中
+  以 99a43c 测量的数字不同（prefill 41.834→42.961、gpt-oss 2.194→4.817、qwen3-fp8 13.294→14.333）。
+  该差异来自集成包文件的既有状态，不是本次报告重跑引入的 kernel 改动；本任务按要求未修改 kernel。

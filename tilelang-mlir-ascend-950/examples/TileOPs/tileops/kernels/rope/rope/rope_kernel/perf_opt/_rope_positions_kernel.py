@@ -205,8 +205,24 @@ _BT_SHIFT = 6
 _TILE_ELEMS_ILV = 16384
 _HPC_ELEMS_ILV = 4096
 _STEP_ILV = 6
+# Round 8: the interleaved (GPT-J) path has two compiled row-step variants,
+# selected on the host by the call's token count (same dispatch idea as the
+# 16-bit NeoX `_StepVariantProgram`).  `_STEP_ILV`/`_BT_ILV` are the small-call
+# form (decode: 32 tokens needs the 12 blocks its 6-row span gives); the large
+# form is a 12-row span of 4-row sub-tiles (nsub = num_stages = 3), which is at
+# the read+write HBM floor for the 2048-token prefill (measured 44.7 us vs 51.7
+# for the single 6-row form).  The step-12 form regresses decode-b32 (+21%), so
+# the two ends cannot share one compile-time constant.
+_STEP_ILV_LARGE = 12
+_BT_ILV_LARGE = 4
+_STEP_ILV_TOKENS = 384    # measured crossover (prefill 2048 vs decode 32)
 _HPC_ELEMS_SHIFT = 2560  # column elements one chunk may hold (small-half path)
 _STEP_SHIFT = 18          # rows one block walks (small-half path)
+# Round 8: the small-half (phi-2) path walks 6 rows a sub-tile (nsub = 3) over
+# an 18-row span -> ceil(1000 / 18) = 56 blocks = exactly one vector wave, three
+# `SimdVF` calls per block instead of five.  The pair budget is raised for this
+# path only (the generic budget would cap bt at 4); see opt_log.md round 1.
+_BUDGET_SHIFT = 8
 _TILE_ELEMS_PRE = 32768
 _BT_ROT = 8
 _HPC_ELEMS_PRE = 4096
@@ -380,7 +396,8 @@ def _rope_positions_kernel(
     tvec = _tvec_sel if (_tvec_sel > 1 and half % _tvec_sel == 0) else 1
     rvec = _ROT_VEC if (neox and _ROT_VEC > 1 and half % _ROT_VEC == 0) else 1
 
-    def _program(units_per_block, staged, step_pre=_STEP_PRE):
+    def _program(units_per_block, staged, step_pre=_STEP_PRE,
+                 step_ilv=_STEP_ILV, bt_ilv=_BT_ILV):
         # Rows one block walks: a row block splits into ``nch_q + nch_k`` column
         # chunks, so a geometry with few chunks needs taller blocks to fill the
         # 56 vector cores -- and one with many chunks must keep the blocks small
@@ -398,8 +415,8 @@ def _rope_positions_kernel(
         # change the block count.
         ub_ilv = max(1, _TILE_ELEMS_ILV // cols_max)
         if simd_ilv:
-            step = _STEP_ILV
-            bt = max(1, min(_BT_ILV, ub_ilv, max(budget_rows, 1), step))
+            step = step_ilv
+            bt = max(1, min(bt_ilv, ub_ilv, max(budget_rows, 1), step))
             nsub = max(1, (step + bt - 1) // bt)
             # The block's row span must equal the rows it actually walks: the
             # grid advances by ``step`` while the loop covers ``nsub * bt``.  A
@@ -411,7 +428,7 @@ def _rope_positions_kernel(
             step = bt * nsub
         elif simd_shift:
             step = _STEP_SHIFT
-            bt = max(1, min(_BT_SHIFT, ub_ilv, max(budget_rows, 1), step))
+            bt = max(1, min(_BT_SHIFT, ub_ilv, max(_BUDGET_SHIFT, 1), step))
             nsub = max(1, (step + bt - 1) // bt)
             step = bt * nsub
         elif simd_rot and not wide:
@@ -698,6 +715,21 @@ def _rope_positions_kernel(
                     )
 
         return tilelang.compile(main, target="ascend", out_idx=out_idx)
+
+    if simd_ilv:
+        # The interleaved (GPT-J) path also needs two row-step variants: the
+        # 6-row span keeps the decode block count, the 12-row span is at the
+        # prefill read+write floor.  Both are the same prim_func with two
+        # compile-time constants; the host picks by token count.
+        def _program_ilv(units_per_block, staged):
+            return _StepVariantProgram(
+                small=_program(units_per_block, staged, step_ilv=_STEP_ILV, bt_ilv=_BT_ILV),
+                large=_program(units_per_block, staged, step_ilv=_STEP_ILV_LARGE,
+                               bt_ilv=_BT_ILV_LARGE),
+                threshold=_STEP_ILV_TOKENS,
+            )
+
+        return _program_ilv
 
     if not (simd_rot and not wide):
         # Only the 16-bit NeoX path consumes the row step; every other geometry

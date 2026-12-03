@@ -1,5 +1,15 @@
 # Copyright (c) Huawei Technologies Co., Ltd. 2026. All rights reserved.
-"""Stage 4 (round 2) candidate R6: R3 with the histogram window flattened (1-D copy).
+"""Stage 4 (round 6) candidate r6_t1024: instruction-density widening of the
+histogram / align / placement lane width (128 -> 1024, dispatched by numel).
+
+Parent = deployed sha 3dc5d1a0 (= r5_m7).  Only `threads` changes; the
+arithmetic, the grid plan and the route->slot assignment order are the parent's.
+
+Original header (r5_m7): r5_m6 + raise g_align so rpc<=4 (bounds the serialised cursor store walk).
+
+Parent = deployed sha 437bc89a (unchanged elsewhere).
+
+Stage 4 (round 2) candidate R6: R3 with the histogram window flattened (1-D copy).
 
 Parent: ``_base_module.py`` (= the current best, ``MoEPermuteAlignFwdOp.py``,
 kimi-k2-t4096 29.7 us).  One main optimization point:
@@ -44,7 +54,27 @@ import tilelang.ascend.language as T
 
 FILL_TILE = 2048  # sentinel tile, in int32 elements per bulk store
 VECTOR_CORES = 56  # physical Vector cores of Ascend950PR_9579
-_THREADS = 128  # SIMT lane width of the histogram and placement launches
+_THREADS = 128  # SIMT lane width of the small-batch launch (unchanged)
+# Instruction-density sweep (one lever: the SIMT lane width).  `T.Parallel(n)`
+# under `threads=T` unrolls into `ceil(n/T)` vector instructions, each followed
+# by a barrier; the histogram body and the placement walk are `ceil(tpc/T)`
+# deep (tpc = routes per core), so widening the lane count shortens both the
+# instruction count and the barrier count.  Measured sweep on the deployed
+# sha 3dc5d1a0 (kimi-k2-t4096 total / kimi-k2-t512 total):
+#   T=128  18.494 / 11.967      T=256  18.070 /  -
+#   T=512  17.669 / 11.548      T=1024 17.138 / 11.346   <- sweet spot
+#   T=2048 17.353 / 11.563  (back edge)
+# The small geometries (numel < 1024, i.e. t1/t32) have `ceil(tpc/T) == 1`
+# already, so a wider lane form has nothing to unroll and only idles lanes:
+# they keep 128.  Lane width is a build-time constant, so every arm is bitwise
+# identical (the arithmetic and the route->slot assignment order are unchanged).
+_THREADS_WIDE = 1024  # SIMT lane width of the histogram and placement launches
+_WIDE_MIN_NUMEL = 1024  # below this ceil(tpc/T) is already 1: keep _THREADS
+
+
+def _threads_for(numel):
+    """Lane width of the histogram / align / placement launches for a geometry."""
+    return _THREADS_WIDE if numel >= _WIDE_MIN_NUMEL else _THREADS
 _UB_PARTIAL_BUDGET = 96 * 1024  # UB bytes the whole per-core histogram may take
 _BULK_MERGE_MIN_CORES = 16  # merge the histogram window in one descriptor
 
@@ -97,6 +127,14 @@ def _align_plan(numel, E, B):
     g_align = max(
         1, min(VECTOR_CORES, (geo["P"] + _FILL_TARGET_ENTRIES - 1) // _FILL_TARGET_ENTRIES)
     )
+    # The per-core cursor store walks `rpc` rows with a *runtime* UB row index;
+    # each such access serialises, so cost grows with rpc even though the rows are
+    # only `rpc` of them (measured +~0.5 us per extra row at g_place=56).  Cap
+    # rpc at 4 by raising the align grid; the extra blocks only re-read the
+    # histogram window, whose cost is small next to the serialised store walk.
+    g_align = min(
+        VECTOR_CORES, max(g_align, (g_place + 3) // 4)
+    )
     g_fill = max(1, min(VECTOR_CORES, (geo["P"] + _FILL_TARGET_ENTRIES - 1) // _FILL_TARGET_ENTRIES))
     grid = max(g_place, g_fill)
     return g_align, g_place, e_pad, grid
@@ -131,8 +169,9 @@ def _compile_hist_fill(numel, E, B, g_place, grid):
     _, e_pad, tpc = _fused_plan(numel, E, B)
     geo = _geometry(numel, E, B)
     p_total = geo["P"]
-    rounds = (tpc + _THREADS - 1) // _THREADS
-    n_clear = max(1, (e_pad + _THREADS - 1) // _THREADS)
+    thr = _threads_for(numel)
+    rounds = (tpc + thr - 1) // thr
+    n_clear = max(1, (e_pad + thr - 1) // thr)
     share = (p_total + grid - 1) // grid
     n_fill = (share + FILL_TILE - 1) // FILL_TILE
 
@@ -146,7 +185,18 @@ def _compile_hist_fill(numel, E, B, g_place, grid):
             s_fill = T.alloc_shared((FILL_TILE,), "int32")
             s_hist = T.alloc_shared((e_pad,), "int32")
 
-            T.fill(s_fill, numel)
+            # r1_m1: `T.fill` has no ascend codegen handler in the selected
+            # toolchain (no `tl.tileop.fill` lowering) and falls back to a
+            # per-element scalar loop.  Measured cost: ~4.0 us of aiv_scalar_time
+            # per block, constant across all 12 manifest workloads (block count
+            # 2..56, E_pad 128..384, numel 8..32768) -- launch 1's dominant term.
+            # Fill the sentinel tile in the SIMT lane form this launch already
+            # uses; FILL_TILE is a multiple of thr so the bounds are static
+            # and no lane guard is needed.
+            with T.SimtVF(threads=thr):
+                for k in T.serial(FILL_TILE // thr):
+                    for j in T.Parallel(thr):
+                        s_fill[k * thr + j] = numel
             for t in T.serial(n_fill):
                 off = gid * share + t * FILL_TILE
                 n = T.min(FILL_TILE, T.min((gid + 1) * share, p_total) - off)
@@ -158,16 +208,16 @@ def _compile_hist_fill(numel, E, B, g_place, grid):
             # vec ratio 0.81 -> 0.03, launch 4.3 -> 8.9 us).  The extra fill-only
             # blocks (gid >= g_place) exit through the `idx < numel` bound instead,
             # and only the per-core store is guarded.
-            with T.SimtVF(threads=_THREADS):
+            with T.SimtVF(threads=thr):
                 eid = T.alloc_local([1], "int32")
                 for k in T.serial(n_clear):
-                    for j in T.Parallel(_THREADS):
-                        if k * _THREADS + j < e_pad:
-                            s_hist[k * _THREADS + j] = 0
+                    for j in T.Parallel(thr):
+                        if k * thr + j < e_pad:
+                            s_hist[k * thr + j] = 0
                 for r in T.serial(rounds):
-                    for j in T.Parallel(_THREADS):
-                        idx = gid * tpc + r * _THREADS + j
-                        if r * _THREADS + j < tpc and idx < numel:
+                    for j in T.Parallel(thr):
+                        idx = gid * tpc + r * thr + j
+                        if r * thr + j < tpc and idx < numel:
                             eid[0] = flat[idx]
                             if eid[0] < E:
                                 T.atomic_add(s_hist[eid[0]], T.int32(1))
@@ -190,7 +240,8 @@ def _compile_align_split(numel, E, B, g_align, g_place, fused):
     e_lanes = _align_up(max(epc, 1), 64)
     rpc = (g_place + g_align - 1) // g_align     # cursor rows per align core
     tpc = (numel + g_place - 1) // g_place
-    rounds = (tpc + _THREADS - 1) // _THREADS
+    thr = _threads_for(numel)
+    rounds = (tpc + thr - 1) // thr
 
     @T.prim_func
     def main(
@@ -222,11 +273,19 @@ def _compile_align_split(numel, E, B, g_align, g_place, fused):
             # offset and the adds pipeline.
             with T.SimtVF(threads=e_pad):
                 for e in T.Parallel(e_pad):
-                    tot = T.alloc_local([1], "int32")
-                    tot[0] = 0
-                    for r in range(g_place):
+                    # 4 independent accumulator chains: the plain single-accumulator
+                    # loop is a 56-deep dependent add chain per lane and measures
+                    # ~2.5 us at g_place=56 (dependency latency, not bandwidth).
+                    tot = T.alloc_local([4], "int32")
+                    for k in range(4):
+                        tot[k] = 0
+                    nfull = g_place // 4
+                    for r in range(nfull):
+                        for k in range(4):
+                            tot[k] = tot[k] + s_all[(r * 4 + k) * e_pad + e]
+                    for r in range(nfull * 4, g_place):
                         tot[0] = tot[0] + s_all[r * e_pad + e]
-                    s_cnt[e] = tot[0]
+                    s_cnt[e] = (tot[0] + tot[1]) + (tot[2] + tot[3])
 
             with T.SimtVF(threads=e_pad):
                 for e in T.Parallel(e_pad):
@@ -290,12 +349,31 @@ def _compile_align_split(numel, E, B, g_align, g_place, fused):
             r_hi = T.min(g_place, r_lo + rpc)
             with T.SimtVF(threads=e_pad):
                 for e in T.Parallel(e_pad):
+                    # The running sum used to be one dependent add chain over all
+                    # g_place rows with a runtime predicate per row (measured
+                    # ~3.3us at g_place=56).  Split it: an ILP-4, branch-free,
+                    # build-time-indexed prefix over [0, r_lo), then only the
+                    # rpc owned rows (build-time count) carry the serial store.
+                    # r_lo = a * rpc, so the rows split into rpc-sized groups and
+                    # the boundary is exactly a group boundary: sum each group
+                    # (build-time indices, pipelined adds), then keep it with ONE
+                    # predicate per group instead of one per row.  The per-row
+                    # mask was the whole cost of this loop (~1.7 us at g_place=56).
                     run = T.alloc_local([1], "int32")
                     run[0] = 0
-                    for r in range(g_place):
-                        if r >= r_lo and r < r_hi:
-                            cursor[r * e_pad + e] = s_pref[e] + run[0]
-                        run[0] = run[0] + s_all[r * e_pad + e]
+                    ngrp = (g_place + rpc - 1) // rpc
+                    for k in range(ngrp):
+                        gsum = T.alloc_local([1], "int32")
+                        gsum[0] = 0
+                        for j in range(rpc):
+                            row = k * rpc + j
+                            if row < g_place:
+                                gsum[0] = gsum[0] + s_all[row * e_pad + e]
+                        run[0] = run[0] + T.if_then_else(k < a, gsum[0], 0)
+                    for j in range(rpc):
+                        if r_lo + j < g_place:
+                            cursor[(r_lo + j) * e_pad + e] = s_pref[e] + run[0]
+                            run[0] = run[0] + s_all[(r_lo + j) * e_pad + e]
 
             # expert_ids past the padded length name no expert
             blk0 = a * blkpc
@@ -322,13 +400,13 @@ def _compile_align_split(numel, E, B, g_align, g_place, fused):
                 with T.SimtVF(threads=e_pad):
                     for e in T.Parallel(e_pad):
                         s_cur[e] = s_pref[e]
-                with T.SimtVF(threads=_THREADS):
+                with T.SimtVF(threads=thr):
                     eid = T.alloc_local([1], "int32")
                     slot = T.alloc_local([1], "int32")
                     if a == 0:
                         for r in T.serial(rounds):
-                            for j in T.Parallel(_THREADS):
-                                idx = r * _THREADS + j
+                            for j in T.Parallel(thr):
+                                idx = r * thr + j
                                 if idx < numel:
                                     eid[0] = flat[idx]
                                     if eid[0] < E:
@@ -350,9 +428,10 @@ class _Noop:
 @functools.lru_cache(maxsize=None)
 def _compile_place_flat(numel, E, B, g_place):
     tpc = (numel + g_place - 1) // g_place
-    rounds = (tpc + _THREADS - 1) // _THREADS
+    thr = _threads_for(numel)
+    rounds = (tpc + thr - 1) // thr
     _, e_pad, _ = _fused_plan(numel, E, B)
-    n_load = _align_up(max(e_pad, 1), _THREADS) // _THREADS
+    n_load = _align_up(max(e_pad, 1), thr) // thr
 
     @T.prim_func
     def main(
@@ -360,19 +439,19 @@ def _compile_place_flat(numel, E, B, g_place):
         sorted_token_ids: T.Tensor((numel + (E + 1) * (B - 1),), "int32"),
         cursor: T.Tensor((g_place * e_pad,), "int32"),
     ):
-        with T.Kernel(g_place) as a, T.SimtVF(threads=_THREADS):
+        with T.Kernel(g_place) as a, T.SimtVF(threads=thr):
             s_cur = T.alloc_shared((e_pad,), "int32")
             eid = T.alloc_local([1], "int32")
             slot = T.alloc_local([1], "int32")
 
             for k in T.serial(n_load):
-                for j in T.Parallel(_THREADS):
-                    if k * _THREADS + j < e_pad:
-                        s_cur[k * _THREADS + j] = cursor[a * e_pad + k * _THREADS + j]
+                for j in T.Parallel(thr):
+                    if k * thr + j < e_pad:
+                        s_cur[k * thr + j] = cursor[a * e_pad + k * thr + j]
             for r in T.serial(rounds):
-                for j in T.Parallel(_THREADS):
-                    idx = a * tpc + r * _THREADS + j
-                    if r * _THREADS + j < tpc and idx < numel:
+                for j in T.Parallel(thr):
+                    idx = a * tpc + r * thr + j
+                    if r * thr + j < tpc and idx < numel:
                         eid[0] = flat[idx]
                         if eid[0] < E:
                             slot[0] = T.atomic_add(

@@ -1,0 +1,46 @@
+--- TileOPs/tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel/perf_opt/_bwd_kernel.py	2026-12-01 03:39:56.337188809 +0000
++++ mla_varlen_bwd_perf7/perf_opt/MLAVarlenBwdOp.py	2026-12-03 01:57:55.375976781 +0000
+@@ -690,8 +690,10 @@
+         T.copy(kT_s, b_hi)
+         T.gemm(a_t, b_hi, dq_c, transpose_A=True, transpose_B=True, clear_accum=True)
+         # dQ accumulates across cores -> hardware store-atomic into fp32.
++        # (task perf7) rank-2 strided atomic on the in-kernel (T_q, H*D) view of
++        # the same buffer; layout and bytes unchanged (zero-copy view).
+         T.set_atomic("add", "float32")
+-        T.copy(dq_c, dq_acc[qoff_p : qoff_p + _BM, h, :])
++        T.copy(dq_c, dq_acc[qoff_p : qoff_p + _BM, h * dim_qk : (h + 1) * dim_qk])
+         T.set_atomic_none()
+ 
+     @T.prim_func
+@@ -704,7 +706,7 @@
+         delta: T.Tensor((heads, total_q), "float32"),  # type: ignore
+         cu_q: T.Tensor((batch + 1,), "int32"),  # type: ignore
+         cu_kv: T.Tensor((batch + 1,), "int32"),  # type: ignore
+-        dq_acc: T.Tensor((total_q, heads, dim_qk), "float32"),  # type: ignore
++        dq_acc: T.Tensor((total_q, heads * dim_qk), "float32"),  # type: ignore
+         dk: T.Tensor((total_kv, heads, dim_qk), dt),  # type: ignore
+         dv: T.Tensor((total_kv, heads, dim_v), dt),  # type: ignore
+         h_off: T.Tensor((1,), "int32"),  # type: ignore  -- run-time head origin
+@@ -939,9 +941,19 @@
+     # Metadata of *this* artifact, read back by
+     # ``assert_launch_consistency`` (DESIGN.md 5.6 g (3)): the grid the
+     # host plans and the grid this program really launches must agree.
+-    fn.head_slab = head_slab
+-    fn.block_n = block_n
+-    return fn
++    # (task perf7) Host adapter: the public contract keeps the packed 3-D
++    # ``(T_q, H, D)`` accumulator; the compiled program addresses the same
++    # storage as the rank-2 ``(T_q, H*D)`` view.  ``reshape`` is zero-copy.
++    def _run(*args):
++        q, k, v, dout, lse, delta, cu_q, cu_kv, dq_acc, dk, dv, h_off = args
++        return fn(q, k, v, dout, lse, delta, cu_q, cu_kv,
++                  dq_acc.reshape(-1, heads * dim_qk), dk, dv, h_off)
++
++    _run.head_slab = head_slab
++    _run.block_n = block_n
++    _run.get_kernel_source = fn.get_kernel_source
++    _run._compiled = fn
++    return _run
+ 
+ 
+ def _launch(batch, heads, dim_qk, dim_v, is_causal, scale, dtype, a2_fast=True,

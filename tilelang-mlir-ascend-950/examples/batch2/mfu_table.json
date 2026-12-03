@@ -5,11 +5,17 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 71.949997,
-  "t_op_us": 3132.877,
+  "reported_us": 72.174004,
+  "t_op_us": 3168.374,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
-  "breakdown_us": {},
+  "breakdown_us": {
+   "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.147,
+   "ZerosLike_4_BYTES_high_performance_1": 47.074001,
+   "_bwd_main_kernel": 2894.583984,
+   "_delta_main_kernel": 72.174004,
+   "_dq_land_main_kernel": 150.395004
+  },
   "flops": 504235524096,
   "bytes": 504102912,
   "ai": 1000.2630655226209,
@@ -20,11 +26,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 160.94967230128893,
-  "mfu_pct": 42.57927838658437,
+  "achieved_tflops": 159.14646604536753,
+  "mfu_pct": 42.10223969454167,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.1609073431269757,
-  "mu_pct": 10.05670894543598,
+  "achieved_tbps": 0.1591046111076951,
+  "mu_pct": 9.944038194230943,
   "note": "report-underreports"
  },
  {
@@ -33,11 +39,17 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 207.231995,
-  "t_op_us": 10412.464,
+  "reported_us": 207.188004,
+  "t_op_us": 9998.575,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
-  "breakdown_us": {},
+  "breakdown_us": {
+   "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.652,
+   "ZerosLike_4_BYTES_high_performance_1": 207.188004,
+   "_bwd_main_kernel": 9199.704102,
+   "_delta_main_kernel": 186.732986,
+   "_dq_land_main_kernel": 400.297974
+  },
   "flops": 1792646840320,
   "bytes": 1344274432,
   "ai": 1333.5423166926678,
@@ -48,11 +60,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 172.1635630431839,
-  "mfu_pct": 45.54591614899045,
+  "achieved_tflops": 179.29023170670268,
+  "mfu_pct": 47.43127822928643,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.12910243708663746,
-  "mu_pct": 8.06890231791484,
+  "achieved_tbps": 0.13444660095328828,
+  "mu_pct": 8.402912559580518,
   "note": "report-underreports"
  },
  {
@@ -61,11 +73,17 @@
   "dtype": "float16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 207.763,
-  "t_op_us": 10409.367,
+  "reported_us": 208.718002,
+  "t_op_us": 9998.585,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
-  "breakdown_us": {},
+  "breakdown_us": {
+   "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 5.109999999999999,
+   "ZerosLike_4_BYTES_high_performance_1": 208.718002,
+   "_bwd_main_kernel": 9198.552734,
+   "_delta_main_kernel": 186.292007,
+   "_dq_land_main_kernel": 399.911987
+  },
   "flops": 1792646840320,
   "bytes": 1344274432,
   "ai": 1333.5423166926678,
@@ -76,11 +94,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 172.2147808488647,
-  "mfu_pct": 45.559465833032995,
+  "achieved_tflops": 179.29005841609748,
+  "mfu_pct": 47.431232385210976,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.12914084442102775,
-  "mu_pct": 8.071302776314234,
+  "achieved_tbps": 0.13444647100570203,
+  "mu_pct": 8.402904437856376,
   "note": "report-underreports"
  },
  {
@@ -89,11 +107,17 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 955.367004,
-  "t_op_us": 74315.115,
+  "reported_us": 959.140991,
+  "t_op_us": 74440.74,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
-  "breakdown_us": {},
+  "breakdown_us": {
+   "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.349,
+   "ZerosLike_4_BYTES_high_performance_1": 959.140991,
+   "_bwd_main_kernel": 71159.09375,
+   "_delta_main_kernel": 716.078003,
+   "_dq_land_main_kernel": 1602.078003
+  },
   "flops": 14338887778304,
   "bytes": 5377097728,
   "ai": 2666.6593213728547,
@@ -104,11 +128,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 192.947125875319,
-  "mfu_pct": 51.04421319452884,
+  "achieved_tflops": 192.6215111112174,
+  "mfu_pct": 50.95807172254429,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.07235537150504309,
-  "mu_pct": 4.5222107190651935,
+  "achieved_tbps": 0.07223326563216616,
+  "mu_pct": 4.5145791020103845,
   "note": "report-underreports"
  },
  {
@@ -117,11 +141,17 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 205.956985,
-  "t_op_us": 18217.068,
+  "reported_us": 206.154007,
+  "t_op_us": 18214.118,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
-  "breakdown_us": {},
+  "breakdown_us": {
+   "Range_b2cb2b97546bcd85efbca38148de9ae1_high_performance_1001": 4.5760000000000005,
+   "ZerosLike_4_BYTES_high_performance_1": 206.154007,
+   "_bwd_main_kernel": 17412.664062,
+   "_delta_main_kernel": 187.923996,
+   "_dq_land_main_kernel": 402.799988
+  },
   "flops": 3584721944576,
   "bytes": 1344274432,
   "ai": 2666.6593213728547,
@@ -132,11 +162,11 @@
    "D_qk=192 (params.dim_qk)",
    "D_v=128 (params.dim_v)"
   ],
-  "achieved_tflops": 196.77820692408184,
-  "mfu_pct": 52.057726699492555,
+  "achieved_tflops": 196.8100752474024,
+  "mfu_pct": 52.06615747285778,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.07379203085558604,
-  "mu_pct": 4.612001928474127,
+  "achieved_tbps": 0.07380398150974915,
+  "mu_pct": 4.612748844359322,
   "note": "report-underreports"
  },
  {
@@ -329,12 +359,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 7.044,
-  "t_op_us": 11.207,
+  "reported_us": 4.151,
+  "t_op_us": 6.232,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 11.207
+   "main_kernel": 6.231999999999999
   },
   "flops": 0,
   "bytes": 65848,
@@ -343,8 +373,8 @@
    "topk_ids_shape=[1, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.005875613455875793,
-  "mu_pct": 0.36722584099223704
+  "achieved_tbps": 0.010566110397946088,
+  "mu_pct": 0.6603818998716304
  },
  {
   "operator": "MoEPermuteAlignFwdOp",
@@ -352,12 +382,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 6.776,
-  "t_op_us": 11.428,
+  "reported_us": 4.349,
+  "t_op_us": 6.31,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 11.428
+   "main_kernel": 6.3100000000000005
   },
   "flops": 0,
   "bytes": 67844,
@@ -366,8 +396,8 @@
    "topk_ids_shape=[32, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.005936646832341618,
-  "mu_pct": 0.3710404270213511
+  "achieved_tbps": 0.010751822503961964,
+  "mu_pct": 0.6719889064976227
  },
  {
   "operator": "MoEPermuteAlignFwdOp",
@@ -375,12 +405,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 9.459,
-  "t_op_us": 26.34,
+  "reported_us": 6.401,
+  "t_op_us": 18.053,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 26.34
+   "main_kernel": 18.053
   },
   "flops": 0,
   "bytes": 329972,
@@ -389,8 +419,8 @@
    "topk_ids_shape=[4096, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.012527410782080486,
-  "mu_pct": 0.7829631738800303,
+  "achieved_tbps": 0.018277959341937627,
+  "mu_pct": 1.1423724588711017,
   "note": "report-underreports"
  },
  {
@@ -399,12 +429,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 5.435,
-  "t_op_us": 17.203,
+  "reported_us": 3.783,
+  "t_op_us": 12.178,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 17.203
+   "main_kernel": 12.178
   },
   "flops": 0,
   "bytes": 98804,
@@ -413,8 +443,8 @@
    "topk_ids_shape=[512, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.005743416845898972,
-  "mu_pct": 0.35896355286868575,
+  "achieved_tbps": 0.008113319100016423,
+  "mu_pct": 0.5070824437510264,
   "note": "report-underreports"
  },
  {
@@ -423,12 +453,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 6.976,
-  "t_op_us": 11.491,
+  "reported_us": 4.68,
+  "t_op_us": 6.943,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 11.491
+   "main_kernel": 6.943
   },
   "flops": 0,
   "bytes": 98608,
@@ -437,8 +467,8 @@
    "topk_ids_shape=[1, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.0085813245148377,
-  "mu_pct": 0.5363327821773561
+  "achieved_tbps": 0.014202506121273226,
+  "mu_pct": 0.8876566325795766
  },
  {
   "operator": "MoEPermuteAlignFwdOp",
@@ -446,12 +476,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 7.055,
-  "t_op_us": 11.978,
+  "reported_us": 4.561,
+  "t_op_us": 6.637,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 11.978
+   "main_kernel": 6.6370000000000005
   },
   "flops": 0,
   "bytes": 100604,
@@ -460,8 +490,8 @@
    "topk_ids_shape=[32, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.008399064952412758,
-  "mu_pct": 0.5249415595257974
+  "achieved_tbps": 0.015158053337351214,
+  "mu_pct": 0.9473783335844508
  },
  {
   "operator": "MoEPermuteAlignFwdOp",
@@ -469,12 +499,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 9.593,
-  "t_op_us": 27.34,
+  "reported_us": 6.793,
+  "t_op_us": 18.275,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 27.34
+   "main_kernel": 18.275000000000002
   },
   "flops": 0,
   "bytes": 362732,
@@ -483,8 +513,8 @@
    "topk_ids_shape=[4096, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.013267446964155084,
-  "mu_pct": 0.8292154352596928,
+  "achieved_tbps": 0.019848536251709986,
+  "mu_pct": 1.2405335157318742,
   "note": "report-underreports"
  },
  {
@@ -493,12 +523,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 5.264,
-  "t_op_us": 17.195,
+  "reported_us": 3.812,
+  "t_op_us": 12.189,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 17.195
+   "main_kernel": 12.189
   },
   "flops": 0,
   "bytes": 131564,
@@ -507,8 +537,8 @@
    "topk_ids_shape=[512, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.007651293980808375,
-  "mu_pct": 0.4782058738005234,
+  "achieved_tbps": 0.010793666420543113,
+  "mu_pct": 0.6746041512839446,
   "note": "report-underreports"
  },
  {
@@ -517,12 +547,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 6.474,
-  "t_op_us": 10.079,
+  "reported_us": 3.651,
+  "t_op_us": 5.585,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 10.079
+   "main_kernel": 5.585
   },
   "flops": 0,
   "bytes": 33088,
@@ -531,8 +561,8 @@
    "topk_ids_shape=[1, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.003282865363627344,
-  "mu_pct": 0.205179085226709
+  "achieved_tbps": 0.005924440465532677,
+  "mu_pct": 0.37027752909579226
  },
  {
   "operator": "MoEPermuteAlignFwdOp",
@@ -540,12 +570,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 6.522,
-  "t_op_us": 10.51,
+  "reported_us": 4.141,
+  "t_op_us": 6.304,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 10.51
+   "main_kernel": 6.304
   },
   "flops": 0,
   "bytes": 35084,
@@ -554,8 +584,8 @@
    "topk_ids_shape=[32, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.0033381541389153188,
-  "mu_pct": 0.2086346336822074
+  "achieved_tbps": 0.005565355329949239,
+  "mu_pct": 0.3478347081218274
  },
  {
   "operator": "MoEPermuteAlignFwdOp",
@@ -563,12 +593,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 9.567,
-  "t_op_us": 25.382,
+  "reported_us": 6.349,
+  "t_op_us": 17.205,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 25.382
+   "main_kernel": 17.205
   },
   "flops": 0,
   "bytes": 297212,
@@ -577,8 +607,8 @@
    "topk_ids_shape=[4096, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.011709557954455914,
-  "mu_pct": 0.7318473721534946,
+  "achieved_tbps": 0.01727474571345539,
+  "mu_pct": 1.0796716070909618,
   "note": "report-underreports"
  },
  {
@@ -587,12 +617,12 @@
   "dtype": "int32",
   "unit": "vector",
   "unit_peak_tflops": 11.0,
-  "reported_us": 5.385,
-  "t_op_us": 16.827,
+  "reported_us": 3.264,
+  "t_op_us": 11.774,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 16.826999999999998
+   "main_kernel": 11.774000000000001
   },
   "flops": 0,
   "bytes": 66044,
@@ -601,8 +631,8 @@
    "topk_ids_shape=[512, 8] (report `shape` is the routed-id matrix [T, K])",
    "index_bytes=4 (int32 index traffic)"
   ],
-  "achieved_tbps": 0.003924882629107982,
-  "mu_pct": 0.24530516431924887,
+  "achieved_tbps": 0.005609308646169525,
+  "mu_pct": 0.3505817903855953,
   "note": "report-underreports"
  },
  {
@@ -611,13 +641,13 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 175.281998,
-  "t_op_us": 531.982,
+  "reported_us": 175.647003,
+  "t_op_us": 530.069,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gemm_nt_kernel": 528.482987,
-   "silu_mul_kernel": 3.499
+   "gemm_nt_kernel": 526.68399,
+   "silu_mul_kernel": 3.385
   },
   "flops": 792834048,
   "bytes": 792752128,
@@ -627,11 +657,11 @@
    "H=7168 (hidden_states_shape[1])",
    "S=18432 (w_down_shape[1])"
   ],
-  "achieved_tflops": 1.4903400253663102,
-  "mfu_pct": 0.39426984798050535,
+  "achieved_tflops": 1.495718600705165,
+  "mfu_pct": 0.3956927515093029,
   "mfu_ceiling_pct": 0.423324163474931,
-  "achieved_tbps": 1.490186035189947,
-  "mu_pct": 93.13662719937167,
+  "achieved_tbps": 1.4955640547846425,
+  "mu_pct": 93.47275342404015,
   "note": "report-underreports"
  },
  {
@@ -640,13 +670,13 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 24.233,
-  "t_op_us": 37.256,
+  "reported_us": 24.32,
+  "t_op_us": 38.266,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gate_up_fused_kernel": 24.233,
-   "gemm_nt_kernel": 13.023
+   "gate_up_fused_kernel": 24.32,
+   "gemm_nt_kernel": 13.946
   },
   "flops": 1510244352,
   "bytes": 47841280,
@@ -656,11 +686,11 @@
    "H=5120 (hidden_states_shape[1])",
    "S=1536 (w_down_shape[1])"
   ],
-  "achieved_tflops": 40.536943096414,
-  "mfu_pct": 10.724059020215343,
+  "achieved_tflops": 39.46700339727173,
+  "mfu_pct": 10.441006189754427,
   "mfu_ceiling_pct": 13.362035225048924,
-  "achieved_tbps": 1.284122825853554,
-  "mu_pct": 80.25767661584712
+  "achieved_tbps": 1.2502294465060368,
+  "mu_pct": 78.1393404066273
  },
  {
   "operator": "SharedExpertMLPFwdOp",
@@ -668,13 +698,13 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 43.754002,
-  "t_op_us": 64.639,
+  "reported_us": 43.806999,
+  "t_op_us": 64.654,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gate_up_fused_kernel": 43.754002,
-   "gemm_nt_kernel": 20.885
+   "gate_up_fused_kernel": 43.806999,
+   "gemm_nt_kernel": 20.847
   },
   "flops": 2818965504,
   "bytes": 88997888,
@@ -684,11 +714,11 @@
    "H=7168 (hidden_states_shape[1])",
    "S=2048 (w_down_shape[1])"
   ],
-  "achieved_tflops": 43.6109069877038,
-  "mfu_pct": 11.537276980874022,
+  "achieved_tflops": 43.60079109723747,
+  "mfu_pct": 11.534600819374992,
   "mfu_ceiling_pct": 13.407204806321154,
-  "achieved_tbps": 1.3768450199772575,
-  "mu_pct": 86.0528137485786
+  "achieved_tbps": 1.3765256500220506,
+  "mu_pct": 86.03285312637816
  },
  {
   "operator": "SharedExpertMLPFwdOp",
@@ -696,13 +726,13 @@
   "dtype": "float16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 43.480999,
-  "t_op_us": 65.495,
+  "reported_us": 43.787998,
+  "t_op_us": 64.593,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gate_up_fused_kernel": 43.480999,
-   "gemm_nt_kernel": 22.014
+   "gate_up_fused_kernel": 43.787998,
+   "gemm_nt_kernel": 20.805
   },
   "flops": 2818965504,
   "bytes": 88997888,
@@ -712,11 +742,11 @@
    "H=7168 (hidden_states_shape[1])",
    "S=2048 (w_down_shape[1])"
   ],
-  "achieved_tflops": 43.04092750654138,
-  "mfu_pct": 11.38648875834428,
+  "achieved_tflops": 43.64196726090962,
+  "mfu_pct": 11.545493984367623,
   "mfu_ceiling_pct": 13.407204806321154,
-  "achieved_tbps": 1.3588501314428605,
-  "mu_pct": 84.92813321517879
+  "achieved_tbps": 1.3778256274774554,
+  "mu_pct": 86.11410171734096
  },
  {
   "operator": "SharedExpertMLPFwdOp",
@@ -724,13 +754,13 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 745.932983,
-  "t_op_us": 1116.813,
+  "reported_us": 703.417969,
+  "t_op_us": 1057.541,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gate_up_fused_kernel": 745.932983,
-   "gemm_nt_kernel": 370.880005
+   "gate_up_fused_kernel": 703.417969,
+   "gemm_nt_kernel": 354.123016
   },
   "flops": 360827584512,
   "bytes": 205520896,
@@ -740,11 +770,11 @@
    "H=7168 (hidden_states_shape[1])",
    "S=2048 (w_down_shape[1])"
   ],
-  "achieved_tflops": 323.0868447887355,
-  "mfu_pct": 85.47271026157024,
+  "achieved_tflops": 341.19489422152276,
+  "mfu_pct": 90.26319952950338,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.18402445011679966,
-  "mu_pct": 11.501528132299978
+  "achieved_tbps": 0.1943384690665204,
+  "mu_pct": 12.146154316657524
  },
  {
   "operator": "SharedExpertMLPFwdOp",
@@ -752,13 +782,13 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 807.964966,
-  "t_op_us": 1176.064,
+  "reported_us": 769.05603,
+  "t_op_us": 1135.307,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "gate_up_fused_kernel": 807.964966,
-   "gemm_nt_kernel": 368.098999
+   "gate_up_fused_kernel": 769.05603,
+   "gemm_nt_kernel": 366.251007
   },
   "flops": 405931032576,
   "bytes": 807403520,
@@ -768,11 +798,11 @@
    "H=7168 (hidden_states_shape[1])",
    "S=18432 (w_down_shape[1])"
   ],
-  "achieved_tflops": 345.1606754875786,
-  "mfu_pct": 91.31234801258694,
+  "achieved_tflops": 357.5517629562619,
+  "mfu_pct": 94.59041348049256,
   "mfu_ceiling_pct": 100.0,
-  "achieved_tbps": 0.6865302772881064,
-  "mu_pct": 42.90814233050665
+  "achieved_tbps": 0.7111763546657204,
+  "mu_pct": 44.448522166607525
  },
  {
   "operator": "EngramGateConvFwdOp",
@@ -888,12 +918,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 4.865,
-  "t_op_us": 4.865,
+  "reported_us": 2.749,
+  "t_op_us": 2.749,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_16bit_kernel": 4.865
+   "_16bit_kernel": 2.749
   },
   "flops": 0,
   "bytes": 1050624,
@@ -904,8 +934,8 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=2 (cache element width)"
   ],
-  "achieved_tbps": 0.21595560123329907,
-  "mu_pct": 13.497225077081191
+  "achieved_tbps": 0.3821840669334304,
+  "mu_pct": 23.886504183339394
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -913,12 +943,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 3.218,
-  "t_op_us": 3.218,
+  "reported_us": 2.381,
+  "t_op_us": 2.381,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_16bit_kernel": 3.218
+   "_16bit_kernel": 2.381
   },
   "flops": 0,
   "bytes": 524800,
@@ -929,8 +959,8 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=2 (cache element width)"
   ],
-  "achieved_tbps": 0.16308266003729024,
-  "mu_pct": 10.192666252330639
+  "achieved_tbps": 0.22041159176816466,
+  "mu_pct": 13.775724485510292
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -938,12 +968,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 3.194,
-  "t_op_us": 3.194,
+  "reported_us": 2.509,
+  "t_op_us": 2.509,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_16bit_kernel": 3.194
+   "_16bit_kernel": 2.509
   },
   "flops": 0,
   "bytes": 524800,
@@ -954,8 +984,8 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=2 (cache element width)"
   ],
-  "achieved_tbps": 0.16430807764558547,
-  "mu_pct": 10.269254852849091
+  "achieved_tbps": 0.20916699880430453,
+  "mu_pct": 13.072937425269032
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -963,12 +993,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 43.368,
-  "t_op_us": 43.368,
+  "reported_us": 32.304001,
+  "t_op_us": 32.304,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_16bit_kernel": 43.368
+   "_16bit_kernel": 32.304001
   },
   "flops": 0,
   "bytes": 67174400,
@@ -979,8 +1009,10 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=2 (cache element width)"
   ],
-  "achieved_tbps": 1.5489393100903892,
-  "mu_pct": 96.80870688064931
+  "achieved_tbps": 2.079445205564475,
+  "mu_pct": 129.96532534777967,
+  "note_detail": "achieved 2.08 TB/s > 1.6 peak; the byte model or the capture is inconsistent.",
+  "note": "physically-impossible"
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -988,12 +1020,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 1.866,
-  "t_op_us": 1.866,
+  "reported_us": 2.063,
+  "t_op_us": 2.063,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_16bit_kernel": 1.866
+   "_16bit_kernel": 2.063
   },
   "flops": 0,
   "bytes": 7224,
@@ -1004,8 +1036,8 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=2 (cache element width)"
   ],
-  "achieved_tbps": 0.0038713826366559485,
-  "mu_pct": 0.24196141479099675
+  "achieved_tbps": 0.0035016965584100824,
+  "mu_pct": 0.21885603490063013
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -1038,12 +1070,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 14.781,
-  "t_op_us": 14.781,
+  "reported_us": 14.506,
+  "t_op_us": 14.506,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_fp8_kernel": 14.781
+   "_fp8_kernel": 14.506
   },
   "flops": 8388608,
   "bytes": 12615688,
@@ -1054,11 +1086,11 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=1 (cache element width)"
   ],
-  "achieved_tflops": 0.5675264190514849,
-  "mfu_pct": 1.2075030192584786,
+  "achieved_tflops": 0.5782853991451813,
+  "mfu_pct": 1.2303944662663433,
   "mfu_ceiling_pct": 2.2636072962691625,
-  "achieved_tbps": 0.8535070698870171,
-  "mu_pct": 53.34419186793856
+  "achieved_tbps": 0.8696875775541156,
+  "mu_pct": 54.355473597132224
  },
  {
   "operator": "PagedKVCacheWriteFwdOp",
@@ -1066,12 +1098,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 5.655,
-  "t_op_us": 5.655,
+  "reported_us": 5.376,
+  "t_op_us": 5.376,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "_fp8_kernel": 5.655
+   "_fp8_kernel": 5.376
   },
   "flops": 2097152,
   "bytes": 3153928,
@@ -1082,11 +1114,11 @@
    "in_elem_bytes=2 (input element width)",
    "cache_elem_bytes=1 (cache element width)"
   ],
-  "achieved_tflops": 0.37084916003536694,
-  "mfu_pct": 0.7890407660326956,
+  "achieved_tflops": 0.3900952380952381,
+  "mfu_pct": 0.8299898682877407,
   "mfu_ceiling_pct": 2.2636029900060595,
-  "achieved_tbps": 0.5577237842617153,
-  "mu_pct": 34.8577365163572
+  "achieved_tbps": 0.5866681547619048,
+  "mu_pct": 36.666759672619044
  },
  {
   "operator": "RoPEFwdOp",
@@ -1094,12 +1126,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 3.482,
-  "t_op_us": 3.482,
+  "reported_us": 3.547,
+  "t_op_us": 3.547,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 3.482
+   "main_kernel": 3.547
   },
   "flops": 196608,
   "bytes": 1052928,
@@ -1107,11 +1139,11 @@
   "roofline_assumptions": [
    "rows_read=32 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.05646410109132683,
-  "mfu_pct": 0.12013638530069538,
+  "achieved_tflops": 0.05542937693825768,
+  "mfu_pct": 0.11793484454948444,
   "mfu_ceiling_pct": 0.6356596365442214,
-  "achieved_tbps": 0.3023917288914417,
-  "mu_pct": 18.899483055715105
+  "achieved_tbps": 0.29685029602480967,
+  "mu_pct": 18.553143501550604
  },
  {
   "operator": "RoPEFwdOp",
@@ -1119,12 +1151,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 51.494999,
-  "t_op_us": 51.495,
+  "reported_us": 44.139,
+  "t_op_us": 44.139,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 51.494999
+   "main_kernel": 44.139
   },
   "flops": 12582912,
   "bytes": 67387392,
@@ -1132,11 +1164,11 @@
   "roofline_assumptions": [
    "rows_read=2048 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.24435211660068196,
-  "mfu_pct": 0.5198981204269829,
+  "achieved_tflops": 0.28507469584720996,
+  "mfu_pct": 0.6065419060578936,
   "mfu_ceiling_pct": 0.6356596365442214,
-  "achieved_tbps": 1.3086201244513083,
-  "mu_pct": 81.78875777820676
+  "achieved_tbps": 1.5267086250254878,
+  "mu_pct": 95.41928906409298
  },
  {
   "operator": "RoPEFwdOp",
@@ -1144,12 +1176,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 114.846001,
-  "t_op_us": 114.846,
+  "reported_us": 113.763,
+  "t_op_us": 113.763,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 114.846001
+   "main_kernel": 113.763
   },
   "flops": 62914560,
   "bytes": 169902080,
@@ -1157,11 +1189,11 @@
   "roofline_assumptions": [
    "rows_read=4096 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.5478167237185734,
-  "mfu_pct": 2.381811842254667,
+  "achieved_tflops": 0.5530318293293953,
+  "mfu_pct": 2.404486214475632,
   "mfu_ceiling_pct": 2.5759926208544717,
-  "achieved_tbps": 1.4793904752504181,
-  "mu_pct": 92.46190470315113
+  "achieved_tbps": 1.4934739766004763,
+  "mu_pct": 93.34212353752976
  },
  {
   "operator": "RoPEFwdOp",
@@ -1169,12 +1201,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 5.714,
-  "t_op_us": 5.714,
+  "reported_us": 5.838,
+  "t_op_us": 5.838,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 5.714
+   "main_kernel": 5.838
   },
   "flops": 983040,
   "bytes": 1327616,
@@ -1182,11 +1214,11 @@
   "roofline_assumptions": [
    "rows_read=64 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.1720406020301015,
-  "mfu_pct": 0.3660438341065989,
+  "achieved_tflops": 0.16838643371017473,
+  "mfu_pct": 0.35826900789398874,
   "mfu_ceiling_pct": 2.520698115220192,
-  "achieved_tbps": 0.23234441722086105,
-  "mu_pct": 14.521526076303815
+  "achieved_tbps": 0.22740938677629324,
+  "mu_pct": 14.213086673518326
  },
  {
   "operator": "RoPEFwdOp",
@@ -1194,12 +1226,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 57.286999,
-  "t_op_us": 57.287,
+  "reported_us": 57.692001,
+  "t_op_us": 57.692,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 57.286999
+   "main_kernel": 57.692001
   },
   "flops": 62914560,
   "bytes": 84967424,
@@ -1207,11 +1239,11 @@
   "roofline_assumptions": [
    "rows_read=4096 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 1.0982345226357555,
-  "mfu_pct": 2.336669197097352,
+  "achieved_tflops": 1.090524837230035,
+  "mfu_pct": 2.3202656111277338,
   "mfu_ceiling_pct": 2.520698115220192,
-  "achieved_tbps": 1.4831886027054761,
-  "mu_pct": 92.69928766909226
+  "achieved_tbps": 1.4727765119466045,
+  "mu_pct": 92.04853199666277
  },
  {
   "operator": "RoPEFwdOp",
@@ -1219,12 +1251,12 @@
   "dtype": "float16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 57.530998,
-  "t_op_us": 57.531,
+  "reported_us": 58.473,
+  "t_op_us": 58.473,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 57.530998
+   "main_kernel": 58.473
   },
   "flops": 62914560,
   "bytes": 84967424,
@@ -1232,11 +1264,11 @@
   "roofline_assumptions": [
    "rows_read=4096 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 1.093576718415349,
-  "mfu_pct": 2.3267589753518068,
+  "achieved_tflops": 1.0759591606382435,
+  "mfu_pct": 2.289274809868603,
   "mfu_ceiling_pct": 2.520698115220192,
-  "achieved_tbps": 1.476898141068229,
-  "mu_pct": 92.3061338167643
+  "achieved_tbps": 1.4531052622577945,
+  "mu_pct": 90.81907889111216
  },
  {
   "operator": "RoPEFwdOp",
@@ -1244,12 +1276,12 @@
   "dtype": "bfloat16",
   "unit": "vector",
   "unit_peak_tflops": 47.0,
-  "reported_us": 8.636,
-  "t_op_us": 8.636,
+  "reported_us": 7.264,
+  "t_op_us": 7.264,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 8.636
+   "main_kernel": 7.264
   },
   "flops": 3072000,
   "bytes": 10308000,
@@ -1257,11 +1289,11 @@
   "roofline_assumptions": [
    "rows_read=1000 (upper bound: positions cover a contiguous row range)"
   ],
-  "achieved_tflops": 0.35572024085224646,
-  "mfu_pct": 0.7568515762813754,
+  "achieved_tflops": 0.4229074889867841,
+  "mfu_pct": 0.8998031680569875,
   "mfu_ceiling_pct": 1.0145394199093454,
-  "achieved_tbps": 1.1936081519221866,
-  "mu_pct": 74.60050949513666
+  "achieved_tbps": 1.4190528634361232,
+  "mu_pct": 88.69080396475769
  },
  {
   "operator": "EngramDecodeFwdOp",
@@ -1529,12 +1561,12 @@
   "dtype": "bfloat16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 9.502,
-  "t_op_us": 9.502,
+  "reported_us": 7.42,
+  "t_op_us": 7.42,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 9.502
+   "main_kernel": 7.42
   },
   "flops": 268435456,
   "bytes": 8388608,
@@ -1546,11 +1578,11 @@
    "x_shape=[4, 2048, 1, 128] (not used, kept for the scan formula)",
    "chunk_size=256 (the report calls the chunk length chunk_len)"
   ],
-  "achieved_tflops": 28.250416333403496,
-  "mfu_pct": 7.473655114657009,
+  "achieved_tflops": 36.17728517520216,
+  "mfu_pct": 9.570710363810095,
   "mfu_ceiling_pct": 13.544973544973546,
-  "achieved_tbps": 0.8828255104188593,
-  "mu_pct": 55.1765944011787
+  "achieved_tbps": 1.1305401617250674,
+  "mu_pct": 70.65876010781672
  },
  {
   "operator": "SSDChunkCouplingFwdOp",
@@ -1558,12 +1590,12 @@
   "dtype": "float16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 6.077,
-  "t_op_us": 6.077,
+  "reported_us": 5.636,
+  "t_op_us": 5.636,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 6.077
+   "main_kernel": 5.636
   },
   "flops": 134217728,
   "bytes": 4194304,
@@ -1575,11 +1607,11 @@
    "x_shape=[1, 4096, 1, 128] (not used, kept for the scan formula)",
    "chunk_size=256 (the report calls the chunk length chunk_len)"
   ],
-  "achieved_tflops": 22.086181997696233,
-  "mfu_pct": 5.842905290395829,
+  "achieved_tflops": 23.814359119943223,
+  "mfu_pct": 6.300095005275985,
   "mfu_ceiling_pct": 13.544973544973546,
-  "achieved_tbps": 0.6901931874280073,
-  "mu_pct": 43.137074214250454
+  "achieved_tbps": 0.7441987224982257,
+  "mu_pct": 46.51242015613911
  },
  {
   "operator": "SSDChunkCouplingFwdOp",
@@ -1587,12 +1619,12 @@
   "dtype": "float16",
   "unit": "cube",
   "unit_peak_tflops": 378.0,
-  "reported_us": 45.168999,
-  "t_op_us": 45.169,
+  "reported_us": 41.695,
+  "t_op_us": 41.695,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 45.168999
+   "main_kernel": 41.695
   },
   "flops": 2415919104,
   "bytes": 75497472,
@@ -1604,12 +1636,12 @@
    "x_shape=[3, 3072, 8, 128] (not used, kept for the scan formula)",
    "chunk_size=256 (the report calls the chunk length chunk_len)"
   ],
-  "achieved_tflops": 53.486221910740156,
-  "mfu_pct": 14.149794156280466,
+  "achieved_tflops": 57.94265748890755,
+  "mfu_pct": 15.328745367435861,
   "mfu_ceiling_pct": 13.544973544973546,
-  "achieved_tbps": 1.6714444347106299,
-  "mu_pct": 104.46527716941436,
-  "note_detail": "achieved 1.67 TB/s > 1.6 peak; the byte model or the capture is inconsistent.",
+  "achieved_tbps": 1.810708046528361,
+  "mu_pct": 113.16925290802256,
+  "note_detail": "achieved 1.81 TB/s > 1.6 peak; the byte model or the capture is inconsistent.",
   "note": "physically-impossible"
  },
  {
@@ -1675,12 +1707,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 84.804001,
-  "t_op_us": 314.838,
+  "reported_us": 46.181,
+  "t_op_us": 126.125,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 314.83801700000004
+   "main_kernel": 126.125003
   },
   "flops": 24821952,
   "bytes": 33097232,
@@ -1691,11 +1723,11 @@
    "target_probs_shape=[64, 2, 129280] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[64, 1] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.07884038985037821,
-  "mfu_pct": 0.34278430369729657,
+  "achieved_tflops": 0.1968043719293311,
+  "mfu_pct": 0.8556711823014396,
   "mfu_ceiling_pct": 5.21718700511427,
-  "achieved_tbps": 0.1051246362030034,
-  "mu_pct": 6.570289762687712,
+  "achieved_tbps": 0.26241610475918087,
+  "mu_pct": 16.4010065474488,
   "note": "report-underreports"
  },
  {
@@ -1704,12 +1736,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 85.776001,
-  "t_op_us": 345.357,
+  "reported_us": 46.490002,
+  "t_op_us": 139.587,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 345.357007
+   "main_kernel": 139.58700299999998
   },
   "flops": 24822208,
   "bytes": 33099280,
@@ -1720,11 +1752,11 @@
    "target_probs_shape=[64, 4, 129280] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[64, 3] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.07187405350660801,
-  "mfu_pct": 0.31249588481133916,
+  "achieved_tflops": 0.1778260688067069,
+  "mfu_pct": 0.7731568208987257,
   "mfu_ceiling_pct": 5.216917998373904,
-  "achieved_tbps": 0.09584076572681209,
-  "mu_pct": 5.990047857925755,
+  "achieved_tbps": 0.23712293615187086,
+  "mu_pct": 14.820183509491928,
   "note": "report-underreports"
  },
  {
@@ -1733,12 +1765,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 44.59,
-  "t_op_us": 132.685,
+  "reported_us": 24.014,
+  "t_op_us": 80.732,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 132.685001
+   "main_kernel": 80.731999
   },
   "flops": 6156432,
   "bytes": 8209552,
@@ -1749,11 +1781,11 @@
    "target_probs_shape=[16, 5, 128256] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[16, 4] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.046398854079972456,
-  "mfu_pct": 0.2017341481737933,
+  "achieved_tflops": 0.07625764351505777,
+  "mfu_pct": 0.33155497180459903,
   "mfu_ceiling_pct": 5.216771030073049,
-  "achieved_tbps": 0.061872494540660246,
-  "mu_pct": 3.867030908791265,
+  "achieved_tbps": 0.10168894740238006,
+  "mu_pct": 6.355559212648753,
   "note": "report-underreports"
  },
  {
@@ -1762,12 +1794,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 44.585999,
-  "t_op_us": 139.197,
+  "reported_us": 23.601,
+  "t_op_us": 83.773,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 139.197001
+   "main_kernel": 83.773
   },
   "flops": 6541345,
   "bytes": 8723736,
@@ -1778,11 +1810,11 @@
    "target_probs_shape=[17, 9, 128256] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[17, 8] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.04699343342892854,
-  "mfu_pct": 0.2043192757779502,
+  "achieved_tflops": 0.07808416793000131,
+  "mfu_pct": 0.33949638230435353,
   "mfu_ceiling_pct": 5.216229456697472,
-  "achieved_tbps": 0.06267186747794946,
-  "mu_pct": 3.9169917173718414,
+  "achieved_tbps": 0.10413541355806764,
+  "mu_pct": 6.5084633473792275,
   "note": "report-underreports"
  },
  {
@@ -1791,12 +1823,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 83.877998,
-  "t_op_us": 394.542,
+  "reported_us": 45.356998,
+  "t_op_us": 159.349,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 394.541994
+   "main_kernel": 159.348995
   },
   "flops": 24625728,
   "bytes": 32838160,
@@ -1807,11 +1839,11 @@
    "target_probs_shape=[64, 5, 128256] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[64, 4] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.062415987079945674,
-  "mfu_pct": 0.271373856869329,
+  "achieved_tflops": 0.1545395877771303,
+  "mfu_pct": 0.6719112512049145,
   "mfu_ceiling_pct": 5.216778655500584,
-  "achieved_tbps": 0.08323108946420543,
-  "mu_pct": 5.201943091512839,
+  "achieved_tbps": 0.20607698216107354,
+  "mu_pct": 12.879811385067097,
   "note": "report-underreports"
  },
  {
@@ -1820,12 +1852,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 191.507996,
-  "t_op_us": 401.474,
+  "reported_us": 85.836998,
+  "t_op_us": 204.342,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 401.473998
+   "main_kernel": 204.341999
   },
   "flops": 24576768,
   "bytes": 32774160,
@@ -1836,11 +1868,11 @@
    "target_probs_shape=[256, 2, 32000] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[256, 1] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.06121633810018252,
-  "mfu_pct": 0.266157991739924,
+  "achieved_tflops": 0.12027271985334745,
+  "mfu_pct": 0.5229248689275976,
   "mfu_ceiling_pct": 5.2165736931035065,
-  "achieved_tbps": 0.08163457699195752,
-  "mu_pct": 5.102161061997344,
+  "achieved_tbps": 0.16038876080487008,
+  "mu_pct": 10.024297550304379,
   "note": "report-underreports"
  },
  {
@@ -1849,12 +1881,12 @@
   "dtype": "float32",
   "unit": "vector",
   "unit_peak_tflops": 23.0,
-  "reported_us": 47.132999,
-  "t_op_us": 355.784,
+  "reported_us": 25.962999,
+  "t_op_us": 112.436,
   "source": "report",
   "t_op_from": "report msprof metadata (whole call)",
   "breakdown_us": {
-   "main_kernel": 355.783997
+   "main_kernel": 112.43599699999999
   },
   "flops": 14586208,
   "bytes": 19450640,
@@ -1865,11 +1897,11 @@
    "target_probs_shape=[32, 6, 151936] (target_probs is [B, N + 1, V] per the signature)",
    "draft_token_ids_shape=[32, 5] (draft_token_ids is [B, N] per the signature)"
   ],
-  "achieved_tflops": 0.04099736953598843,
-  "mfu_pct": 0.1782494327651671,
+  "achieved_tflops": 0.1297289870609677,
+  "mfu_pct": 0.5640390741781204,
   "mfu_ceiling_pct": 5.216757548516566,
-  "achieved_tbps": 0.054669800114702745,
-  "mu_pct": 3.4168625071689216,
+  "achieved_tbps": 0.17299299618430924,
+  "mu_pct": 10.812062261519328,
   "note": "report-underreports"
  }
 ]

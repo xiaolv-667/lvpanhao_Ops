@@ -116,3 +116,86 @@ correctness 10/10、5/5 msprof capture 有效、`invalid_*` 全 0，未消耗任
 - **多 launch 算子用"小 launch 是否同值"判口径**：`_delta`/`_dq_land`/`ZerosLike` 三次运行逐项同值 ⇒ 机器与采集没变，剩下的差异归内核；这比反复重跑整报告快得多。
 - **v5 这类"L0B 常驻 + 细粒度 chunk"在 auto-schedule 上不划算**：主 pass 上 +30%，而容量逐字节不变、`dk/dv` 逐位不变 ⇒ 收益方向本身错了（本轮把它变成了设备上的负面实测），不要在 aic-1 order 之上重试同一思路；若仍要动 L0B，先按 aic-order 体做同 session A/B 再进设计。
 - **回滚也要有证据链**：回滚后必须再跑一次生产报告确认回到基线（本轮 8k 73 971.9 / MFU 51.28% / cube 0.563），并把 `perf_opt` 与 baseline 两条路径的 sha 都写进 integration_log；`{func}_DESIGN.md` 因是 Stage 1 交付件、须与任务目录同源而**不回滚**，这一分歧必须在日志里显式说明。
+
+## Stage 3 (develop) Retrospective — `dk` 单 head 整块 NaN 缺陷修复（dense + varlen）— 2026-12-01
+
+**缺陷**：`MLADenseBwdOp` / `MLAVarlenBwdOp` 的 `dk` 在尾几何（`S_kv % 96 != 0` 或 `len_q % 64 != 0`）上出现**单个 head 的整块 NaN**（dense `S=97,H=127` → `dk[0,:,126,:]` 18 624 格；varlen `[96,97],H=128` → `dk[96:193,117,:]` 18 624 格）。边界扫描报告（`examples/batch2/verify_edges/RESULT.md` §3.2/§3.3）当初判为「该 slab 从未被写入、读到未初始化 GM」。
+
+### 根因（实测，与报告推断不同）
+
+**不是 GM 未写，而是写进去了 NaN。** 哨兵法（把 `dk` 预填 `1024.0` 再跑）显示该区域被**覆盖**（无 1 024 残留），把 L0C→UB 的原始 tile 落到额外 GM 张量后同样是 NaN ⇒ NaN 来自 `dk_c` 累加器。
+
+定位链（每一步都是一个独立编译的对照实验）：
+1. `q[...,126,:] = 0`（并把 `lse/delta` 保持原样）**仍 NaN** ⇒ 与 GEMM 输入数据无关，是「0 × 未定义」型污染。
+2. `dk_c` 强制每次 GEMM 都 `clear_accum=True` **仍 NaN** ⇒ 不是累加器未清零。
+3. 把 epilogue 的 `pv * (dp_u[i,j] - dlt_u[j])` 在**非可见 lane** 上选择 0（`if_then_else(vis, …, 0)`）⇒ **NaN 消失**。
+4. 只把 `dp_u` 换成 0 → 仍 NaN；只 mask `dlt_u` → 消失 ⇒ 载体是 **`delta` 统计 tile**。
+
+机制：masked epilogue arm 里 `pv = if_then_else(vis, p, 0)` 在**补齐的 query lane**（`gj >= S_q`）上是 0，但 `dsT` 仍按 `pv * (dp - delta)` 计算；`lse/delta` 是**一维 GM→UB 拷贝**（`burst_len = min(64, S_q-m0)*4`），补齐 lane 不由该拷贝写入，其内容不是算子可控制的（残留/越界读出）。于是 `0 × <未定义> = NaN` 进入 `dsT` 的补齐列。
+
+为什么只有 **`dk`** 中招：
+- `dK` GEMM 沿 **query 轴**收缩 ⇒ 一列 NaN 污染整块 `dk`（整 head 全灭）；
+- `dV` 用 `p16 = cast(pv)`（补齐 lane 恰为 0，不与 `delta` 相乘）⇒ 免疫；
+- `dQ` 的 NaN 只落在**永不落盘**的补齐行（store 行数按 `len_q` 截断）⇒ 免疫。
+
+### 修复
+
+两个 kernel 的 masked epilogue arm（`a2_fast` 分支 + always-masked 分支），各 1 处，共 4 行语义改动：
+
+```python
+dsv = T.if_then_else(vis, pv * (dp_u[i, j] - dlt_u[j]), T.cast(0, "float32"))
+dsT_u[i, j] = T.cast(dsv, dt)
+```
+
+可见 lane 的计算式**逐位不变**（同一 fma、同一 cast），只有「本应为 0」的 lane 从 `0 × x` 变成精确 0。**未**采用「先清零 `dk`」的掩盖式方案。
+
+### Transferable Lessons（可迁移教训）
+
+- **「输出是 NaN」≠「输出没被写」**：判断未写/写坏只需一次预填**有限哨兵**（不要用 NaN 哨兵——NaN 预填无法区分「没写」与「写进了 NaN」）。本缺陷被 NaN 哨兵误判了一轮。
+- **`0 × x` 不是 0**：masked lane 必须在**算术结果**上做 `if_then_else` 选择，不能只把概率置 0 再乘；任何「补齐 lane 参与乘法」的 epilogue 都有此风险。判据是「污染张量是否沿该轴收缩」——沿补齐轴收缩的那一路才会炸。
+- **一维 GM→UB 的部分长度拷贝没有 OOB 零填充**（2-D/L1 拷贝有 `asc_fill_l1`）：这类 buffer 的尾 lane 必须视为未定义，不能假设为 0；靠「先 `T.fill` 再 copy」不可靠（本任务实测 fill 未能消除症状），应在**消费侧**做选择。
+- **缺陷与几何/seed/分配器状态耦合时，先建可复现的最小 harness**：本例必须走 `op` 的完整 launch 序列（`_delta` → main → `_dq_land`）才复现，单独调 main kernel 干净 ⇒ 残留内容依赖前一个 launch，任何「只跑主 kernel」的 probe 会漏判。
+
+## Stage 5 (integrate) Retrospective — `dk` NaN 修复后的验收（dense）— 2026-12-01
+
+### Skill Flow Issues
+
+| area | issue | evidence | suggested_doc_change | vp_type |
+|---|---|---|---|---|
+| Integrate-flow | Stage 5 的验收对象是「已落地到 `perf_opt` 的部署件」，但 `integrate_kernel.py` 只写 baseline 路径；本轮 baseline `_bwd_kernel.py`(`9824d01…`) 与生效路由 `perf_opt/_bwd_kernel.py`(`604a54de…`) 已分叉，日志里必须显式声明「谁是生效路由」，否则后续读者会把 baseline 当成当前部署 | `tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/integration_log.md`#§1；`mla_dense_bwd.py:91-93`；runtime `__module__` 实测 | integration skill 的验证清单加一条：报告 run 前用 `__module__`/sha 证明**生效路由**，并说明 baseline 与 perf_opt 是否同源 | R |
+| Integrate-flow | 「只验证轮」与「集成轮」的边界没有工具支持：本轮不跑 `integrate_kernel.py`（避免把 dev 源 `978bd941…` 覆盖到 baseline），但 runner 无法表达「只验收部署件」 | 本 round 未运行脚本；`examples/mla_dense_bwd/_bwd_kernel/_bwd_kernel.py` sha `978bd941…` ≠ baseline `9824d01…` | integration skill 增加 `--verify-only`（不写包、只做 sha/路由/报告）语义说明 | R |
+
+### Value Point Proposals
+
+| title | vp_type | evidence | repro | toolchain_stamp | target_doc |
+|---|---|---|---|---|---|
+| 用 `importlib` 内存换入历史版本的 kernel 工厂做 A/B，无需改部署包即可证明「修复前后」差异 | P | `examples/mla_dense_bwd/RETROSPECTIVE.md`#Stage 5 2026-12-01；`integration_log.md`#§3 A/B 表：prefix `dbcbe8b9` `dk` 37056 非有限 → postfix `604a54de` 0 | 在 `examples/TileOPs` 下：`importlib.util.spec_from_file_location` 载入 `history_version/_bwd_kernel_pre_dkfix.py`，赋给 `mla_dense_bwd._bwd_kernel`（模块全局，`__init__` 调用时解析）后构造 Op | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | pattern-library |
+| 部署件验收的实测：dense 5 case `t_op_us` 74 441 / 9 999 / 18 214 / 3 168 相对修复前 +0.29%…+0.66%，NaN 全消，`dk/dv` 逐位不变 | D | `reports/tileops/20261201_035414_450141_MLADenseBwdOp/run.json`；`integration_log.md`#§4 表 | `sweep.py --op mla_dense --fast` + `sweep.py --op mla_dense --case "S_q=S_kv=193 H127"` + `tileops.reporting.cli run --op MLADenseBwdOp --prof-mode msprof` | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | bottleneck-patterns |
+| 边界扫描的 `status=fail` 不能直接当功能失败：`S=193,H=127` 的 fail 来自 `dq` **1 个元素** 1 ulp（`0x3bc2` vs `0x3bc1`），是 `dq_acc` 的 `T.atomic_add` 顺序（F3），而验收真正关心的是「非有限=0、dk/dv 逐位」 | C | `integration_log.md`#§3；`examples/batch2/verify_edges/RESULT.md` §3.4（F3 既有记录） | `sweep.py --op mla_dense --case "S_q=S_kv=193 H127"`（5/5 进程复现 1 元素差） | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | pattern-library |
+
+### Transferable Lessons（可迁移教训）
+
+- 验收「已落到 perf_opt 的修复」时，先证明**生效路由**：`wrapper._bwd_kernel.__module__` 指向 `perf_opt`，并核对 sha；baseline 路径可能是更旧的快照（本任务 baseline 停在 v4 `9824d01`），它不参与运行但会被误读。
+- 想证明修复真消掉了 NaN，最便宜的办法是**内存 A/B**：用 `importlib` 载入 `history_version/` 的旧文件并替换 wrapper 模块全局的工厂（`__init__` 内 `self.kernel = _bwd_kernel(...)` 在调用时解析），不动任何部署文件即可拿到 prefix/postfix 对照。
+- 扫描器报 `fail` 时先把 `deterministic_diff_elements` 读出来：1 个元素 1 ulp 的 `dq` 差是 `atomic_add` 顺序（既有 F3），不是本次回归；只有「非有限 cell」与 `dk/dv` 逐位才是本轮判据。
+
+## Stage 5 (integrate) Retrospective — round 2：baseline 路径同步 dk 修复 — 2026-12-01
+
+### Skill Flow Issues
+
+| area | issue | evidence | suggested_doc_change | vp_type |
+|---|---|---|---|---|
+| Integrate-flow | 「live route 已修」不等于「包已修」：baseline 路径（Stage-3 快照）不含修复，一旦有人按 wrapper 注释把 baseline 切回 active 就会带回 NaN。Stage 5 应有一步「检查包内所有导入路径的修复一致性」 | `integration_log.md`#Stage 5 round 2；baseline 备份 `history_version/_bwd_kernel_baseline_pre_dkfix.py`（`9824d01…`）→ 移植后 `19a68ee4…` | integration skill 的验收清单增加：`for p in {baseline, perf_opt}: grep 修复模式` 一致性检查 | R |
+
+### Value Point Proposals
+
+| title | vp_type | evidence | repro | toolchain_stamp | target_doc |
+|---|---|---|---|---|---|
+| baseline/perf_opt 非同源时用「等价语义手工移植 + 双路径 NaN smoke」同步修复，而不是整文件覆盖 | P | `integration_log.md`#Stage 5 round 2 表；diff = 2 hunk / +14 行（仅 masked arm） | 内存换入 baseline 工厂（`W._bwd_kernel = pkg_baseline._bwd_kernel`）后跑 `B=1,S=193,H=127` | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | pattern-library |
+| 该缺陷的复现几何要挑**确定性**的那一个：`S=193,H=127` 移植前稳定 37 056 格 NaN，而 `S=97,H=127` 移植前是 0（状态依赖） | D | `integration_log.md`#Stage 5 round 2「移植必要性证据」 | `sweep.py --op mla_dense --case "S_q=S_kv=193 H127"` 与 `--case "S_q=S_kv=97 H127"` 对比 | tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579 | bottleneck-patterns |
+
+### Transferable Lessons（可迁移教训）
+
+- 同步修复到「非 live」路径时，先 `diff` 两份文件：同源才整文件覆盖，不同源只移植那一处语义改动，并在日志里贴 diff 与备份 sha。
+- 证明移植确实生效，不能只看「没有 NaN」——要用**移植前**文件在**确定性复现**的几何上跑出 NaN，再对比移植后为 0（本任务 `S=193,H=127` 有效，`S=97,H=127` 无效）。
+- smoke 要两条路径都过：默认 wrapper 路由（perf_opt）+ 内存换入 baseline；wrapper 的 import 行保持不动，证明切换块没被顺手改掉。

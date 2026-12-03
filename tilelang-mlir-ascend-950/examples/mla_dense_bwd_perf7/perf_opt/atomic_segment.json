@@ -1,0 +1,33 @@
+{
+ "note": "perf7 in-session no-atomic ablation (MLADenseBwdOp_noatomic.py); dense dQ atomic is a small segment because one block owns each key tile",
+ "rows": [
+  {
+   "workload_id": "ds-v3-b2-8k-bfloat16",
+   "candidate_main_us": 72550.6,
+   "noatomic_main_us": 70147.43,
+   "atomic_segment_us": 2403.2,
+   "atomic_pct_of_main": 3.31
+  },
+  {
+   "workload_id": "ds-v3-4k-bfloat16",
+   "candidate_main_us": 9215.0,
+   "noatomic_main_us": 9136.068,
+   "atomic_segment_us": 78.9,
+   "atomic_pct_of_main": 0.86
+  },
+  {
+   "workload_id": "kimi-k2-8k-bfloat16",
+   "candidate_main_us": 17424.1,
+   "noatomic_main_us": 17297.002,
+   "atomic_segment_us": 127.1,
+   "atomic_pct_of_main": 0.73
+  },
+  {
+   "workload_id": "ds-v2-lite-3k-bfloat16",
+   "candidate_main_us": 2895.1,
+   "noatomic_main_us": 2891.388,
+   "atomic_segment_us": 3.7,
+   "atomic_pct_of_main": 0.13
+  }
+ ]
+}

@@ -1,5 +1,8 @@
 # Integration Log -- MLADenseBwdOp
 
+> **Latest round (2026-12-01): `dk` single-head NaN fix acceptance — see the last section.**
+> Verdict `INTEGRATE_COMPLETED`; report `passed` (10/10, 5/5 msprof valid).
+
 - meta: `examples/TileOPs/tileops/kernels/attention/mla_dense_bwd/.migration_meta.json`
 - task dir (`TILEOPS_TASK_DIR`): `/workspace/tilelang-mlir-ascend-950/examples/mla_dense_bwd`
 - platform: ascend-950pr-9579 / ascend (CANN 9.2.1, dav-3510, 28 Cube / 56 Vector), 1 x NPU 0
@@ -409,3 +412,158 @@ rm -rf /tmp/tileops_msprof_*
 - Round 1 also recorded that a multi-launch op cannot be filtered by one `--kernel-name`; the
   framework now sums every launched kernel into `t_op_us`, which is why this round's captures are
   all valid (`invalid_profile_count=0`).
+
+## Stage 5 round — `dk` 单 head 整块 NaN 修复后的集成验收 — 2026-12-01
+
+本轮**只验收**：kernel / op / manifest / test / bench / wrapper 均未改动，集成包内除本 log 与
+`integration_report.json` 外无新增文件，未运行 `integrate_kernel.py`（无源码刷新需求）。
+
+### 1. 部署件核验（修复已由开发侧落到部署文件）
+
+| 文件 | 本轮 sha256 | 上一版 sha256 | 备份 |
+|---|---|---|---|
+| `.../mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py` | **`604a54de…`** | `dbcbe8b9…` | `history_version/_bwd_kernel_pre_dkfix.py`（= `dbcbe8b9…`，实测一致） |
+
+`diff -u history_version/_bwd_kernel_pre_dkfix.py perf_opt/_bwd_kernel.py` 只有 **masked epilogue 两处**
+（`a2_fast` 分支 + always-masked 分支），语义均为
+
+```python
+dsv = T.if_then_else(vis, pv * (dp_u[i, j] - dlt_u[j]), T.cast(0, "float32"))
+dsT_u[i, j] = T.cast(dsv, dt)
+```
+
+`dual_copy`/tile/GEMM/调度行**零改动**（diff 中只出现这两处 hunk + 注释）。
+
+生效路由复核（运行时，非仅 import）：`mla_dense_bwd._bwd_kernel.__module__ ==
+tileops.kernels.attention.mla_dense_bwd.mla_dense_bwd_kernel.perf_opt._bwd_kernel`，且每次 report
+前后重算 sha 均为 `604a54de…`。
+
+> 说明：集成包的 **baseline 路径** `_bwd_kernel.py`（sha256 `9824d01…`，v4 冻结版）不是生效路由，本轮
+> 未触碰，因此**不含** bandpersist 与本次 dk 修复。这是既有设计（wrapper 自 A5 轮起指向 `perf_opt`），
+> 记录在此以免有人误把 baseline 当作当前部署。
+
+### 2. pytest
+
+`pytest tests/ops/test_mla_dense_bwd.py -q` -> **10 passed, 14 warnings in 284.62 s**(0:04:44)。
+
+### 3. 边界几何复核（`examples/batch2/verify_edges/sweep.py`）
+
+`--op mla_dense --fast`（4 几何，2 seed × 6 repeat）：
+
+| 几何 | 非有限 cell | `dk`/`dv` 逐位 | `dq` 逐位 | golden 分级 |
+|---|---:|---|---|---|
+| B1 S=96 H4 | **0** | 一致 | 一致 | marginal（2.5e-6, 1 ulp） |
+| B1 S=97 H4 | **0** | 一致 | 一致 | marginal（2.5e-6） |
+| B1 S=100 H4 | **0** | 一致 | 一致 | marginal（2.4e-6） |
+| B1 S=97 H128 | **0** | 一致 | 一致 | marginal（1.4e-6） |
+
+`marginal` 是扫描器对「bf16 输出 + fp32 参考、≤1e-5 元素超带 1 ulp」的既有分级（`RESULT.md` §1.3），
+非功能错误，且与修复前同量级。
+
+**4 个原失败几何中的 dense 两个**（独立进程各跑 1 次，193 再加跑至 5 进程）：
+
+| 几何 | 修复前 | 本轮 |
+|---|---|---|
+| `B1 S=97 H127` | `dk[0,:,126,:]` **18624** 格 `0x7fff` | 非有限 **0**，`dk/dv/dq` 逐位一致，marginal（2/2 进程） |
+| `B1 S=193 H127` | `dk[0,:,27,:]` **37056** 格非有限 | 非有限 **0**，`dk/dv` 逐位一致；`dq` 有 **1 个元素** 差 1 ulp（5/5 进程） |
+
+`dq` 那 1 个元素：`0x3bc2`(0.00592041015625) vs `0x3bc1`(0.005889892578125)，4.71M 元素中的 1 个、
+1 ulp，远在 `atol=max(5e-3,rtol)/rtol=1.6e-2` 带内 —— 是 `dq_acc` 用 `T.atomic_add` 的既有
+**F3 累加顺序**效应（`RESULT.md` §3.4 已在 S=296→8 / S=1056→303 / 生产 8k→415 个元素上记录）。
+它与本次修复无关：被 mask 的 lane 属于**永不落盘**的 query 行。
+
+**A/B 旁证（不改任何文件）**：用 `importlib` 把 `history_version/_bwd_kernel_pre_dkfix.py`（`dbcbe8b9…`）
+在内存里换回 wrapper 的工厂，同一几何同一输入：
+
+| 变体 | seed 20261201 | seed 20261202 |
+|---|---|---|
+| prefix `dbcbe8b9` | `dk` 非有限 **37056**；dq diff 0 | `dk` 0；dq diff 0 |
+| postfix `604a54de` | `dk` 非有限 **0**；dq diff 1 | `dk` 0；dq diff 0 |
+
+=> 修复确实消掉 NaN（不止 pytest 级验证），且 `dk/dv` 逐位不变。
+
+### 4. 生产报告（性能验收）
+
+- `run.json`: `examples/TileOPs/reports/tileops/20261201_035414_450141_MLADenseBwdOp/run.json`
+- `report.md`: `examples/TileOPs/reports/tileops/20261201_035414_450141_MLADenseBwdOp/report.md`
+- `status = passed`，`correctness_passed=true`（**10/10**），`benchmark_passed=true`（5/5），
+  `msprof_case_count=5`，`invalid_acceptance_count=0`，`invalid_profile_count=0`，
+  `profiler_fallback_count=0`，`kernel_filter_fallback_count=0`
+
+| case | dtype | 本轮 t_op_us | 修复前（`20261130_111249`） | Δ |
+|---|---|---:|---:|---:|
+| ds-v3-4k | bfloat16 | 9 998.58 | 9 946.74 | **+0.52%** |
+| ds-v3-4k | float16 | 9 998.58 | 9 943.60 | **+0.55%** |
+| ds-v3-b2-8k | bfloat16 | **74 440.74** | 74 223.10 | **+0.29%** |
+| kimi-k2-8k | bfloat16 | 18 214.12 | 18 130.52 | **+0.46%** |
+| ds-v2-lite-3k | bfloat16 | 3 168.37 | 3 147.66 | **+0.66%** |
+
+全部 ≤ +0.7%，无 case 越过 1% 红线（提示里的 8k ≈74.7 / 4k ≈9.95 / kimi ≈18.2 / 3k ≈3.15 均命中）。
+MFU：8k 50.96%、kimi 52.07%、4k 47.43%、3k 42.10%（cube）。
+
+### 5. 本轮问题（不在本 stage 可修范围）
+
+1. `dq` 的 1 元素 1 ulp 非确定性（`T.atomic_add` 顺序）依旧存在，属既有 F3，不在本算子修复目标内。
+2. 集成包 baseline 路径 `_bwd_kernel.py` 与 `perf_opt` 已分叉（前者为 v4 快照），见 §1 说明。
+3. `sweep.py --op mla_varlen --fast` 的 H128 几何参数构造错误（`[97]` 应为 `[[97]]`），与本算子无关，
+   在 varlen 日志中记录。
+
+### 6. 命令
+
+```bash
+cd /workspace/tilelang-mlir-ascend-950/examples/TileOPs
+export TMPDIR=/workspace TILELANG_CACHE_DIR=/tmp/opencode/tl-cache-dkfix \
+       TILEOPS_TASK_DIR=/workspace/tilelang-mlir-ascend-950/examples/mla_dense_bwd
+/workspace/venv-ascend950/bin/python -m pytest tests/ops/test_mla_dense_bwd.py -q
+/workspace/venv-ascend950/bin/python ../batch2/verify_edges/sweep.py --op mla_dense --fast
+/workspace/venv-ascend950/bin/python ../batch2/verify_edges/sweep.py --op mla_dense --case "S_q=S_kv=97 H127"
+/workspace/venv-ascend950/bin/python ../batch2/verify_edges/sweep.py --op mla_dense --case "S_q=S_kv=193 H127"
+/workspace/venv-ascend950/bin/python -m tileops.reporting.cli run --op MLADenseBwdOp --prof-mode msprof
+```
+
+## Stage 5 round 2 — baseline 路径同步 dk 修复 — 2026-12-01
+
+上一轮记录的问题 4（集成包 baseline 路径 `_bwd_kernel.py` 是 v4 快照、不含 dk 修复）本轮已消除。
+live route（wrapper → `perf_opt`）本轮**未改**，报告结论不受影响。
+
+### 做了「移植」而不是「覆盖」
+
+`baseline`（`9824d01…`，Stage-3 v4 代码）与 `perf_opt`（`604a54de…`，v4 + SIMD epilogue + aic-order +
+bandpersist + dk 修复）**不是同一份代码**，整文件覆盖会顺手把 Stage-3 结构换成调优版结构（语义等价但
+并非本任务授权的改动），因此按指示**手工移植**那一处 `if_then_else`。
+
+| 项目 | 值 |
+|---|---|
+| 备份 | `history_version/_bwd_kernel_baseline_pre_dkfix.py` = `9824d013…`（原文件，实测一致） |
+| 移植后 | `_bwd_kernel.py` = `19a68ee44c5a…` |
+| 改动位置 | `_epilogue` 的两条 masked arm（`a2_fast` 的 else 分支 + always-masked 分支），共 2 hunk / +14 行 |
+| 未改 | fast arm（整块可见）仍是 `p * (dp - dlt)`；tile / GEMM / `dual_copy` / 调度零改动 |
+| wrapper | 仍 `from .mla_dense_bwd_kernel.perf_opt._bwd_kernel import _bwd_kernel`（切换块未动） |
+
+diff 摘要（与备份比，仅一处模式重复两次）：
+
+```diff
+-                        dsT_u[i, j] = T.cast(pv * (dp_u[i, j] - dlt_u[j]), dt)
++                        dsv = T.if_then_else(vis, pv * (dp_u[i, j] - dlt_u[j]),
++                                             T.cast(0, "float32"))
++                        dsT_u[i, j] = T.cast(dsv, dt)
+```
+
+### 两条路径的 NaN smoke（`B=1, S_q=S_kv=97, H=127, bf16, causal`）
+
+| 路径 | 非有限 cell | zero 计数 |
+|---|---|---|
+| wrapper 默认（`perf_opt`） | dq 0 / dk 0 / dv 0 | dq 11 523 / dk 2 / dv 1 |
+| 包内 baseline（内存换入，未改 wrapper） | dq 0 / dk 0 / dv 0 | dq 11 523 / dk 2 / dv 1 |
+
+**移植必要性证据（可靠复现几何 `S=193, H=127`，seed 20261201）**：
+
+| 变体 | dk 非有限 |
+|---|---:|
+| baseline **移植前**（`history_version/_bwd_kernel_baseline_pre_dkfix.py`） | **37 056** |
+| baseline **移植后** | **0** |
+| `perf_opt`（live route） | **0** |
+
+这条 A/B 同时证明 smoke 走的确实是 baseline 文件（否则移植前的 37 056 不会出现）。
+另注：`S=97,H=127` 上移植前也是 0 —— 该缺陷是**状态依赖**的（`RESULT.md` §3.2 已记录），
+判据要选 `S=193,H=127` 这种确定性复现的几何。

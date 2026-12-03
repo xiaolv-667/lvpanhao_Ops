@@ -1,0 +1,185 @@
+{
+ "op": "MLADenseBwdOp",
+ "project": "TileOPs",
+ "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+ "manifest": "examples/TileOPs/tileops/manifest/attention.yaml (MLADenseBwdOp.workloads)",
+ "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+ "target_kernel": "_bwd_main_kernel",
+ "measurement": "msopprof Task Duration(us), one operator call per capture window (T_op = sum of the call's 6 launches: Range x2 + ZerosLike + _delta_main + _bwd_main + _dq_land_main); 8k/4k/3k = median of 3 interleaved A/B runs",
+ "region_note": "Stage 4 task perf6: port the SharedExpert persistent round-robin grid to the MLA-dense backward main kernel. The measured per-block fixed cost is X = 6.78 us (4k regression, 5504 blocks), of which ~1.95-2.6 us is ramp + dispatch + pipeline wait; at 8k a block walks 786 key tiles, so the fixed cost is amortised once per block instead of once per tile. Baseline = deployment body perf_opt/_bwd_kernel.py (sha256 51dc0e81...). Order: 8k (target), kimi-8k, 4k-bf16, 4k-fp16, 3k.",
+ "workloads": [
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-dense-bwd-smoke-bfloat16",
+   "label": "mla-dense-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 512,
+    "S_kv": 512,
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "smoke",
+   "reason": "benchmark parameterisation index 0 carries pytest.mark.smoke: precision regression only, no performance record",
+   "precision_pass": true,
+   "precision_note": "verify_parity.py final vs baseline: dk/dv bitwise identical, dq max_abs_diff 6.104e-05, 0 cells over tol"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-dense-bwd-smoke-float16",
+   "label": "mla-dense-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 512,
+    "S_kv": 512,
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "float16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "smoke",
+   "reason": "smoke case (dtypes[1] of the first workload): precision regression only",
+   "precision_pass": true,
+   "precision_note": "verify_parity.py final vs baseline: dk/dv bitwise identical, dq max_abs_diff 6.104e-05, 0 cells over tol"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-b2-8k-bfloat16",
+   "label": "ds-v3-b2-8k",
+   "marks": [],
+   "shape": {
+    "B": 2,
+    "S_q": 8192,
+    "S_kv": 8192,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "priority": 1,
+   "reason": "target workload: 22016 key tiles / 28 cores = 786 tiles per core, the largest per-block fixed-cost amortisation of the manifest | 786.3 tiles/core: the persistent grid is a measured +1.09% regression (AIC MTE2 fill time +9.4%), so the final artifact keeps grid = tiles for this geometry; final = baseline within -0.04%. 8k target (<=72.5 ms) not met: 74.35 ms.",
+   "tuning_status": "no_gain"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "kimi-k2-8k-bfloat16",
+   "label": "kimi-k2-8k",
+   "marks": [],
+   "shape": {
+    "B": 1,
+    "S_q": 8192,
+    "S_kv": 8192,
+    "H": 64,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "priority": 2,
+   "reason": "second 8k workload (H=64): 5504 key tiles, 196 tiles per core | 196.6 tiles/core: persistent 28-block round-robin merged (final -0.62%).",
+   "tuning_status": "winner_merged"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-4k-bfloat16",
+   "label": "ds-v3-4k",
+   "marks": [],
+   "shape": {
+    "B": 1,
+    "S_q": 4096,
+    "S_kv": 4096,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "priority": 3,
+   "reason": "mid shape (5504 tiles, 196 per core); also the geometry of the per-block regression that produced X = 6.78 us | 196.6 tiles/core: persistent 28-block round-robin merged (final -4.49%, per-task fixed cost 6.79 -> 4.21 us).",
+   "tuning_status": "winner_merged"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-4k-float16",
+   "label": "ds-v3-4k",
+   "marks": [],
+   "shape": {
+    "B": 1,
+    "S_q": 4096,
+    "S_kv": 4096,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "float16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "priority": 4,
+   "reason": "fp16 twin of the 4k case (same geometry, different dtype path) | 196.6 tiles/core: persistent 28-block round-robin merged (final -4.45%).",
+   "tuning_status": "winner_merged"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v2-lite-3k-bfloat16",
+   "label": "ds-v2-lite-3k",
+   "marks": [],
+   "shape": {
+    "B": 4,
+    "S_q": 3072,
+    "S_kv": 3072,
+    "H": 16,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "priority": 5,
+   "reason": "small shape (2048 tiles, 74 per core): the case where the per-block fixed cost dominates most, so a fixed-cost cut must show up here | 73.1 tiles/core: persistent grid measured +0.49% (branch) and the final artifact keeps grid = tiles (+0.38% vs baseline, inside the 1.5% allowance; source is the T.serial(1) wrapper path).",
+   "tuning_status": "no_gain"
+  }
+ ],
+ "skipped": []
+}

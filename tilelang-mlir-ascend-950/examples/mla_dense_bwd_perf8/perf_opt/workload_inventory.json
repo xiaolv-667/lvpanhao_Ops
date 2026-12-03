@@ -1,0 +1,344 @@
+{
+ "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py::_bwd_kernel::_bwd_main",
+ "benchmark_source": "tileops/manifest/attention.yaml:MLADenseBwdOp -> benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench (manifest sweep; first workload = smoke per the NPU manifest workload contract)",
+ "target_kernel_name": "_bwd_main_kernel",
+ "classification_note": "pytest.mark.smoke is set by position (idx == 0) for the mla-dense-bwd-smoke workload; the other five cases carry pytest.mark.full and are tuned. No case is skipped. One operator call launches 6 kernels (Range x2, ZerosLike, _delta_main, _bwd_main, _dq_land_main); T_op is their sum, as in the production report's t_op_us.",
+ "workloads": [
+  {
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py::_bwd_kernel::_bwd_main",
+   "benchmark_source": "benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "workload_id": "mla-dense-bwd-smoke-bfloat16",
+   "label": "mla-dense-bwd-smoke",
+   "kind": "smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "q": [
+     1,
+     512,
+     8,
+     192
+    ],
+    "k": [
+     1,
+     512,
+     8,
+     192
+    ],
+    "v": [
+     1,
+     512,
+     8,
+     128
+    ],
+    "o": [
+     1,
+     512,
+     8,
+     128
+    ]
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "B": 1,
+    "S_q": 512,
+    "S_kv": 512,
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128,
+    "is_causal": true
+   },
+   "reason": "precision-only smoke case (no performance baseline, no winner)",
+   "precision_pass": true
+  },
+  {
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py::_bwd_kernel::_bwd_main",
+   "benchmark_source": "benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "workload_id": "mla-dense-bwd-smoke-float16",
+   "label": "mla-dense-bwd-smoke",
+   "kind": "smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "q": [
+     1,
+     512,
+     8,
+     192
+    ],
+    "k": [
+     1,
+     512,
+     8,
+     192
+    ],
+    "v": [
+     1,
+     512,
+     8,
+     128
+    ],
+    "o": [
+     1,
+     512,
+     8,
+     128
+    ]
+   },
+   "dtype": "float16",
+   "params": {
+    "B": 1,
+    "S_q": 512,
+    "S_kv": 512,
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128,
+    "is_causal": true
+   },
+   "reason": "precision-only smoke case (no performance baseline, no winner)",
+   "precision_pass": true
+  },
+  {
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py::_bwd_kernel::_bwd_main",
+   "benchmark_source": "benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "workload_id": "ds-v3-4k-bfloat16",
+   "label": "ds-v3-4k",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "q": [
+     1,
+     4096,
+     128,
+     192
+    ],
+    "k": [
+     1,
+     4096,
+     128,
+     192
+    ],
+    "v": [
+     1,
+     4096,
+     128,
+     128
+    ],
+    "o": [
+     1,
+     4096,
+     128,
+     128
+    ]
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "B": 1,
+    "S_q": 4096,
+    "S_kv": 4096,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128,
+    "is_causal": true
+   },
+   "reason": "no valid gain: the candidate's device code is identical to the deployed kernel for this geometry (persistent arm unchanged), measured +0.05% (inside the 0.04-0.13% spread)",
+   "tuning_status": "no_gain"
+  },
+  {
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py::_bwd_kernel::_bwd_main",
+   "benchmark_source": "benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "workload_id": "ds-v3-4k-float16",
+   "label": "ds-v3-4k",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "q": [
+     1,
+     4096,
+     128,
+     192
+    ],
+    "k": [
+     1,
+     4096,
+     128,
+     192
+    ],
+    "v": [
+     1,
+     4096,
+     128,
+     128
+    ],
+    "o": [
+     1,
+     4096,
+     128,
+     128
+    ]
+   },
+   "dtype": "float16",
+   "params": {
+    "B": 1,
+    "S_q": 4096,
+    "S_kv": 4096,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128,
+    "is_causal": true
+   },
+   "reason": "no valid gain: identical device code, measured -0.07% (inside noise)",
+   "tuning_status": "no_gain"
+  },
+  {
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py::_bwd_kernel::_bwd_main",
+   "benchmark_source": "benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "workload_id": "ds-v3-b2-8k-bfloat16",
+   "label": "ds-v3-b2-8k",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "q": [
+     2,
+     8192,
+     128,
+     192
+    ],
+    "k": [
+     2,
+     8192,
+     128,
+     192
+    ],
+    "v": [
+     2,
+     8192,
+     128,
+     128
+    ],
+    "o": [
+     2,
+     8192,
+     128,
+     128
+    ]
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "B": 2,
+    "S_q": 8192,
+    "S_kv": 8192,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128,
+    "is_causal": true
+   },
+   "reason": "no valid gain: non-persistent arm, device code identical to baseline, measured +0.07% (inside the 0.46-0.54% spread)",
+   "tuning_status": "no_gain"
+  },
+  {
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py::_bwd_kernel::_bwd_main",
+   "benchmark_source": "benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "workload_id": "kimi-k2-8k-bfloat16",
+   "label": "kimi-k2-8k",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "q": [
+     1,
+     8192,
+     64,
+     192
+    ],
+    "k": [
+     1,
+     8192,
+     64,
+     192
+    ],
+    "v": [
+     1,
+     8192,
+     64,
+     128
+    ],
+    "o": [
+     1,
+     8192,
+     64,
+     128
+    ]
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "B": 1,
+    "S_q": 8192,
+    "S_kv": 8192,
+    "H": 64,
+    "D_qk": 192,
+    "D_v": 128,
+    "is_causal": true
+   },
+   "reason": "no valid gain: persistent arm is the deployed T.serial(nlocal) statement verbatim, device code sha256 18d8b840 matches baseline, measured +0.10% (inside noise)",
+   "tuning_status": "no_gain"
+  },
+  {
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py::_bwd_kernel::_bwd_main",
+   "benchmark_source": "benchmarks/ops/bench_mla_dense_bwd.py::test_mla_dense_bwd_bench",
+   "workload_id": "ds-v2-lite-3k-bfloat16",
+   "label": "ds-v2-lite-3k",
+   "kind": "tune",
+   "marks": [
+    "full"
+   ],
+   "shape": {
+    "q": [
+     4,
+     3072,
+     16,
+     192
+    ],
+    "k": [
+     4,
+     3072,
+     16,
+     192
+    ],
+    "v": [
+     4,
+     3072,
+     16,
+     128
+    ],
+    "o": [
+     4,
+     3072,
+     16,
+     128
+    ]
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "B": 4,
+    "S_q": 3072,
+    "S_kv": 3072,
+    "H": 16,
+    "D_qk": 192,
+    "D_v": 128,
+    "is_causal": true
+   },
+   "reason": "levers exhausted with no valid gain: the assigned T.serial(1)->range(1) change is codegen-identical (CCE sha256 c52d4e38 matches baseline), so 3k stays 3165-3167 us (target 3135 unreachable); finer persistent splits measured +6.69% (56 blocks) / +5.36% (112 blocks); the residual gap vs pre-perf6 comes from the correctness-required dsT NaN guard, which cannot be reverted",
+   "tuning_status": "no_gain"
+  }
+ ]
+}

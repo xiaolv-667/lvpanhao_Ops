@@ -72,6 +72,21 @@ crops the ``dk``/``dv`` store to the *own request's* ``S_kv`` -- semantically
 the source operator's per-row guard ``if n0[0]+i < len_kv``.  The host side
 reaches these views with a zero-copy ``.view(B, S, H, D)``.
 
+Persistent grid (task perf6, the SharedExpert round-robin): a launch whose tile
+count lands in the band ``[128, 200]`` tiles per Cube core runs 28 blocks and
+block ``bid`` walks the key tiles ``bid, bid + 28, ...``.  The L1 / L0 / UB
+buffers are declared outside the task loop, so key tile t+1's first ``k/v/kT``
+fills overlap key tile t's ``dk/dv`` cast and GM store, and the per-block
+launch/ramp is paid once per block instead of once per key tile.  Measured on
+this toolchain the band is what pays: 196 tiles per core is -4.42%/-4.47% at
+4k-bf16/fp16 and -0.56% at kimi-k2-8k, while 73 tiles per core (ds-v2-lite-3k,
++0.49%) and 786 tiles per core (ds-v3-b2-8k, +1.09%, with the AIC MTE2 fill
+time up 9.4%) do not, so out-of-band launches keep ``grid = tiles``.  The tile
+(BM=64 / BN=96), the five GEMM forms, the L0 mapping, the A5 rotation
+(``_s0``/``_s1`` + drain parity) and the ``dq`` atomic are untouched; ``dk``/
+``dv`` are bit-identical because a key tile is still computed by exactly one
+block in exactly the same arithmetic order.
+
 Content layout:
 
 1. ``golden_bwd_kernel`` -- independent fp64 torch reference (materialises P).
@@ -107,6 +122,13 @@ _ATOL = 5e-3  # DESIGN.md 8.2 (max(5e-3, reference_tolerance))
 _RTOL = {"float16": 1e-3, "bfloat16": 1.6e-2}
 _DEFAULT_DTYPE = "bfloat16"
 _SENTINEL = -12345.0
+# perf6: a launch whose tile count lands in the measured band runs a persistent
+# grid of ``PERSIST_CORES`` blocks instead of one block per key tile.  The band
+# is empirical (see the module docstring): 196 tiles per core is a measured
+# win (-4.4% at 4k, -0.6% at kimi-k2-8k), 73 and 786 tiles per core are not.
+PERSIST_CORES = 28
+PERSIST_MIN_TILES_PER_CORE = 128
+PERSIST_MAX_TILES_PER_CORE = 200
 
 
 # ---------------------------------------------------------------------------
@@ -370,6 +392,11 @@ def _bwd_kernel(
             f"shape: grid = heads*B*ceil(S_kv/{_BN}) = {grid} exceeds the 65535 block limit"
         )
     dt = dtype
+    # perf6: one wave of persistent blocks walks every key tile in turn.
+    tiles_per_core = grid / PERSIST_CORES
+    persist = (PERSIST_MIN_TILES_PER_CORE <= tiles_per_core
+               <= PERSIST_MAX_TILES_PER_CORE)
+    nblocks = PERSIST_CORES if persist else grid
 
     # -------------------------------------------------------------------
     # v4 / A5 (DESIGN.md 6.3 B, 13.3): the query loop is a ``T.serial`` over two
@@ -484,7 +511,20 @@ def _bwd_kernel(
                         p = T.exp(st_u[i, j] * scale - lse_u[j])
                         pv = T.if_then_else(vis, p, T.cast(0, "float32"))
                         p16_u[i, j] = T.cast(pv, dt)
-                        dsT_u[i, j] = T.cast(pv * (dp_u[i, j] - dlt_u[j]), dt)
+                        # A masked lane must be *exactly* 0, not ``0 * x``.
+                        # ``dlt_u[j]`` is filled by a 1-D GM->UB statistics copy
+                        # whose padded lanes (``j >= len_q - m0``) that copy never
+                        # writes (unlike a 2-D/L1 copy it gets no OOB zero fill), so
+                        # the raw ``pv * (dp - dlt)`` is ``0 * <uninit>`` and becomes
+                        # NaN whenever the residue there is non-finite -- measured as
+                        # one *whole* dK head slab (18624 cells, dense S_kv=97 H=127).
+                        # dK contracts over the query axis, so a single NaN column
+                        # poisons the tile; dV is immune (``p16`` is a bare cast) and
+                        # dQ is immune (those lanes are never stored).  The select is
+                        # bitwise identical on every visible lane.
+                        dsv = T.if_then_else(vis, pv * (dp_u[i, j] - dlt_u[j]),
+                                             T.cast(0, "float32"))
+                        dsT_u[i, j] = T.cast(dsv, dt)
         else:
             with T.SimtVF(threads=128):
                 for i, j in T.Parallel(_HN, _BM):
@@ -496,7 +536,9 @@ def _bwd_kernel(
                     p = T.exp(st_u[i, j] * scale - lse_u[j])
                     pv = T.if_then_else(vis, p, T.cast(0, "float32"))
                     p16_u[i, j] = T.cast(pv, dt)
-                    dsT_u[i, j] = T.cast(pv * (dp_u[i, j] - dlt_u[j]), dt)
+                    dsv = T.if_then_else(vis, pv * (dp_u[i, j] - dlt_u[j]),
+                                         T.cast(0, "float32"))
+                    dsT_u[i, j] = T.cast(dsv, dt)
         # UB -> L1: M-split of the two produced half tiles (into version ``v``).
         T.dual_copy(p16_u, pT_dst)
         T.dual_copy(dsT_u, dsT_dst)
@@ -546,11 +588,7 @@ def _bwd_kernel(
         dk: T.Tensor((batch, seq_kv, heads, dim_qk), dt),  # type: ignore
         dv: T.Tensor((batch, seq_kv, heads, dim_v), dt),  # type: ignore
     ) -> None:
-        with T.Kernel(grid) as bid:
-            h = bid // (batch * ntiles)
-            tile = bid % (batch * ntiles)
-            b = tile // ntiles
-            n0 = (tile % ntiles) * _BN
+        with T.Kernel(nblocks) as bid:
             # Sub-block id of the AIV running this code (0/1).  Bound outside the
             # SIMT region because asc_get_sub_block_id() is not callable inside a
             # __simt_vf__ body; the value is then captured as a VF argument and
@@ -614,83 +652,102 @@ def _bwd_kernel(
             out_k = T.alloc_shared((_HN, dim_qk), dt)
             out_v = T.alloc_shared((_HN, dim_v), dt)
 
-            # Whole-extent loads on the 4-D batch view: the OOB pass clamps the
-            # DMA to this request's S_kv and fills zero; the mask arm drops the
-            # padded rows (zero fill alone is not a zero gradient).
-            T.copy(k[b, n0 : n0 + _BN, h, :], k_s)
-            T.copy(v[b, n0 : n0 + _BN, h, :], v_s)
-            T.copy(k[b, n0 : n0 + _BN, h, :], kT_s, transpose=True)
+            # -------------------------------------------------------------
+            # perf6 persistent grid: block ``bid`` walks the key tiles
+            # ``bid, bid + nblocks, ...``.  Every buffer above lives outside
+            # this loop, so the next tile's k/v/kT fills are issued while the
+            # current tile's dk/dv cast + store is still on the AIV, and the
+            # per-block launch/ramp is paid once per block instead of once per
+            # key tile.  Every per-task value (``n0``, ``loop_st``, ``n_it``
+            # and therefore the A5 drain parity) is recomputed here, so each
+            # task starts its rotation from half body A exactly like a
+            # standalone ``grid = tiles`` block would.
+            # -------------------------------------------------------------
+            nlocal = T.max(T.ceildiv(grid - bid, nblocks), 0) if persist else 1
+            for w in T.serial(nlocal):
+                pid = bid + w * nblocks if persist else bid
+                h = pid // (batch * ntiles)
+                tile = pid % (batch * ntiles)
+                b = tile // ntiles
+                n0 = (tile % ntiles) * _BN
 
-            # IS_CAUSAL is a build-time constant: without the mask the loop must
-            # start at 0 (DESIGN.md 3.3 note 4).
-            loop_st = T.max(0, (n0 - shift) // _BM) if is_causal else 0
-            # v4 (DESIGN.md 6.3 B): ``T.serial`` over two statically expanded
-            # half bodies instead of ``T.Pipelined``'s automatic versioning,
-            # which rewrites every access of a versioned buffer with the
-            # *current* iteration index and therefore cannot express a lagged
-            # consumer (Z3 ``unsat`` -> plain topological sort; three probes).
-            n_it = loop_ed - loop_st  # block-level scalar, >= 1
-            n_half = (n_it + 1) // 2
-            for i in T.serial(n_half):
-                # ---- half body A (version A) -------------------------------
-                kq_a = loop_st + i * 2
-                m0_a = kq_a * _BM
-                _fill(q, dout, lse, delta, q_s0, do_s0, qT_s0, doT_s0,
-                      lse_u0, dlt_u0, b, h, m0_a)
-                _scores(k_s, kT_s, v_s, q_s0, do_s0, a_k, b_hi, b_lo, st_c, dpt_c, st_u0, dp_u0)
-                _epilogue(sid, st_u0, dp_u0, p16_u, dsT_u, lse_u0, dlt_u0,
-                          pT_s0, dsT_s0, n0, m0_a)
-                # GB(k-1) reads version B, i.e. the previous half body.  The
-                # first iteration has no lagged predecessor.
-                if kq_a > loop_st:
-                    _gradients(pT_s1, dsT_s1, doT_s1, qT_s1, kT_s, a_k, a_p, a_t, b_hi,
-                               dq_c, dk_c, dv_c, dq_acc, b, m0_a - _BM, h,
-                               kq_a - 1 == loop_st)
-                # ---- half body B (version B) -------------------------------
-                kq_b = kq_a + 1
-                if kq_b < loop_ed:  # an odd iteration count ends after A
-                    m0_b = kq_b * _BM
-                    _fill(q, dout, lse, delta, q_s1, do_s1, qT_s1, doT_s1,
-                          lse_u1, dlt_u1, b, h, m0_b)
-                    _scores(k_s, kT_s, v_s, q_s1, do_s1, a_k, b_hi, b_lo, st_c, dpt_c, st_u1, dp_u1)
-                    _epilogue(sid, st_u1, dp_u1, p16_u, dsT_u, lse_u1, dlt_u1,
-                              pT_s1, dsT_s1, n0, m0_b)
-                    # GB(k-1) reads version A (this iteration's A half).
+                # Whole-extent loads on the 4-D batch view: the OOB pass clamps the
+                # DMA to this request's S_kv and fills zero; the mask arm drops the
+                # padded rows (zero fill alone is not a zero gradient).
+                T.copy(k[b, n0 : n0 + _BN, h, :], k_s)
+                T.copy(v[b, n0 : n0 + _BN, h, :], v_s)
+                T.copy(k[b, n0 : n0 + _BN, h, :], kT_s, transpose=True)
+
+                # IS_CAUSAL is a build-time constant: without the mask the loop must
+                # start at 0 (DESIGN.md 3.3 note 4).
+                loop_st = T.max(0, (n0 - shift) // _BM) if is_causal else 0
+                # v4 (DESIGN.md 6.3 B): ``T.serial`` over two statically expanded
+                # half bodies instead of ``T.Pipelined``'s automatic versioning,
+                # which rewrites every access of a versioned buffer with the
+                # *current* iteration index and therefore cannot express a lagged
+                # consumer (Z3 ``unsat`` -> plain topological sort; three probes).
+                n_it = loop_ed - loop_st  # block-level scalar, >= 1
+                n_half = (n_it + 1) // 2
+                for i in T.serial(n_half):
+                    # ---- half body A (version A) -------------------------------
+                    kq_a = loop_st + i * 2
+                    m0_a = kq_a * _BM
+                    _fill(q, dout, lse, delta, q_s0, do_s0, qT_s0, doT_s0,
+                          lse_u0, dlt_u0, b, h, m0_a)
+                    _scores(k_s, kT_s, v_s, q_s0, do_s0, a_k, b_hi, b_lo, st_c, dpt_c, st_u0, dp_u0)
+                    _epilogue(sid, st_u0, dp_u0, p16_u, dsT_u, lse_u0, dlt_u0,
+                              pT_s0, dsT_s0, n0, m0_a)
+                    # GB(k-1) reads version B, i.e. the previous half body.  The
+                    # first iteration has no lagged predecessor.
+                    if kq_a > loop_st:
+                        _gradients(pT_s1, dsT_s1, doT_s1, qT_s1, kT_s, a_k, a_p, a_t, b_hi,
+                                   dq_c, dk_c, dv_c, dq_acc, b, m0_a - _BM, h,
+                                   kq_a - 1 == loop_st)
+                    # ---- half body B (version B) -------------------------------
+                    kq_b = kq_a + 1
+                    if kq_b < loop_ed:  # an odd iteration count ends after A
+                        m0_b = kq_b * _BM
+                        _fill(q, dout, lse, delta, q_s1, do_s1, qT_s1, doT_s1,
+                              lse_u1, dlt_u1, b, h, m0_b)
+                        _scores(k_s, kT_s, v_s, q_s1, do_s1, a_k, b_hi, b_lo, st_c, dpt_c, st_u1, dp_u1)
+                        _epilogue(sid, st_u1, dp_u1, p16_u, dsT_u, lse_u1, dlt_u1,
+                                  pT_s1, dsT_s1, n0, m0_b)
+                        # GB(k-1) reads version A (this iteration's A half).
+                        _gradients(pT_s0, dsT_s0, doT_s0, qT_s0, kT_s, a_k, a_p, a_t, b_hi,
+                                   dq_c, dk_c, dv_c, dq_acc, b, m0_b - _BM, h,
+                                   kq_b - 1 == loop_st)
+
+                # ---- drain: GB(loop_ed-1) has no next iteration ------------------
+                # The version of ``last`` is A when the iteration count is odd (the
+                # loop ended after a half body A) and B otherwise.  A missing even
+                # branch silently drops the last query block's dK/dV contribution of
+                # every even-length key block (DESIGN.md 3.3 note 10 / 9.2).
+                last = loop_ed - 1
+                if (n_it % 2) == 1:
+                    T.copy(kT_s, b_hi)
                     _gradients(pT_s0, dsT_s0, doT_s0, qT_s0, kT_s, a_k, a_p, a_t, b_hi,
-                               dq_c, dk_c, dv_c, dq_acc, b, m0_b - _BM, h,
-                               kq_b - 1 == loop_st)
+                               dq_c, dk_c, dv_c, dq_acc, b, last * _BM, h,
+                               last == loop_st)
+                else:
+                    T.copy(kT_s, b_hi)
+                    _gradients(pT_s1, dsT_s1, doT_s1, qT_s1, kT_s, a_k, a_p, a_t, b_hi,
+                               dq_c, dk_c, dv_c, dq_acc, b, last * _BM, h,
+                               last == loop_st)
 
-            # ---- drain: GB(loop_ed-1) has no next iteration ------------------
-            # The version of ``last`` is A when the iteration count is odd (the
-            # loop ended after a half body A) and B otherwise.  A missing even
-            # branch silently drops the last query block's dK/dV contribution of
-            # every even-length key block (DESIGN.md 3.3 note 10 / 9.2).
-            last = loop_ed - 1
-            if (n_it % 2) == 1:
-                T.copy(kT_s, b_hi)
-                _gradients(pT_s0, dsT_s0, doT_s0, qT_s0, kT_s, a_k, a_p, a_t, b_hi,
-                           dq_c, dk_c, dv_c, dq_acc, b, last * _BM, h,
-                           last == loop_st)
-            else:
-                T.copy(kT_s, b_hi)
-                _gradients(pT_s1, dsT_s1, doT_s1, qT_s1, kT_s, a_k, a_p, a_t, b_hi,
-                           dq_c, dk_c, dv_c, dq_acc, b, last * _BM, h,
-                           last == loop_st)
-
-            # ---- block tail: dk = scale * cast(dk_c), dv = cast(dv_c) --------
-            T.dual_copy(dk_c, tail_u)
-            T.dual_copy(dv_c, tailv_u)
-            with T.SimtVF(threads=128):
-                for i, d in T.Parallel(_HN, dim_qk):
-                    out_k[i, d] = T.cast(tail_u[i, d] * scale, dt)
-                for i, d in T.Parallel(_HN, dim_v):
-                    out_v[i, d] = T.cast(tailv_u[i, d], dt)
-            # The store window is this request's row range, so the OOB clamp
-            # crops it to S_kv: min(48, max(S_kv - sid*48 - n0, 0)).  A 3-D
-            # packed view would clamp to B*S_kv and overwrite the next request.
-            kown = n0 + T.cast(sid, "int32") * _HN
-            T.copy(out_k, dk[b, kown : kown + _HN, h, :])
-            T.copy(out_v, dv[b, kown : kown + _HN, h, :])
+                # ---- block tail: dk = scale * cast(dk_c), dv = cast(dv_c) --------
+                T.dual_copy(dk_c, tail_u)
+                T.dual_copy(dv_c, tailv_u)
+                with T.SimtVF(threads=128):
+                    for i, d in T.Parallel(_HN, dim_qk):
+                        out_k[i, d] = T.cast(tail_u[i, d] * scale, dt)
+                    for i, d in T.Parallel(_HN, dim_v):
+                        out_v[i, d] = T.cast(tailv_u[i, d], dt)
+                # The store window is this request's row range, so the OOB clamp
+                # crops it to S_kv: min(48, max(S_kv - sid*48 - n0, 0)).  A 3-D
+                # packed view would clamp to B*S_kv and overwrite the next request.
+                kown = n0 + T.cast(sid, "int32") * _HN
+                T.copy(out_k, dk[b, kown : kown + _HN, h, :])
+                T.copy(out_v, dv[b, kown : kown + _HN, h, :])
 
     kernel = tilelang.compile(_bwd_main, target="ascend")
     _simd_body_gate(kernel, (batch, heads, dim_qk, dim_v, seq_q, seq_kv, dtype, a2_fast))

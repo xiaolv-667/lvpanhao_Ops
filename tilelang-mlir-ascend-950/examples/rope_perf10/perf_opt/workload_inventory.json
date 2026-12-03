@@ -1,0 +1,296 @@
+{
+ "schema": "stage4-workload-inventory-v1",
+ "op_name": "RoPEFwdOp",
+ "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main",
+ "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+ "generated_from": "tileops.manifest:RoPEFwdOp workloads (rope.yaml) expanded by bench_rope.py::test_rope_fwd_bench; 7 parametrized cases, no skip/smoke marks -> all kind=tune",
+ "workloads": [
+  {
+   "workload_id": "llama3-8b-decode-b64-bfloat16",
+   "label": "llama3-8b-decode-b64",
+   "kind": "tune",
+   "marks": [],
+   "dtype": "bfloat16",
+   "precision_pass": true,
+   "shape": {
+    "positions": [
+     64
+    ],
+    "query": [
+     64,
+     4096
+    ],
+    "key": [
+     64,
+     1024
+    ]
+   },
+   "params": {
+    "tokens": 64,
+    "query_heads": 32,
+    "key_heads": 8,
+    "head_size": 128,
+    "rotary_dim": 128,
+    "max_position_embeddings": 8192,
+    "base": 500000.0,
+    "is_neox_style": true,
+    "position_dtype": "int64"
+   },
+   "reason": "at its measured floor from an earlier round; round 10 leaves its device code byte-identical (cmp) so the merged winner is unchanged",
+   "tuning_status": "winner_merged",
+   "round10": {
+    "baseline_us": null,
+    "final_us": null,
+    "note": "device code byte-identical to the baseline -> no re-tuning; measured in the round-10 full reports below"
+   },
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+   "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main"
+  },
+  {
+   "workload_id": "llama3-8b-prefill-4k-bfloat16",
+   "label": "llama3-8b-prefill-4k",
+   "kind": "tune",
+   "marks": [],
+   "dtype": "bfloat16",
+   "precision_pass": true,
+   "shape": {
+    "positions": [
+     4096
+    ],
+    "query": [
+     4096,
+     4096
+    ],
+    "key": [
+     4096,
+     1024
+    ]
+   },
+   "params": {
+    "tokens": 4096,
+    "query_heads": 32,
+    "key_heads": 8,
+    "head_size": 128,
+    "rotary_dim": 128,
+    "max_position_embeddings": 8192,
+    "base": 500000.0,
+    "is_neox_style": true,
+    "position_dtype": "int64"
+   },
+   "reason": "at its measured floor from an earlier round; round 10 leaves its device code byte-identical (cmp) so the merged winner is unchanged",
+   "tuning_status": "winner_merged",
+   "round10": {
+    "baseline_us": null,
+    "final_us": null,
+    "note": "device code byte-identical to the baseline"
+   },
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+   "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main"
+  },
+  {
+   "workload_id": "llama3-8b-prefill-4k-float16",
+   "label": "llama3-8b-prefill-4k",
+   "kind": "tune",
+   "marks": [],
+   "dtype": "float16",
+   "precision_pass": true,
+   "shape": {
+    "positions": [
+     4096
+    ],
+    "query": [
+     4096,
+     4096
+    ],
+    "key": [
+     4096,
+     1024
+    ]
+   },
+   "params": {
+    "tokens": 4096,
+    "query_heads": 32,
+    "key_heads": 8,
+    "head_size": 128,
+    "rotary_dim": 128,
+    "max_position_embeddings": 8192,
+    "base": 500000.0,
+    "is_neox_style": true,
+    "position_dtype": "int64"
+   },
+   "reason": "at its measured floor from an earlier round; round 10 leaves its device code byte-identical (cmp) so the merged winner is unchanged",
+   "tuning_status": "winner_merged",
+   "round10": {
+    "baseline_us": null,
+    "final_us": null,
+    "note": "device code byte-identical to the baseline"
+   },
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+   "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main"
+  },
+  {
+   "workload_id": "llama3-8b-b2-2k-float32",
+   "label": "llama3-8b-b2-2k",
+   "kind": "tune",
+   "marks": [],
+   "dtype": "float32",
+   "precision_pass": true,
+   "shape": {
+    "positions": [
+     2,
+     2048
+    ],
+    "query": [
+     2,
+     2048,
+     4096
+    ],
+    "key": [
+     2,
+     2048,
+     1024
+    ]
+   },
+   "params": {
+    "tokens": 4096,
+    "query_heads": 32,
+    "key_heads": 8,
+    "head_size": 128,
+    "rotary_dim": 128,
+    "max_position_embeddings": 8192,
+    "base": 500000.0,
+    "is_neox_style": true,
+    "position_dtype": "int64"
+   },
+   "reason": "at its measured floor from an earlier round; round 10 leaves its device code byte-identical (cmp) so the merged winner is unchanged",
+   "tuning_status": "winner_merged",
+   "round10": {
+    "baseline_us": null,
+    "final_us": null,
+    "note": "device code byte-identical to the baseline"
+   },
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+   "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main"
+  },
+  {
+   "workload_id": "gptj-6b-prefill-float16",
+   "label": "gptj-6b-prefill",
+   "kind": "tune",
+   "marks": [],
+   "dtype": "float16",
+   "precision_pass": true,
+   "shape": {
+    "positions": [
+     2048
+    ],
+    "query": [
+     2048,
+     4096
+    ],
+    "key": [
+     2048,
+     4096
+    ]
+   },
+   "params": {
+    "tokens": 2048,
+    "query_heads": 16,
+    "key_heads": 16,
+    "head_size": 256,
+    "rotary_dim": 64,
+    "max_position_embeddings": 2048,
+    "base": 10000.0,
+    "is_neox_style": false,
+    "position_dtype": "int64"
+   },
+   "reason": "at its measured floor from an earlier round; round 10 leaves its device code byte-identical (cmp) so the merged winner is unchanged",
+   "tuning_status": "winner_merged",
+   "round10": {
+    "baseline_us": null,
+    "final_us": null,
+    "note": "device code byte-identical to the baseline"
+   },
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+   "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main"
+  },
+  {
+   "workload_id": "gptj-6b-decode-b32-float16",
+   "label": "gptj-6b-decode-b32",
+   "kind": "tune",
+   "marks": [],
+   "dtype": "float16",
+   "precision_pass": true,
+   "shape": {
+    "positions": [
+     32
+    ],
+    "query": [
+     32,
+     4096
+    ],
+    "key": [
+     32,
+     4096
+    ]
+   },
+   "params": {
+    "tokens": 32,
+    "query_heads": 16,
+    "key_heads": 16,
+    "head_size": 256,
+    "rotary_dim": 64,
+    "max_position_embeddings": 2048,
+    "base": 10000.0,
+    "is_neox_style": false,
+    "position_dtype": "int64"
+   },
+   "reason": "at its measured floor from an earlier round; round 10 leaves its device code byte-identical (cmp) so the merged winner is unchanged",
+   "tuning_status": "winner_merged",
+   "round10": {
+    "baseline_us": null,
+    "final_us": null,
+    "note": "device code byte-identical to the baseline"
+   },
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+   "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main"
+  },
+  {
+   "workload_id": "phi-2-query-only-bfloat16",
+   "label": "phi-2-query-only",
+   "kind": "tune",
+   "marks": [],
+   "dtype": "bfloat16",
+   "precision_pass": true,
+   "shape": {
+    "positions": [
+     1000
+    ],
+    "query": [
+     1000,
+     2560
+    ],
+    "key": null
+   },
+   "params": {
+    "tokens": 1000,
+    "query_heads": 32,
+    "key_heads": 0,
+    "head_size": 80,
+    "rotary_dim": 32,
+    "max_position_embeddings": 2048,
+    "base": 10000.0,
+    "is_neox_style": true,
+    "position_dtype": "int32"
+   },
+   "reason": "round-10 target. No candidate cleared the 3% bar: tg96 -0.6..-1.5% by median but +0.5% by mean (5 full reports), peel +1.4/+3.1%, full +2.7%, tv8w +1.0%. The delivered artefact is the baseline bytes (sha 9d97a054) and phi stays at 7.43 us / 86.2% MBU against the 7.15 us / 90% goal; same-tiling DMA floor 6.65 us (96.2%).",
+   "tuning_status": "no_gain",
+   "round10": {
+    "baseline_us": null,
+    "final_us": null,
+    "note": "round-10 arms and their interleaved A/B deltas are in opt_log.md; the target was not reached"
+   },
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_rope.py::test_rope_fwd_bench",
+   "kernel_id": "tileops/kernels/rope/rope/rope_kernel/_rope_positions_kernel.py::_rope_positions_kernel::main"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+  "kernel_name_requested": "_16bit_kernel",
+  "kernel_name_resolved": "_16bit_kernel",
+  "kernel_name_attempts": [
+    "_16bit_kernel"
+  ],
+  "op_name": "_16bit_kernel",
+  "captured_op_names": [
+    "_16bit_kernel"
+  ],
+  "captured_op_count": 1,
+  "sample_count": 1,
+  "latency_us": 42.972,
+  "min_latency_us": 42.972,
+  "max_latency_us": 42.972,
+  "t_op_us": 42.972,
+  "t_op_breakdown": {}
+}

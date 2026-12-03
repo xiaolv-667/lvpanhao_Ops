@@ -536,3 +536,27 @@ provenance: examples/mla_dense_bwd_aux_perf1/perf_opt/opt_log.md §1.1（msoppro
   `perf_opt/collect.py` + `run_bench.py` 已给出逐 launch 的 Task Duration；独立 memset 探针待同族任务最小化。
 - 用途：判断"要不要花力气消掉一次清零"时，先用本表算出它已在地板（例：8k 的 967 µs 是 1.61 GB 的
   不可压缩写），再决定是否投入"语义消除"（跨 CTA 顺序 / 改契约），而不是继续找更快的 memset。
+
+### 修正附录：CONST-950-gemm-per-tile-floor（2026-11-30，task shared_expert_mlp_...20261130T060342Z Stage 4 round 4）
+
+**原文的"不可通过 tiling 消除 / 不可摊薄"被证伪，保留原文作 provenance。** `c` 不可用 *tile 形状*
+消除（这部分原文正确），但**可以用「持久化 task 循环」摊薄**：`grid = 28` + 轮转取号 + buffer 在
+task 循环之外，让 tile n+1 的首次填充/首次 GEMM 与 tile n 的排空重叠。
+
+| 量 | 原文结论 | 更正后（实测） |
+|---|---|---|
+| down 256×256（16 step/tile，448 tile） | `c ≈ 3.3 µs`，nsub=2/4 无效 | `c: 2.95 → 1.62 µs`（−45%），launch 369.2 → 347.6 µs |
+| fused gate/up 256×128（56 step/tile，256 tile） | — | `c: 2.90 → ≈0`，launch 738.4 → 704.0 µs |
+| 原 nsub 结论 | "该开销按 (tile, K 循环) 计，不按 block 派发计" | **判据是每 block 的任务数**：nsub 只有 4 个 tile/block（3 个可重叠边界）→ −2.7%；14–16 个 tile/block → −4.6~5.9% |
+
+存活硬上限（未被推翻的部分）：`c` 仍是 **per (tile, K 循环)** 的、与 `k` 无关的常数；
+`num_stages` 不改它；`tiles <= 核数` 时持久化恒回退；L0C 累加器排空的残值（down 1.62 µs/tile）
+在当前工具链无解——`dual_copy` 不支持 L0C(fp32)→UB(bf16) 转换、fp32 暂存又超 UB
+（见 [GAP-950-dualcopy-l0c-cast](capability-gaps.md)）。
+
+- 详细数据与逐 launch 分解：`examples/shared_expert_mlp_perf4/perf_opt/opt_log.md` §4.1；
+  profiles `profiles/{r0-baseline,r1-persist,final-r6}/ds-v3-t4096/summary.json`。
+- 形态条目：[PL-950-persistent-gemm-tile-loop](execution-patterns.md)；
+  repro：[repro/PL-950-persistent-gemm-tile-loop.py](repro/PL-950-persistent-gemm-tile-loop.py)（已跑）。
+- 工具链戳：`7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa`；
+  硬件 `ascend-950pr-9579`。工具链变更后需重验。

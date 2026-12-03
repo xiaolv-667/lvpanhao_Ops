@@ -1,3 +1,225 @@
 {
-  "run_json": "examples/TileOPs/reports/tileops/20261126_025737_402618_MLAVarlenBwdOp/run.json"
+  "run_json": "examples/TileOPs/reports/tileops/20261201_050309_088746_MLAVarlenBwdOp/run.json",
+  "run_json_role": "Stage 5 acceptance, attempt 3: FULL 4/4 cases + status=passed, but in **events caliber** (msprof unusable on the large varlen cases -- see msprof_unavailable).",
+  "op_name": "MLAVarlenBwdOp",
+  "round": "2026-12-01 dk NaN fix acceptance",
+  "verdict": "INTEGRATE_COMPLETED (status=passed, 4/4 cases, events caliber; msprof caliber unavailable)",
+  "package_state": {
+    "active_source": "tileops/kernels/attention/mla_varlen_bwd/mla_varlen_bwd_kernel/perf_opt/_bwd_kernel.py",
+    "active_sha256": "1053425b8c87e85ea39672936e16e2a41386d67229ef10315df8779f27ea4099",
+    "previous_sha256": "539670365a2081ee1f50ab37a907e344fae95dbd2701753e68efcb3a7417a6b9",
+    "previous_backup": "history_version/_bwd_kernel_pre_dkfix.py",
+    "wrapper_route": "mla_varlen_bwd.py:129 -> .mla_varlen_bwd_kernel.perf_opt._bwd_kernel (unchanged this round)",
+    "baseline_path": "mla_varlen_bwd_kernel/_bwd_kernel.py (Stage-3 code; dk fix PORTED 2026-12-01, sha256 1c90722b...)"
+  },
+  "fix": {
+    "sites": 2,
+    "perf_opt": "dsT_u[i,j] = cast(if_then_else(vis, pv*(dp_u[i,j]-dlt_u[j]), 0), dt)",
+    "baseline_sync": "same two masked epilogue arms ported by hand (see baseline_sync)"
+  },
+  "baseline_sync": {
+    "method": "manual port (baseline is Stage-3 code, NOT the same file as perf_opt -> no wholesale copy)",
+    "backup": "history_version/_bwd_kernel_baseline_pre_dkfix.py (sha256 06287b0b652d1f7b0652946aa51559be2b82eddb1a6e4f6fc1aabd25e2ab3539)",
+    "new_sha256": "1c90722b87139bc275db4006c48877a666a347b95dda00cd85f26ba420773a9a",
+    "diff": "2 hunks, +14 lines: the a2_fast masked arm and the always-masked arm only; the fast (fully visible) arm keeps `p * (dp - dlt)`; tile/GEMM/schedule untouched",
+    "wrapper_unchanged": true,
+    "smoke": {
+      "both_paths_default_vs_baseline": "PASS: varlen H=128 q_lens=[1] 0 non-finite on perf_opt and on baseline",
+      "baseline_post_port_12_runs": "q_lens=[1] and [96,97] x 6 seeds -> 0 non-finite (dq/dk/dv)",
+      "baseline_pre_port_repro": "varlen pre-port did NOT reproduce NaN in a clean process (state-dependent UB residue, cf. RESULT.md 3.3); the dense sibling (S=193 H=127) reproduced 37056 cells pre-port -> 0 post-port, which also proves the baseline route really executes the edited file"
+    }
+  },
+  "verification": {
+    "pytest": {
+      "command": "pytest tests/ops/test_mla_varlen_bwd.py -q",
+      "result": "12 passed",
+      "elapsed_s": 273.31
+    },
+    "sweep_fast": {
+      "command": "sweep.py --op mla_varlen --fast",
+      "result": "4/4 geometries",
+      "detail": "H4 [96]/[97]/[96,1,96] and H128 [97]: non-finite 0, dq/dk/dv byte-identical, marginal golden",
+      "tool_fix": "examples/batch2/verify_edges/sweep.py:511 `[97]` -> `[[97]]` for the --fast H128 geometry (int lens TypeError)"
+    },
+    "original_failing_geometries": [
+      {
+        "geometry": "H128 q_lens=[1]",
+        "before": "dk[0,50,:] 192 non-finite",
+        "after": "0 non-finite, all bit-identical",
+        "processes": 2
+      },
+      {
+        "geometry": "H128 q_lens=[96,97]",
+        "before": "dk[96:193,117,:] 18624 non-finite",
+        "after": "0 non-finite, all bit-identical",
+        "processes": 2
+      }
+    ]
+  },
+  "performance": {
+    "prof_mode_requested": "msprof",
+    "baseline_run_json": "examples/TileOPs/reports/tileops/20261126_202658_105653_MLAVarlenBwdOp/run.json",
+    "attempts": [
+      {
+        "run_id": "20261201_041026_200296_MLAVarlenBwdOp",
+        "status": "partial",
+        "msprof_case_count": 2,
+        "cases": [
+          {
+            "label": "ds-v3-8x4k",
+            "dtype": "bfloat16",
+            "t_op_us": 132296.135009,
+            "baseline_us": 132052.528442,
+            "delta": "+0.18%",
+            "prof_mode": "msprof"
+          },
+          {
+            "label": "ds-v3-8x4k",
+            "dtype": "float16",
+            "t_op_us": 132046.019653,
+            "baseline_us": 132244.271974,
+            "delta": "-0.15%",
+            "prof_mode": "msprof"
+          },
+          {
+            "label": "kimi-k2-4x8k",
+            "dtype": "bfloat16",
+            "t_op_us": 140876.722717,
+            "baseline_us": 137447.395752,
+            "delta": "+2.49% (events, not comparable)",
+            "prof_mode": "events"
+          },
+          {
+            "label": "ds-v3-mixed",
+            "dtype": "bfloat16",
+            "t_op_us": null,
+            "baseline_us": 384707.37732,
+            "delta": "unavailable",
+            "prof_mode": null
+          }
+        ]
+      },
+      {
+        "run_id": "20261201_043044_720420_MLAVarlenBwdOp",
+        "status": "partial",
+        "msprof_case_count": 0,
+        "profiler_fallback_count": 3,
+        "cases": [
+          {
+            "label": "ds-v3-8x4k",
+            "dtype": "bfloat16",
+            "t_op_us": 140978.907776,
+            "prof_mode": "events"
+          },
+          {
+            "label": "ds-v3-8x4k",
+            "dtype": "float16",
+            "t_op_us": 145157.76062,
+            "prof_mode": "events"
+          },
+          {
+            "label": "kimi-k2-4x8k",
+            "dtype": "bfloat16",
+            "t_op_us": 140349.568176,
+            "prof_mode": "events"
+          },
+          {
+            "label": "ds-v3-mixed",
+            "dtype": "bfloat16",
+            "t_op_us": null,
+            "prof_mode": null
+          }
+        ]
+      },
+      {
+        "run_id": "20261201_050309_088746_MLAVarlenBwdOp",
+        "status": "passed",
+        "prof_mode": "events",
+        "cases": [
+          {
+            "label": "ds-v3-8x4k",
+            "dtype": "bfloat16",
+            "t_op_us": 141520.335388
+          },
+          {
+            "label": "ds-v3-8x4k",
+            "dtype": "float16",
+            "t_op_us": 145154.826355
+          },
+          {
+            "label": "ds-v3-mixed",
+            "dtype": "bfloat16",
+            "t_op_us": 393809.44519
+          },
+          {
+            "label": "kimi-k2-4x8k",
+            "dtype": "bfloat16",
+            "t_op_us": 143090.301514
+          }
+        ],
+        "note": "events caliber: host-event timing includes launch overhead, ~+2..+7% vs the kernel-only msprof baseline; not comparable for regression judgement"
+      }
+    ],
+    "root_cause_evidence": {
+      "mixed": "msopprof writes ~6.7 GB in ~19 s then blocks; killed by the framework's hard-coded subprocess timeout=600 s (tileops/benchmark/msprof.py:569). 2/2 attempts.",
+      "8x4k_kimi": "msopprof exits -11 (SIGSEGV) inside DBI instrumentation after `_dq_land_main_kernel` is instrumented ('dump probe symbols failed' / 'generate link ordering file failed' / 'dbi mode 7'). 3/3 single-case probes at 04:47-04:50.",
+      "control_dense": "bench_mla_dense_bwd kimi-k2-8k under the same conditions -> msprof OK (prof_mode=msprof), so the tool is not globally broken.",
+      "control_small_varlen": "bench_mla_varlen_bwd -m smoke (small packed case) -> msprof OK (2 cases), so varlen itself profiles fine at small scale.",
+      "machine_at_report_time": "df /workspace 152G free; npu-smi idle (0% util, no processes); /workspace/tileops_msprof_* and /tmp/tileops_msprof_* cleared before both attempts."
+    },
+    "invalid_acceptance_count": 0,
+    "invalid_profile_count": 0,
+    "conclusion": "No perf regression is visible on any msprof-valid sample (+0.18% / -0.15% on ds-v3-8x4k). kimi and mixed have no msprof-caliber number this round; the events numbers are host-side and not comparable to the msprof baseline.",
+    "official_caliber_recommendation": "keep the 2026-11-26 msprof report as the perf baseline and use this round's msprof-valid 8x4k pair (+0.18% bf16 / -0.15% fp16) as the regression proof; report kimi/mixed in msprof once msopprof is fixed (DBI exit -11 on large packed cases, 600 s cap on ds-v3-mixed)"
+  },
+  "attempts": 0,
+  "issues": [
+    "status=passed with 4/4 msprof could not be reached: msopprof segfaults (exit -11) on the large varlen cases and exceeds its 600 s cap on ds-v3-mixed. Not fixable without changing framework code (forbidden) or the vendor tool.",
+    "sweep.py --fast H128 bug fixed this round (examples/batch2/verify_edges/sweep.py:511); 4/4 now."
+  ],
+  "msprof_unavailable": {
+    "discriminating_experiment": {
+      "question": "does msopprof also crash with the PRE-fix kernel (53967036)?",
+      "method": "importlib load of history_version/_bwd_kernel_pre_dkfix.py, factory swapped in memory, same ManifestBenchmark case ds-v3-8x4k bf16, mode=msprof; no file modified",
+      "result": "PRE-fix -> msprof op returned exit -11 (SIGSEGV), prof_mode=events, 34 s; idem for POST-fix",
+      "conclusion": "the crash is NOT caused by the dk fix (identical failure before and after); it is a tool/kernel-scale issue"
+    },
+    "recovery_attempts": [
+      {
+        "step": "clean dumps + env",
+        "result": "df /workspace 152G free, df -i /tmp 1% used, NPU idle; /tmp|/workspace tileops_msprof_* and /tmp/opencode/msprof* removed"
+      },
+      {
+        "step": "single case --case ds-v3-8x4k (-k 8x4k-bfloat16)",
+        "result": "exit -11, 3/3 probes"
+      },
+      {
+        "step": "CLI/adapter knobs (read-only)",
+        "result": "only TILEOPS_MSPROF_{KERNEL_NAME,LAUNCH_COUNT,WARM_UP,OUTPUT_DIR,KEEP_OUTPUT}; adapter hardcodes --dump=off --aic-metrics=Roofline; msopprof op has no DBI switch"
+      },
+      {
+        "step": "TILEOPS_MSPROF_LAUNCH_COUNT=2 WARM_UP=1",
+        "result": "msprof OK but capture is INCOMPLETE: captured=2 ops (ZerosLike, _delta_main_kernel), t_op_us=3365.13 us vs ~132000 expected -> invalid caliber"
+      },
+      {
+        "step": "TILEOPS_MSPROF_LAUNCH_COUNT=4 WARM_UP=5 (one full call)",
+        "result": "exit -11 again -> no valid msprof capture"
+      },
+      {
+        "step": "fallback",
+        "result": "full report --prof-mode events: status=passed, 4/4 cases"
+      }
+    ],
+    "events_ab_noise_check": {
+      "method": "same process, same seeds, mode=events, pre-fix vs post-fix (in-memory swap)",
+      "first_order_deltas": {
+        "8x4k_bf16": "+1.27%",
+        "8x4k_fp16": "+2.95%",
+        "mixed": "+1.01%",
+        "kimi": "+2.39%"
+      },
+      "reversed_order_8x4k_bf16": "POST 141797.3 -> PRE 142614.6 (+0.58% the other way)",
+      "conclusion": "events run-to-run/ordering noise is ~1-1.5%; the pre/post delta flips sign with ordering, so events cannot resolve a sub-1% change. msprof (+0.18% / -0.15%) remains the authoritative regression evidence."
+    }
+  }
 }

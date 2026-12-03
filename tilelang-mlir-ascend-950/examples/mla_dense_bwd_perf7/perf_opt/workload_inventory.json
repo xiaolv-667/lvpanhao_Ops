@@ -1,0 +1,193 @@
+{
+ "op": "MLADenseBwdOp",
+ "project": "TileOPs",
+ "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mla_dense_bwd.py",
+ "manifest": "examples/TileOPs/tileops/manifest/attention.yaml (MLADenseBwdOp.workloads)",
+ "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+ "target_kernel": "_bwd_main_kernel",
+ "measurement": "msopprof Task Duration(us), one operator call per capture window (T_op = sum of the call's 6 launches: Range x2 + ZerosLike + _delta_main + _bwd_main + _dq_land_main); median of independent processes",
+ "region_note": "Stage 4 task perf7: test the team-experience 'rank-2 cross-stride region atomic' lever on the dQ store-atomic. Candidate = production body with the atomic target expressed as the rank-2 (B*S_q, H*D) view; see perf_opt/opt_log.md.",
+ "workloads": [
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mladensebwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-dense-bwd-smoke-bfloat16",
+   "label": "mla-dense-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 512,
+    "S_kv": 512,
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "smoke",
+   "reason": "smoke case: precision regression only (no performance record)",
+   "precision_pass": true
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mladensebwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "mla-dense-bwd-smoke-float16",
+   "label": "mla-dense-bwd-smoke",
+   "marks": [
+    "smoke"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 512,
+    "S_kv": 512,
+    "H": 8,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "float16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "smoke",
+   "reason": "smoke case: precision regression only (no performance record)",
+   "precision_pass": true
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mladensebwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-4k-bfloat16",
+   "label": "ds-v3-4k",
+   "marks": [
+    "ds-v3-4k"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 4096,
+    "S_kv": 4096,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "dense dq atomic is only 0.1-3.3% of main; rank-2 rewrite is codegen-identical (no gain); lever judged dead",
+   "tuning_status": "no_gain"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mladensebwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-4k-float16",
+   "label": "ds-v3-4k",
+   "marks": [
+    "ds-v3-4k"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 4096,
+    "S_kv": 4096,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "float16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "dense dq atomic is only 0.1-3.3% of main; rank-2 rewrite is codegen-identical (no gain); lever judged dead",
+   "tuning_status": "no_gain"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mladensebwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v3-b2-8k-bfloat16",
+   "label": "ds-v3-b2-8k",
+   "marks": [
+    "ds-v3-b2-8k"
+   ],
+   "shape": {
+    "B": 2,
+    "S_q": 8192,
+    "S_kv": 8192,
+    "H": 128,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "dense dq atomic is only 0.1-3.3% of main; rank-2 rewrite is codegen-identical (no gain); lever judged dead",
+   "tuning_status": "no_gain"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mladensebwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "kimi-k2-8k-bfloat16",
+   "label": "kimi-k2-8k",
+   "marks": [
+    "kimi-k2-8k"
+   ],
+   "shape": {
+    "B": 1,
+    "S_q": 8192,
+    "S_kv": 8192,
+    "H": 64,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "dense dq atomic is only 0.1-3.3% of main; rank-2 rewrite is codegen-identical (no gain); lever judged dead",
+   "tuning_status": "no_gain"
+  },
+  {
+   "benchmark_source": "examples/TileOPs/benchmarks/ops/bench_mladensebwd.py",
+   "kernel_id": "tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel::_bwd_kernel+_delta_kernel+_dq_land_kernel",
+   "workload_id": "ds-v2-lite-3k-bfloat16",
+   "label": "ds-v2-lite-3k",
+   "marks": [
+    "ds-v2-lite-3k"
+   ],
+   "shape": {
+    "B": 4,
+    "S_q": 3072,
+    "S_kv": 3072,
+    "H": 16,
+    "D_qk": 192,
+    "D_v": 128
+   },
+   "dtype": "bfloat16",
+   "params": {
+    "is_causal": true,
+    "sm_scale": null
+   },
+   "kind": "tune",
+   "reason": "dense dq atomic is only 0.1-3.3% of main; rank-2 rewrite is codegen-identical (no gain); lever judged dead",
+   "tuning_status": "no_gain"
+  }
+ ],
+ "skipped": [],
+ "tuning_status_legend": {
+  "winner_merged": "winner merged in-kernel",
+  "no_gain": "full iteration, no valid gain over noise",
+  "merge_blocked": "local winner but not safely merged"
+ }
+}

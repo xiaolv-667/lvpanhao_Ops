@@ -1,0 +1,88 @@
+{
+  "workloads": [
+    {
+      "benchmark_source": "benchmarks/ops/bench_engram.py",
+      "kernel_id": "tileops/kernels/sequence_modeling/engram_gate_conv/engram_gate_conv_kernel::_engram_gate_conv_fwd_kernel::main",
+      "workload_id": "train-s32-float16",
+      "label": "train-s32",
+      "marks": [
+        "smoke"
+      ],
+      "shape": [
+        1,
+        32,
+        256
+      ],
+      "dtype": "float16",
+      "params": {
+        "eps": 1e-06
+      },
+      "kind": "smoke",
+      "reason": "smoke registered by the benchmark param index 0; precision-only, not perf-tuned",
+      "precision_pass": true
+    },
+    {
+      "benchmark_source": "benchmarks/ops/bench_engram.py",
+      "kernel_id": "tileops/kernels/sequence_modeling/engram_gate_conv/engram_gate_conv_kernel::_engram_gate_conv_fwd_kernel::main",
+      "workload_id": "train-s64-float16",
+      "label": "train-s64",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        2,
+        64,
+        512
+      ],
+      "dtype": "float16",
+      "params": {
+        "eps": 1e-06
+      },
+      "kind": "tune",
+      "reason": "tune; no branch beat the deployed best beyond noise - plateau at the platform structural floor (see opt_log.md)",
+      "tuning_status": "no_gain"
+    },
+    {
+      "benchmark_source": "benchmarks/ops/bench_engram.py",
+      "kernel_id": "tileops/kernels/sequence_modeling/engram_gate_conv/engram_gate_conv_kernel::_engram_gate_conv_fwd_kernel::main",
+      "workload_id": "train-s128-bfloat16",
+      "label": "train-s128",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        1,
+        128,
+        256
+      ],
+      "dtype": "bfloat16",
+      "params": {
+        "eps": 1e-06
+      },
+      "kind": "tune",
+      "reason": "tune; no branch beat the deployed best beyond noise - plateau at the platform structural floor (see opt_log.md)",
+      "tuning_status": "no_gain"
+    },
+    {
+      "benchmark_source": "benchmarks/ops/bench_engram.py",
+      "kernel_id": "tileops/kernels/sequence_modeling/engram_gate_conv/engram_gate_conv_kernel::_engram_gate_conv_fwd_kernel::main",
+      "workload_id": "train-s96-bfloat16",
+      "label": "train-s96",
+      "marks": [
+        "full"
+      ],
+      "shape": [
+        3,
+        96,
+        768
+      ],
+      "dtype": "bfloat16",
+      "params": {
+        "eps": 1e-06
+      },
+      "kind": "tune",
+      "reason": "tune; no branch beat the deployed best beyond noise - plateau at the platform structural floor (see opt_log.md)",
+      "tuning_status": "no_gain"
+    }
+  ]
+}

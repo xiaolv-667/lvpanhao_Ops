@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="3" time="18.218" timestamp="2026-12-02T08:35:46.449310+00:00" hostname="bf9599ead56e"><testcase classname="benchmarks.ops.bench_mamba" name="test_ssd_chunk_coupling_fwd_bench[mamba2-780m-float16]" time="16.869"><properties><property name="op" value="SSDChunkCouplingFwdOp" /><property name="op_module" value="tileops.ops.mamba.ssd_chunk_coupling" /><property name="tileops_latency_us" value="6.0890" /></properties></testcase><testcase classname="benchmarks.ops.bench_mamba" name="test_ssd_chunk_coupling_fwd_bench[mamba2-2p7b-bfloat16]" time="0.240"><failure message="RuntimeError: npuSynchronizeDevice:../torch_npu/csrc/core/npu/NPUStream.cpp:798 NPU function error: device error type 3, error code is 507015&#10;[ERROR] 2026-12-02-08:36:04 (PID:731041, Device:0, RankID:-1) ERR00100 PTA call acl api failed">item = &lt;Function test_ssd_chunk_coupling_fwd_bench[mamba2-2p7b-bfloat16]&gt;
+
+    @pytest.hookimpl(hookwrapper=True)
+    def pytest_runtest_call(item):
+        _bench_results.entries = []
+        try:
+            yield
+            entries = getattr(_bench_results, "entries", [])
+            if not entries:
+                return
+    
+            tileops_entry = next(
+                (entry for entry in entries if entry["tag"].startswith("tileops")),
+                None,
+            )
+    
+            if tileops_entry:
+                item.user_properties.append(("op", tileops_entry["op"]))
+                if "op_module" in tileops_entry:
+                    item.user_properties.append(("op_module", tileops_entry["op_module"]))
+                item.user_properties.append(
+                    ("tileops_latency_us", f"{tileops_entry.get('latency_us', 0):.4f}")
+                )
+        finally:
+            _bench_results.entries = []
+&gt;           _release_device_cache()
+
+benchmarks/conftest.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+benchmarks/conftest.py:15: in _release_device_cache
+    backend.empty_cache()
+tileops/device.py:126: in empty_cache
+    torch.npu.empty_cache()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def empty_cache():
+        r"""Releases all unoccupied cached memory currently held by the caching
+        allocator so that those can be used in other NPU application and visible in
+        `nvidia-smi`.
+    
+        .. note::
+            :func:`~torch_npu.npu.empty_cache` doesn't increase the amount of NPU
+            memory available for PyTorch. However, it may help reduce fragmentation
+            of NPU memory in certain cases. See :ref:`npu-memory-management` for
+            more details about NPU memory management.
+        """
+        if is_initialized():
+&gt;           torch_npu._C._npu_emptyCache()
+E           RuntimeError: npuSynchronizeDevice:../torch_npu/csrc/core/npu/NPUStream.cpp:798 NPU function error: device error type 3, error code is 507015
+E           [ERROR] 2026-12-02-08:36:04 (PID:731041, Device:0, RankID:-1) ERR00100 PTA call acl api failed
+
+../../../venv-ascend950/lib/python3.12/site-packages/torch_npu/npu/memory.py:180: RuntimeError</failure></testcase><testcase classname="benchmarks.ops.bench_mamba" name="test_ssd_chunk_coupling_fwd_bench[mamba2-grouped-prefill-float16]" time="0.558"><failure message="RuntimeError: npuSynchronizeDevice:../torch_npu/csrc/core/npu/NPUStream.cpp:798 NPU function error: device error type 3, error code is 507015&#10;[ERROR] 2026-12-02-08:36:04 (PID:731041, Device:0, RankID:-1) ERR00100 PTA call acl api failed">item = &lt;Function test_ssd_chunk_coupling_fwd_bench[mamba2-grouped-prefill-float16]&gt;
+
+    @pytest.hookimpl(hookwrapper=True)
+    def pytest_runtest_call(item):
+        _bench_results.entries = []
+        try:
+            yield
+            entries = getattr(_bench_results, "entries", [])
+            if not entries:
+                return
+    
+            tileops_entry = next(
+                (entry for entry in entries if entry["tag"].startswith("tileops")),
+                None,
+            )
+    
+            if tileops_entry:
+                item.user_properties.append(("op", tileops_entry["op"]))
+                if "op_module" in tileops_entry:
+                    item.user_properties.append(("op_module", tileops_entry["op_module"]))
+                item.user_properties.append(
+                    ("tileops_latency_us", f"{tileops_entry.get('latency_us', 0):.4f}")
+                )
+        finally:
+            _bench_results.entries = []
+&gt;           _release_device_cache()
+
+benchmarks/conftest.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+benchmarks/conftest.py:15: in _release_device_cache
+    backend.empty_cache()
+tileops/device.py:126: in empty_cache
+    torch.npu.empty_cache()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def empty_cache():
+        r"""Releases all unoccupied cached memory currently held by the caching
+        allocator so that those can be used in other NPU application and visible in
+        `nvidia-smi`.
+    
+        .. note::
+            :func:`~torch_npu.npu.empty_cache` doesn't increase the amount of NPU
+            memory available for PyTorch. However, it may help reduce fragmentation
+            of NPU memory in certain cases. See :ref:`npu-memory-management` for
+            more details about NPU memory management.
+        """
+        if is_initialized():
+&gt;           torch_npu._C._npu_emptyCache()
+E           RuntimeError: npuSynchronizeDevice:../torch_npu/csrc/core/npu/NPUStream.cpp:798 NPU function error: device error type 3, error code is 507015
+E           [ERROR] 2026-12-02-08:36:04 (PID:731041, Device:0, RankID:-1) ERR00100 PTA call acl api failed
+
+../../../venv-ascend950/lib/python3.12/site-packages/torch_npu/npu/memory.py:180: RuntimeError</failure></testcase></testsuite></testsuites>
