@@ -106,7 +106,16 @@ def check_ub_budget(text: str, budget=None) -> dict:
         if set(joined.replace(" ", "")) <= {"-", " "}:
             continue
         if not any(re.match(r"^[a-zA-Z_]", c) or "缓冲" in c for c in cells):
-            continue  # header rows
+            # Row-N residence tables (N / block_m / 驻留字节 columns):
+            # numeric first cell (N) + a per-elem-bytes or 驻留 column ->
+            # parse as per-N footprint rows (bytes_per_elem * N) for the
+            # UB budget check, so mixed-dtype byte widths are still caught.
+            if not (
+                cells
+                and re.match(r"^\d", cells[0])
+                and any(("B/elem" in c or "字节" in c or "驻留" in c) for c in cells)
+            ):
+                continue  # header rows
         if level is None:
             continue
         if TOTAL_MARK.search(joined) and not CAPACITY_MARK.search(joined):
@@ -227,6 +236,68 @@ def check_l0c_budget(text: str, budget=None) -> dict:
         ),
     }
 
+def _parse_workload_rows(text: str) -> list[tuple[str, int, int, int | None]]:
+    """Parse per-workload core-split tables: (name, M, bm, declared).
+
+    Header-driven: locate the shape column (``MxN``), the block-M column and
+    an optional declared logical-core column; body rows whose first cell is a
+    workload name are read from those column positions. Rows that cannot be
+    fully resolved are not guessed at -- the caller keeps its skip verdict.
+    """
+    shape_idx = bm_idx = decl_idx = None
+    rows: list[tuple[str, int, int, int | None]] = []
+    for ln in text.splitlines():
+        if not ln.lstrip().startswith("|"):
+            continue
+        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+        if len(cells) < 2:
+            continue
+        joined = " ".join(cells)
+        if set(joined.replace(" ", "")) <= {"-", " "}:
+            continue
+        header_shape = next(
+            (i for i, c in enumerate(cells) if re.search(r"[Mm]\s*[x×*]\s*[Nn]", c)),
+            None,
+        )
+        if header_shape is not None or any(
+            "workload" in c.lower() or "配置" in c for c in cells
+        ):
+            shape_idx = header_shape
+            bm_idx = next(
+                (
+                    i
+                    for i, c in enumerate(cells)
+                    if re.search(r"block_?m|\bbm\b", c, re.I)
+                ),
+                None,
+            )
+            decl_idx = next(
+                (
+                    i
+                    for i, c in enumerate(cells)
+                    if re.search(r"逻辑核数|num_logical|logical cores", c, re.I)
+                ),
+                None,
+            )
+            continue
+        if shape_idx is None or bm_idx is None:
+            continue
+        if not re.search(r"[A-Za-z]", cells[0]):
+            continue
+        if shape_idx >= len(cells) or bm_idx >= len(cells):
+            continue
+        shape = re.search(r"(\d+)\s*[x×*]\s*(\d+)", cells[shape_idx])
+        bm = re.search(r"(\d+)", cells[bm_idx])
+        if not shape or not bm:
+            continue
+        declared = None
+        if decl_idx is not None and decl_idx < len(cells):
+            cell = cells[decl_idx].strip()
+            if re.fullmatch(r"\d+", cell):
+                declared = int(cell)
+        rows.append((cells[0], int(shape.group(1)), int(bm.group(1)), declared))
+    return rows
+
 
 def check_core_split(text: str) -> dict:
     sec = _section(text, "Tiling") or _section(text, "5") or text
@@ -249,11 +320,48 @@ def check_core_split(text: str) -> dict:
     if m:
         declared = int(m.group(1))
     if not all(k in nums for k in ("M", "bm")):
+        workload_rows = _parse_workload_rows(sec)
+        if workload_rows:
+            mismatches = []
+            compared = 0
+            for wl, m_val, bm_val, row_declared in workload_rows:
+                if row_declared is None:
+                    continue
+                compared += 1
+                logical = math.ceil(m_val / bm_val)
+                if row_declared != logical:
+                    mismatches.append(
+                        f"{wl}: ceil({m_val}/{bm_val})={logical} vs "
+                        f"declared {row_declared}"
+                    )
+            if mismatches:
+                return {
+                    "check": "core_split",
+                    "status": "fail",
+                    "detail": f"workload-table recompute mismatch "
+                    f"({len(workload_rows)} workload rows parsed, "
+                    f"{compared} declared values): "
+                    + "; ".join(mismatches),
+                }
+            if compared:
+                return {
+                    "check": "core_split",
+                    "status": "pass",
+                    "detail": f"recomputed logical cores from "
+                    f"{len(workload_rows)} workload-table rows "
+                    f"({compared} declared values) all match",
+                }
         return {
             "check": "core_split",
             "status": "skip",
             "detail": f"insufficient parsed dims {nums}; declared logical "
-            f"cores = {declared}",
+            f"cores = {declared}"
+            + (
+                f"; recognized {len(workload_rows)} workload-table rows but "
+                f"none carried a declared logical-core column"
+                if workload_rows
+                else ""
+            ),
         }
     n = nums.get("N", 1)
     bn = nums.get("bn", 1)

@@ -1269,50 +1269,6 @@ decided_by: evolver / human / -   # 裁决者
 - decided_by: -
 - decided_note: -
 
-## VP-2026-0047
-- type: R
-- title: design_calc_check.py 补两类表格形态解析——「按 N 分行的驻留预算表」（§4.5）与「workload 表格式分核表」（§5.5）当前均 skip，VP-2026-0009 混合字节口径类错误的机械拦截位在这些形态上失效
-- evidence:
-  - examples/ada_layer_norm/_ada_layer_norm_kernel/RETROSPECTIVE.md（Stage 2 Skill Flow Issues 首行：ub_budget=skip、core_split=skip 的机械复核 JSON + REVIEW.md 人工逐行复算补位记录）
-  - .agents/tools/design_calc_check.py#L100-103（check_ub_budget 行过滤 `^[a-zA-Z_]|缓冲` 把 N 值数字行当 header 跳过）+ #L156-158（skip detail "no per-level buffer tables parsed"）+ #L231-233（core_split skip "insufficient parsed dims"）
-  - 交叉引用：queue VP-2026-0009（UB 预算混合字节口径——本条是其机械拦截位的形态扩展）
-  - 〔2026-09-17 第二证（不同任务），task ssd_chunk_scan-_ssd_chunk_scan_fwd_kernel-20260917T035420Z〕design_calc_check 对该 DESIGN.md **两轮（v0/v1）均 skip 3/4**（ub_budget / l0c_budget / core_split），且 v1 §4.5 已含逐行 Bytes 列与「稳态峰值合计」行、§5.2 有 bl/bs/bp/bn 代码块、§5.5 有 w1–w4 逻辑核数列表仍全部无法解析——与 ada_layer_norm（N 分行驻留表形态）构成**两类表格形态的独立第二证**；REVIEW 只能人工复算（UB 115.25KB 逐项加和、L0C 16KB、逻辑核数 8/768/2560/16384）。机械拦截位（VP-2026-0009 类）连续两任务不生效，建议审批时把本条的 §5.5 workload 分核表解析与 ssd 的 w1–w4 列表形态并入 new 文本 2 的识别范围
-  - 〔2026-09-20 第三现 + 新子缺陷，task ssd_chunk_scan-_ssd_chunk_scan_fwd_kernel-20260920T122332Z〕4 项检查 3 skip（ub_budget/l0c_budget/core_split——该任务 §4.3 多张 buffer 表 + §5.2 block 常量代码块 + §5.5 分核三要素列表均无法解析，仅 r3_metrics 生效，全靠人工复算兜底）；**新子缺陷**：l0c_budget 解析取 "block 64x128"（bn=128 被当 block_N），与真实 L0C acc [bl,bp]=[64,64] 不符（结论 pass 侥幸同向）——GEMM 类多 block 参数文档的维度取用需语义识别而非首个数值对，建议并入 new 文本 2 识别范围（优先匹配 alloc_L0C/L0C 容量句上下文中的 [bl,bp] 组合）
-  - 〔2026-09-28 第四现（不同任务，reduction 族）+ 两类新表形态，task argmax-_argreduce_kernel-20260924T031005Z〕design_calc_check 对该 DESIGN v0/v1 两轮检视 + v1 复审（同一任务三轮）ub_budget/core_split 全 skip，仅 r3_metrics 生效；人工复算 ~20 组数字（含 12 组分核算术）是发现膨胀系数数据点混用与 C1 缓冲区间漏 fp32 bm=1 的唯一途径。**两类新表形态**（建议并入识别范围）：① §4.5「B/elem 表 + 逐配置预算表」（列名含 手工预算/×2 双缓冲/结论）；② §5.5「逐 workload 分核表」（列名含 num_row_blocks/num_kernels/核内任务数）。REVIEW.md v0/v1 机械复核表（skip 三行 + 人工复算结论）。**合入优先级建议上调**：四任务（ada/ssd×2/argmax）连续命中，reduction 族最严重的阻塞项（workload (M,N) 差 1024×）正落在 skip 的 core_split 域——与 VP-2026-0136（--manifest 真值推导模式）互补：本条修「表解析」，该条补「真值来源」
-- repro: 复现条件——DESIGN.md 采用「按 N 分行的驻留预算表」（§4.5）或「workload 表格式分核表」（§5.5）形态时跑 design_calc_check 两个检查项（当前均 skip）
-  - 〔provenance，允许失效〕任务内复现命令：python3 .agents/tools/design_calc_check.py check --design examples/ada_layer_norm/_ada_layer_norm_kernel/DESIGN.md
-- toolchain_stamp: design_calc_check.py 现行版本；失效环境 tilelang 0.1.2+a83118285a / 2026-09-10
-- target_doc: .agents/tools/design_calc_check.py
-- delta: |
-    动作: update（两处解析扩展）
-    定位锚 1: |
-      (check_ub_budget 函数体内)
-          if not any(re.match(r"^[a-zA-Z_]", c) or "缓冲" in c for c in cells):
-              continue  # header rows
-    old 文本 1: （即上述定位锚 1 原文）
-    new 文本 1: |
-          if not any(re.match(r"^[a-zA-Z_]", c) or "缓冲" in c for c in cells):
-              # Row-N residence tables (N / block_m / 驻留字节 columns):
-              # numeric first cell (N) + a per-elem-bytes or 驻留 column ->
-              # parse as per-N footprint rows (bytes_per_elem * N) for the
-              # UB budget check, so mixed-dtype byte widths are still caught.
-              if not (cells and re.match(r"^\d", cells[0]) and any(
-                  ("B/elem" in c or "字节" in c or "驻留" in c) for c in cells
-              )):
-                  continue  # header rows
-    定位锚 2: |
-      (check_core_split 函数体内，skip 分支)
-              "detail": f"insufficient parsed dims {nums}; declared logical "
-    old 文本 2: （即上述定位锚 2 原文所在 skip 分支）
-    new 文本 2: |
-      同分支前增加 workload 表格式识别：首列为 workload 名、含 "MxN"/shape 与 bm 列的表格行，从 (M, bm) 重算 num_logical = ceildiv(M, bm) 与表中声明值对照（无法解析全部维度时保留 skip，但 detail 注明已识别的 workload 行数）
-    动机: ada_layer_norm 的 §4.5/§5.5 采用「N 分行驻留表 + workload 分核表」形态，两项机械检查双双 skip，混合字节口径错误只能靠人工逐行复算拦截——正是 VP-2026-0009 定义的机械拦截位，扩展解析使该防线对常见表格形态生效。
-- status: pending
-- confirmations: -/-
-- created_by: task ada_layer_norm-_ada_layer_norm_kernel-20260910T132324Z 2026-09-10
-- decided_by: -
-- decided_note: -
-
 ## VP-2026-0048
 - type: R
 - title: core-split-strategy.md §2.2 reviewer 侧物理核数实查的替代验证条款——reviewer 无 NPU 设备连接时以「实查记录存在 + 常数表交叉 + 同款先例」三证放行，设备变更场景标注复核责任在 Stage 3/4
@@ -1429,80 +1385,6 @@ decided_by: evolver / human / -   # 裁决者
 - status: pending
 - confirmations: -/-
 - created_by: task ada_layer_norm-_ada_layer_norm_kernel-20260910T145715Z 2026-09-10
-- decided_by: -
-- decided_note: -
-
-## VP-2026-0054
-- type: R
-- title: ab_test.py 输出目录创建后内置 chmod 700——msprof 权限校验拒绝 group-writable 目录，工具自建目录不 chmod 时采集必失败（需 umask 077 前置调用才可避开）
-- evidence:
-  - examples/TileOPs/tileops/kernels/norm/ada_layer_norm/ada_layer_norm_kernel/perf_opt/opt_log.md#Skill-Retrospective-工具/环境问题（ab_test.py 建目录未 chmod 700，msprof 拒写 "writable by any other users or group users"——需 umask 077 前置调用）
-  - .agents/tools/ab_test.py#L50-51（os.makedirs 两处，无 chmod）
-  - 交叉引用：queue VP-2026-0037（msprof 父目录权限规则——profile-collection.md 规则侧，本条为工具侧互补修复）
-- repro: 复现条件——默认 umask 002 的共享 checkout 下以默认权限建 msprof 输出目录后执行采集（本任务实证形态；VP-2026-0037 的 8/8 首采失败为同机制父目录侧实证）
-  - 〔2026-09-17 第三现（不同任务），task ssd_chunk_scan-_ssd_chunk_scan_fwd_kernel-20260917T035420Z〕opt_log §9.4——ab_test.py 的 msprof 输出目录 group-writable 拒采再现（R5 蛇形裁决 pair 采集），本任务以预创建 pair 目录规避；两提案（0037 规则侧 / 0054 工具侧）均 pending 未 apply 期间的第三次发生
-- toolchain_stamp: CANN 8.5.0 msprof / Ascend910B2C / 2026-09-10
-- target_doc: .agents/tools/ab_test.py
-- delta: |
-    动作: update（两处 makedirs 后追加 chmod）
-    定位锚: |
-      (run_pair 函数体内)
-          os.makedirs(out_dir, exist_ok=True)
-          os.makedirs(os.path.dirname(log_path), exist_ok=True)
-    old 文本: |
-          os.makedirs(out_dir, exist_ok=True)
-          os.makedirs(os.path.dirname(log_path), exist_ok=True)
-    new 文本: |
-          os.makedirs(out_dir, exist_ok=True)
-          os.makedirs(os.path.dirname(log_path), exist_ok=True)
-          # msprof refuses to write into group/world-writable dirs (same
-          # check as VP-2026-0037's parent-dir rule); self-created dirs
-          # must be tightened explicitly regardless of umask.
-          os.chmod(out_dir, 0o700)
-    动机: msprof 权限校验覆盖输出目录自身；工具自建目录依赖调用方 umask 077 是隐式契约——内置 chmod 消除对调用环境的依赖（规则侧 VP-2026-0037 已覆盖「须 700」，本条使工具自身满足该规则）。
-- status: pending
-- confirmations: -/-
-- created_by: task ada_layer_norm-_ada_layer_norm_kernel-20260910T145715Z 2026-09-10
-- decided_by: -
-- decided_note: -
-
-## VP-2026-0055
-- type: R
-- title: integrate_kernel.py 产物侧校验两缺陷——① wrapper 契约名在产物中无顶层定义时 gen_init_py 静默降级 [warn]（__init__.py 仍声称 __all__ 含该名，smoke 才 ImportError 且无修复指引；幂等重跑覆盖集成侧补丁）；② gen_kernel_source_block 的 stem fallback 把非函数名（常量/helper）当模块路径生成无意义 perf_opt 占位行
-- evidence:
-  - examples/TileOPs/tileops/kernels/norm/ada_layer_norm/ada_layer_norm_kernel/integration_log.md（Debug history attempt-1：首跑 `[warn] ALIGNMENT: not found in integrated modules` ×2 → `[error] import smoke test FAILED`；Issues 第 1/2 条）+ ada_layer_norm.py L61/L63（`# from .ada_layer_norm_kernel.perf_opt.ALIGNMENT import ALIGNMENT` 类占位行）
-  - examples/TileOPs/.agents/skills/add-npu-op/scripts/integrate_kernel.py#L158-162（defining_module==None → [warn] 注释行）+ #L211（`stem = defining_module(name, integrated_files) or name`）
-  - 交叉引用：queue VP-2026-0032（同文件 stale lineage 告警——缺陷集群）、VP-2026-0012（幂等重跑覆盖集成侧修复——本任务 Stage 5 同款再现，证据链互链）
-  - 〔2026-11-23 第二证（不同任务，ascend 工具链，3 个算子），task batch2-20261123 Stage 5〕GPU 时代遗留常量在 Stage 3 契约内移后仍被 wrapper import：engram_gate_conv_bwd 的 `ALIGNMENT` 与 `CONV_KERNEL_SIZE`（Stage 3 已内移为 `DW = -(-d // VL) * VL` 与私有 `KS = 4`）→ 首跑 `[warn] ALIGNMENT/CONV_KERNEL_SIZE: not found` 且 `__init__.__all__` 含不存在符号 → `[error] import smoke test FAILED`；engram_gate_conv 的 `ALIGNMENT` 同形态；rope 的 `_head_units`（GPU 模块级 helper 折进 factory 后）同形态。③ 修复路径确认：wrapper 侧收敛 import（删去无消费者常量）比往集成 kernel 里加回 helper 更稳（后者会被下一次集成整文件覆盖）。出处：engram_gate_conv_bwd_kernel/integration_log.md#调试历史 attempt 0 第 1 条；engram_gate_conv 与 rope 的 op 级 RETROSPECTIVE Stage 5
-- repro: 重跑 python .agents/skills/add-npu-op/scripts/integrate_kernel.py --meta tileops/kernels/norm/ada_layer_norm/.migration_meta.json（覆盖集成副本后 smoke 必现 ImportError——provenance，允许失效）
-- toolchain_stamp: tilelang 0.1.2+a83118285a + Ascend910B2C + CANN 8.5.0 + torch 2.9.0+cpu / 2026-09-10
-- target_doc: examples/TileOPs/.agents/skills/add-npu-op/scripts/integrate_kernel.py
-- delta: |
-    动作: update（两处）
-    定位锚 1: |
-      (gen_init_py 函数体内)
-              stem = defining_module(name, integrated_files)
-    （其后 [warn] 分支，L158-162）
-    old 文本 1: |
-              stem = defining_module(name, integrated_files)
-    new 文本 1: |
-              stem = defining_module(name, integrated_files)
-    （[warn] 分支升级为可操作 [error]：parse_wrapper_imports 得到的 wrapper 契约名在产物顶层定义缺失时——提示两条修复路径：集成包内逐字 re-export GPU extracted 的同名定义（Stage 5 胶水先例，见 ada_layer_norm integration_log attempt-1）/ 调整 scaffolder-integrator 契约透传 helper 名；并保留已修补的非产物段不再整文件覆盖〔幂等重跑保护〕）
-    定位锚 2: |
-      (gen_kernel_source_block 函数体内)
-              stem = defining_module(name, integrated_files) or name
-    old 文本 2: |
-              stem = defining_module(name, integrated_files) or name
-    new 文本 2: |
-              stem = defining_module(name, integrated_files)
-              # Non-function names (constants/helpers) have no per-func
-              # perf_opt module: fall back to the single integrated module
-              # stem and import by name, or emit no placeholder line --
-              # never use the bare name as a module path.
-    动机: 契约名缺失从「静默 warn + smoke 期 ImportError 无指引」升级为前置可操作 error（修复手法已在 ada 案例验证）；占位行 stem fallback 对常量/helper 生成语义错误的模块路径（注释态无害但误导后续 wrapper 切换）。两缺陷与 VP-2026-0032/0012 同属 integrate_kernel.py 幂等与校验缺口集群，建议同批审批。
-- status: pending
-- confirmations: -/-
-- created_by: task ada_layer_norm-_ada_layer_norm_kernel-20260910T132324Z 2026-09-10
 - decided_by: -
 - decided_note: -
 
@@ -4868,3 +4750,124 @@ decided_by: evolver / human / -   # 裁决者
 - created_by: task multi_head_attention-_gqa_prefill_fwd_kernel-20260907T115424Z 2026-09-07
 - decided_by: human
 - decided_note: apply 2026-12-01（aging33 Batch 2，用户批准）：落点 tilelang-op-develop/templates/op_template.py `_run_case` 定义行前（L51）；锚唯一命中，加 6 行长位序签名 kwargs 规范注释。§8：py_compile PASS。
+
+## VP-2026-0054
+- type: R
+- title: ab_test.py 输出目录创建后内置 chmod 700——msprof 权限校验拒绝 group-writable 目录，工具自建目录不 chmod 时采集必失败（需 umask 077 前置调用才可避开）
+- evidence:
+  - examples/TileOPs/tileops/kernels/norm/ada_layer_norm/ada_layer_norm_kernel/perf_opt/opt_log.md#Skill-Retrospective-工具/环境问题（ab_test.py 建目录未 chmod 700，msprof 拒写 "writable by any other users or group users"——需 umask 077 前置调用）
+  - .agents/tools/ab_test.py#L50-51（os.makedirs 两处，无 chmod）
+  - 交叉引用：queue VP-2026-0037（msprof 父目录权限规则——profile-collection.md 规则侧，本条为工具侧互补修复）
+- repro: 复现条件——默认 umask 002 的共享 checkout 下以默认权限建 msprof 输出目录后执行采集（本任务实证形态；VP-2026-0037 的 8/8 首采失败为同机制父目录侧实证）
+  - 〔2026-09-17 第三现（不同任务），task ssd_chunk_scan-_ssd_chunk_scan_fwd_kernel-20260917T035420Z〕opt_log §9.4——ab_test.py 的 msprof 输出目录 group-writable 拒采再现（R5 蛇形裁决 pair 采集），本任务以预创建 pair 目录规避；两提案（0037 规则侧 / 0054 工具侧）均 pending 未 apply 期间的第三次发生
+- toolchain_stamp: CANN 8.5.0 msprof / Ascend910B2C / 2026-09-10
+- target_doc: .agents/tools/ab_test.py
+- delta: |
+    动作: update（两处 makedirs 后追加 chmod）
+    定位锚: |
+      (run_pair 函数体内)
+          os.makedirs(out_dir, exist_ok=True)
+          os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    old 文本: |
+          os.makedirs(out_dir, exist_ok=True)
+          os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    new 文本: |
+          os.makedirs(out_dir, exist_ok=True)
+          os.makedirs(os.path.dirname(log_path), exist_ok=True)
+          # msprof refuses to write into group/world-writable dirs (same
+          # check as VP-2026-0037's parent-dir rule); self-created dirs
+          # must be tightened explicitly regardless of umask.
+          os.chmod(out_dir, 0o700)
+    动机: msprof 权限校验覆盖输出目录自身；工具自建目录依赖调用方 umask 077 是隐式契约——内置 chmod 消除对调用环境的依赖（规则侧 VP-2026-0037 已覆盖「须 700」，本条使工具自身满足该规则）。
+- status: merged
+- confirmations: -/-
+- created_by: task ada_layer_norm-_ada_layer_norm_kernel-20260910T145715Z 2026-09-10
+- decided_by: human
+- decided_note: apply 2026-12-07（用户批准，Batch 1 工具缺陷批）：落点 `.agents/tools/ab_test.py` `run_msprof` 两处 `os.makedirs` 之后追加 `os.chmod(out_dir, 0o700)`（提案定位锚标注的 `run_pair` 为笔误，实际函数为 `run_msprof`；锚文本两行逐字唯一命中）。E-4 副本预验证：锚唯一 + `py_compile` PASS + 12 项相关 pytest PASS（ub_budget/l0c/mode 子集，与基线同）；正式树 `standards_check check` ok（无 standards 文件变更，lock 未改）。
+
+
+## VP-2026-0055
+- type: R
+- title: integrate_kernel.py 产物侧校验两缺陷——① wrapper 契约名在产物中无顶层定义时 gen_init_py 静默降级 [warn]（__init__.py 仍声称 __all__ 含该名，smoke 才 ImportError 且无修复指引；幂等重跑覆盖集成侧补丁）；② gen_kernel_source_block 的 stem fallback 把非函数名（常量/helper）当模块路径生成无意义 perf_opt 占位行
+- evidence:
+  - examples/TileOPs/tileops/kernels/norm/ada_layer_norm/ada_layer_norm_kernel/integration_log.md（Debug history attempt-1：首跑 `[warn] ALIGNMENT: not found in integrated modules` ×2 → `[error] import smoke test FAILED`；Issues 第 1/2 条）+ ada_layer_norm.py L61/L63（`# from .ada_layer_norm_kernel.perf_opt.ALIGNMENT import ALIGNMENT` 类占位行）
+  - examples/TileOPs/.agents/skills/add-npu-op/scripts/integrate_kernel.py#L158-162（defining_module==None → [warn] 注释行）+ #L211（`stem = defining_module(name, integrated_files) or name`）
+  - 交叉引用：queue VP-2026-0032（同文件 stale lineage 告警——缺陷集群）、VP-2026-0012（幂等重跑覆盖集成侧修复——本任务 Stage 5 同款再现，证据链互链）
+  - 〔2026-11-23 第二证（不同任务，ascend 工具链，3 个算子），task batch2-20261123 Stage 5〕GPU 时代遗留常量在 Stage 3 契约内移后仍被 wrapper import：engram_gate_conv_bwd 的 `ALIGNMENT` 与 `CONV_KERNEL_SIZE`（Stage 3 已内移为 `DW = -(-d // VL) * VL` 与私有 `KS = 4`）→ 首跑 `[warn] ALIGNMENT/CONV_KERNEL_SIZE: not found` 且 `__init__.__all__` 含不存在符号 → `[error] import smoke test FAILED`；engram_gate_conv 的 `ALIGNMENT` 同形态；rope 的 `_head_units`（GPU 模块级 helper 折进 factory 后）同形态。③ 修复路径确认：wrapper 侧收敛 import（删去无消费者常量）比往集成 kernel 里加回 helper 更稳（后者会被下一次集成整文件覆盖）。出处：engram_gate_conv_bwd_kernel/integration_log.md#调试历史 attempt 0 第 1 条；engram_gate_conv 与 rope 的 op 级 RETROSPECTIVE Stage 5
+- repro: 重跑 python .agents/skills/add-npu-op/scripts/integrate_kernel.py --meta tileops/kernels/norm/ada_layer_norm/.migration_meta.json（覆盖集成副本后 smoke 必现 ImportError——provenance，允许失效）
+- toolchain_stamp: tilelang 0.1.2+a83118285a + Ascend910B2C + CANN 8.5.0 + torch 2.9.0+cpu / 2026-09-10
+- target_doc: examples/TileOPs/.agents/skills/add-npu-op/scripts/integrate_kernel.py
+- delta: |
+    动作: update（两处）
+    定位锚 1: |
+      (gen_init_py 函数体内)
+              stem = defining_module(name, integrated_files)
+    （其后 [warn] 分支，L158-162）
+    old 文本 1: |
+              stem = defining_module(name, integrated_files)
+    new 文本 1: |
+              stem = defining_module(name, integrated_files)
+    （[warn] 分支升级为可操作 [error]：parse_wrapper_imports 得到的 wrapper 契约名在产物顶层定义缺失时——提示两条修复路径：集成包内逐字 re-export GPU extracted 的同名定义（Stage 5 胶水先例，见 ada_layer_norm integration_log attempt-1）/ 调整 scaffolder-integrator 契约透传 helper 名；并保留已修补的非产物段不再整文件覆盖〔幂等重跑保护〕）
+    定位锚 2: |
+      (gen_kernel_source_block 函数体内)
+              stem = defining_module(name, integrated_files) or name
+    old 文本 2: |
+              stem = defining_module(name, integrated_files) or name
+    new 文本 2: |
+              stem = defining_module(name, integrated_files)
+              # Non-function names (constants/helpers) have no per-func
+              # perf_opt module: fall back to the single integrated module
+              # stem and import by name, or emit no placeholder line --
+              # never use the bare name as a module path.
+    动机: 契约名缺失从「静默 warn + smoke 期 ImportError 无指引」升级为前置可操作 error（修复手法已在 ada 案例验证）；占位行 stem fallback 对常量/helper 生成语义错误的模块路径（注释态无害但误导后续 wrapper 切换）。两缺陷与 VP-2026-0032/0012 同属 integrate_kernel.py 幂等与校验缺口集群，建议同批审批。
+- status: merged
+- confirmations: -/-
+- created_by: task ada_layer_norm-_ada_layer_norm_kernel-20260910T132324Z 2026-09-10
+- decided_by: human
+- decided_note: apply 2026-12-07（用户批准，Batch 1 工具缺陷批）：落点 `examples/TileOPs/.agents/skills/add-npu-op/scripts/integrate_kernel.py` —— ① `gen_init_py` 契约名缺失分支由 `# [warn]` 升级为可操作 `# [error]`（含两条修复路径 + 幂等重跑覆盖 caveat），并在返回前打印前置 `[error]` 汇总行；② `gen_kernel_source_block` 去掉 `or name` 的 stem fallback，非函数名不再生成裸名模块路径占位行。两处锚唯一、`py_compile` PASS、`gen_init_py`/`gen_kernel_source_block` 功能实测符合预期。delta 的 new 文本 2 为散文描述，按「非函数名无 per-func perf_opt 模块」语义落为跳过占位行（不猜测模块路径）。
+
+
+## VP-2026-0047
+- type: R
+- title: design_calc_check.py 补两类表格形态解析——「按 N 分行的驻留预算表」（§4.5）与「workload 表格式分核表」（§5.5）当前均 skip，VP-2026-0009 混合字节口径类错误的机械拦截位在这些形态上失效
+- evidence:
+  - examples/ada_layer_norm/_ada_layer_norm_kernel/RETROSPECTIVE.md（Stage 2 Skill Flow Issues 首行：ub_budget=skip、core_split=skip 的机械复核 JSON + REVIEW.md 人工逐行复算补位记录）
+  - .agents/tools/design_calc_check.py#L100-103（check_ub_budget 行过滤 `^[a-zA-Z_]|缓冲` 把 N 值数字行当 header 跳过）+ #L156-158（skip detail "no per-level buffer tables parsed"）+ #L231-233（core_split skip "insufficient parsed dims"）
+  - 交叉引用：queue VP-2026-0009（UB 预算混合字节口径——本条是其机械拦截位的形态扩展）
+  - 〔2026-09-17 第二证（不同任务），task ssd_chunk_scan-_ssd_chunk_scan_fwd_kernel-20260917T035420Z〕design_calc_check 对该 DESIGN.md **两轮（v0/v1）均 skip 3/4**（ub_budget / l0c_budget / core_split），且 v1 §4.5 已含逐行 Bytes 列与「稳态峰值合计」行、§5.2 有 bl/bs/bp/bn 代码块、§5.5 有 w1–w4 逻辑核数列表仍全部无法解析——与 ada_layer_norm（N 分行驻留表形态）构成**两类表格形态的独立第二证**；REVIEW 只能人工复算（UB 115.25KB 逐项加和、L0C 16KB、逻辑核数 8/768/2560/16384）。机械拦截位（VP-2026-0009 类）连续两任务不生效，建议审批时把本条的 §5.5 workload 分核表解析与 ssd 的 w1–w4 列表形态并入 new 文本 2 的识别范围
+  - 〔2026-09-20 第三现 + 新子缺陷，task ssd_chunk_scan-_ssd_chunk_scan_fwd_kernel-20260920T122332Z〕4 项检查 3 skip（ub_budget/l0c_budget/core_split——该任务 §4.3 多张 buffer 表 + §5.2 block 常量代码块 + §5.5 分核三要素列表均无法解析，仅 r3_metrics 生效，全靠人工复算兜底）；**新子缺陷**：l0c_budget 解析取 "block 64x128"（bn=128 被当 block_N），与真实 L0C acc [bl,bp]=[64,64] 不符（结论 pass 侥幸同向）——GEMM 类多 block 参数文档的维度取用需语义识别而非首个数值对，建议并入 new 文本 2 识别范围（优先匹配 alloc_L0C/L0C 容量句上下文中的 [bl,bp] 组合）
+  - 〔2026-09-28 第四现（不同任务，reduction 族）+ 两类新表形态，task argmax-_argreduce_kernel-20260924T031005Z〕design_calc_check 对该 DESIGN v0/v1 两轮检视 + v1 复审（同一任务三轮）ub_budget/core_split 全 skip，仅 r3_metrics 生效；人工复算 ~20 组数字（含 12 组分核算术）是发现膨胀系数数据点混用与 C1 缓冲区间漏 fp32 bm=1 的唯一途径。**两类新表形态**（建议并入识别范围）：① §4.5「B/elem 表 + 逐配置预算表」（列名含 手工预算/×2 双缓冲/结论）；② §5.5「逐 workload 分核表」（列名含 num_row_blocks/num_kernels/核内任务数）。REVIEW.md v0/v1 机械复核表（skip 三行 + 人工复算结论）。**合入优先级建议上调**：四任务（ada/ssd×2/argmax）连续命中，reduction 族最严重的阻塞项（workload (M,N) 差 1024×）正落在 skip 的 core_split 域——与 VP-2026-0136（--manifest 真值推导模式）互补：本条修「表解析」，该条补「真值来源」
+- repro: 复现条件——DESIGN.md 采用「按 N 分行的驻留预算表」（§4.5）或「workload 表格式分核表」（§5.5）形态时跑 design_calc_check 两个检查项（当前均 skip）
+  - 〔provenance，允许失效〕任务内复现命令：python3 .agents/tools/design_calc_check.py check --design examples/ada_layer_norm/_ada_layer_norm_kernel/DESIGN.md
+- toolchain_stamp: design_calc_check.py 现行版本；失效环境 tilelang 0.1.2+a83118285a / 2026-09-10
+- target_doc: .agents/tools/design_calc_check.py
+- delta: |
+    动作: update（两处解析扩展）
+    定位锚 1: |
+      (check_ub_budget 函数体内)
+          if not any(re.match(r"^[a-zA-Z_]", c) or "缓冲" in c for c in cells):
+              continue  # header rows
+    old 文本 1: （即上述定位锚 1 原文）
+    new 文本 1: |
+          if not any(re.match(r"^[a-zA-Z_]", c) or "缓冲" in c for c in cells):
+              # Row-N residence tables (N / block_m / 驻留字节 columns):
+              # numeric first cell (N) + a per-elem-bytes or 驻留 column ->
+              # parse as per-N footprint rows (bytes_per_elem * N) for the
+              # UB budget check, so mixed-dtype byte widths are still caught.
+              if not (cells and re.match(r"^\d", cells[0]) and any(
+                  ("B/elem" in c or "字节" in c or "驻留" in c) for c in cells
+              )):
+                  continue  # header rows
+    定位锚 2: |
+      (check_core_split 函数体内，skip 分支)
+              "detail": f"insufficient parsed dims {nums}; declared logical "
+    old 文本 2: （即上述定位锚 2 原文所在 skip 分支）
+    new 文本 2: |
+      同分支前增加 workload 表格式识别：首列为 workload 名、含 "MxN"/shape 与 bm 列的表格行，从 (M, bm) 重算 num_logical = ceildiv(M, bm) 与表中声明值对照（无法解析全部维度时保留 skip，但 detail 注明已识别的 workload 行数）
+    动机: ada_layer_norm 的 §4.5/§5.5 采用「N 分行驻留表 + workload 分核表」形态，两项机械检查双双 skip，混合字节口径错误只能靠人工逐行复算拦截——正是 VP-2026-0009 定义的机械拦截位，扩展解析使该防线对常见表格形态生效。
+- status: merged
+- confirmations: -/-
+- created_by: task ada_layer_norm-_ada_layer_norm_kernel-20260910T132324Z 2026-09-10
+- decided_by: human
+- decided_note: apply 2026-12-07（用户批准，Batch 1 工具缺陷批）：落点 `.agents/tools/design_calc_check.py` —— ① `check_ub_budget` header 跳过逻辑按提案代码原样扩展（数值首列 + `B/elem`/`字节`/`驻留` 列的行按行解析）；② `check_core_split` skip 前新增 `_parse_workload_rows`（表头驱动识别 shape / bm / 逻辑核数三列，从 (M,bm) 重算 ceildiv 并与纯整数声明值对照；不可解析时保留 skip 并在 detail 注明已识别 workload 行数）。delta 的 new 文本 2 为散文描述，按上述语义实现；声明列仅认「逻辑核数 / num_logical / logical cores」，避免把已启动核数误判为逻辑核数。E-4：`py_compile` PASS、12 项相关 pytest PASS、整库 `kb_lint` 2 failure 与改前基线**逐项相同**。
+

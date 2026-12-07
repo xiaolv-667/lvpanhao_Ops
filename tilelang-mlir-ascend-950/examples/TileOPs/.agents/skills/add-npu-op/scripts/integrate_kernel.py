@@ -208,18 +208,45 @@ def gen_init_py(names: list[str], integrated_files: dict[str, Path], op_slug: st
         "",
     ]
     all_names: list[str] = []
+    missing: list[str] = []
     for name in names:
         stem = defining_module(name, integrated_files)
         if stem is not None:
             lines.append(f"from .{stem} import {name}")
         else:
-            lines.append(f"# [warn] {name}: not found in integrated modules")
+            missing.append(name)
+            lines.extend(
+                [
+                    f"# [error] {name}: not defined at the top level of any "
+                    "integrated module, but the wrapper imports it from the "
+                    "GPU extracted module -- this name is part of the "
+                    "integration re-export contract.",
+                    "# Fix path 1: re-export the GPU-extracted definition "
+                    "verbatim inside the integrated copy (Stage 5 glue "
+                    "precedent: ada_layer_norm integration_log attempt-1).",
+                    "# Fix path 2: adjust the scaffolder-integrator "
+                    "pass-through contract so this helper/constant reaches "
+                    "the integrated product.",
+                    "# Caveat: idempotent re-integration rewrites the "
+                    "non-product sections of this file; re-apply the patch "
+                    "after re-running integrate_kernel.py.",
+                ]
+            )
         all_names.append(name)
     lines.append("")
     lines.append("__all__ = [")
     lines.extend(f'    "{n}",' for n in all_names)
     lines.append("]")
     lines.append("")
+    if missing:
+        print(
+            "[error] wrapper contract names missing from the integrated "
+            "product: "
+            + ", ".join(missing)
+            + " -- see the [error] lines in the generated __init__.py for "
+            "the two repair paths; idempotent re-integration overwrites "
+            "the patched non-product sections"
+        )
     return "\n".join(lines)
 
 
@@ -262,7 +289,13 @@ def gen_kernel_source_block(
     baseline = [_format_import_stmt(f".{op_slug}_kernel", names)]
     perf = ["# --- perf_opt (Stage 4 tuned) ------------------------------------------------"]
     for name in names:
-        stem = defining_module(name, integrated_files) or name
+        stem = defining_module(name, integrated_files)
+        if stem is None:
+            # Non-function names (constants/helpers) have no per-func
+            # perf_opt module: fall back to the single integrated module
+            # stem and import by name, or emit no placeholder line --
+            # never use the bare name as a module path.
+            continue
         perf.append(f"# from .{op_slug}_kernel.perf_opt.{stem} import {name}")
     return "\n".join(header + baseline + perf)
 
