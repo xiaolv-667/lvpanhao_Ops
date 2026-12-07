@@ -1,0 +1,77 @@
+{
+  "artifact_hashes": {
+    "examples/mla_dense_bwd_perf9/perf_opt/MLADenseBwdOp.py": "604a54de850f15e30b8316453a13764ed32726b73ba57e3a4ca0e90eb0e15901"
+  },
+  "budget": {
+    "max_stage4_experiments": 12,
+    "max_subagent_dispatches": 3,
+    "max_wallclock_s": null
+  },
+  "current_stage": 4,
+  "design_md_path": "examples/mla_dense_bwd_perf9/DESIGN.md",
+  "env_check_passed": false,
+  "failure_reason": null,
+  "final_artifact": "examples/mla_dense_bwd_perf9/perf_opt/MLADenseBwdOp.py",
+  "hardware_id": "ascend-950pr-9579",
+  "kernel_opt_py_path": "examples/mla_dense_bwd_perf9/perf_opt/MLADenseBwdOp.py",
+  "kernel_py_path": "examples/TileOPs/tileops/kernels/attention/mla_dense_bwd/mla_dense_bwd_kernel/perf_opt/_bwd_kernel.py",
+  "last_failure_reason": null,
+  "last_updated": "2026-12-07T04:01:58Z",
+  "max_retry": 3,
+  "migration_mode": null,
+  "operator_name": "MLADenseBwdOp",
+  "perf_feedback": null,
+  "perf_iteration": {
+    "consecutive_no_improvement": 2,
+    "count": 2,
+    "last_improvement": 0.0
+  },
+  "perf_tuning_requested": null,
+  "phase": "DONE",
+  "platform_config": {
+    "hardware": "0f2c8d59d2fce13995a3266d66e34d18dc2b602d7533779b6455af426b727f1c",
+    "toolchain": "02257b6fc82378310c1d827b0cb2ecddac03b18f2fdcd3c19072baf29cae0078"
+  },
+  "platform_runtime": {
+    "device": {
+      "cores": {
+        "cube": 28,
+        "vector": 56
+      },
+      "name": "Ascend950PR_9579"
+    },
+    "toolchain_stamp": {
+      "cann": "CANN9.2.1 /usr/local/Ascend/cann",
+      "compiler": "12.3.0",
+      "raw": "7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa",
+      "runtime_opp": "CANN9.2.1 /usr/local/Ascend/cann/lib64",
+      "tilelang": "0.1.15",
+      "tilelang_commit": null
+    }
+  },
+  "project_name": "mla_dense_bwd",
+  "retry_count": 0,
+  "review_md_path": "examples/mla_dense_bwd_perf9/REVIEW.md",
+  "scenario": "optimize",
+  "stage3_failure_breakdown": {
+    "precision_fail": 0,
+    "runtime_fail": 0
+  },
+  "stage_plan": [
+    4
+  ],
+  "stage_retry_count": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+  },
+  "stage_status": {
+    "4": "completed"
+  },
+  "task_id": "mla_dense_bwd-MLADenseBwdOp-20261207T025656Z",
+  "toolchain_id": "ascend",
+  "user_requirement": "P0-b 8k持久化MTE2机制诊断; P0-a Nk=128最小原型(编译/507015/parity/8k A-B/216尾扫, 不自动采纳); P1 块尾SIMD+清零判别; P2 k/v/kT预取; 禁止重试 qT/doT(-3.2%且4k/3k编不过)、dq原子(3.31%)、3k T.serial(1)(已证伪)"
+}
