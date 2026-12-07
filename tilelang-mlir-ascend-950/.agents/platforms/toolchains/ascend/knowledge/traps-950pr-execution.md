@@ -343,3 +343,46 @@ dtype: []
 
 边界：本条只陈述「key/pass 属于哪套实现」与「据此产生的证据链缺口」，不否定该 pass 在 dev root 上的行为，
 也不否定 `NPUIR_ENABLE_AUTO_MULTI_BUFFER` 在 Expert 形态的用途。工具链变更后需重验成员表。
+
+---
+id: TRAP-950-l0-region-zero-origin
+kind: trap
+status: verified
+origin_task: mla_dense_bwd-MLADenseBwdOp-20261207T025656Z (Stage 4 perf9, P0-a)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-12-07
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro-missing
+apis: [T.gemm, T.dual_copy, T.alloc_l0a, T.alloc_l0b, T.alloc_l0c, T.annotate_unlimit_memory]
+dtype: [bfloat16]
+---
+
+# L0 操作数 / L0C→UB copy 的零原点与单 layout 约束（& dyn_ubuf 与 Z3 per-scope 两道内存门）
+
+把 mla_dense_bwd 的 `_BN` 96→128 时撞到的四条硬约束（都只在改写 L0 复用时出现）：
+
+1. **一个 L0 buffer 只能有一种 layout**：同一个 `T.alloc_l0a` 不能既做 `transpose_A=True`
+   的 A（MN-major）又做普通 A（K-major）——
+   `InternalError: Get different layout for a_pt / current Layout((128,64)->(4,8,16,16) …) vs
+   previous Layout((128,64)->(8,4,16,16) …)`。想省 L0A 只能让同 layout 的操作数合用
+   （本例：pT 复用 `a_k`，两者都是 K-major A）。
+2. **`T.gemm` 的 L0 region 必须零原点**：
+   `AssertionError: Ascend compact L0 region A requires zero origin on trailing axis -2,
+   got min=_kc * 64. Split/non-zero-origin L0 tiles are not supported.` ⇒ K 方向的 split 只能
+   把每段**载入一个零原点的独立 buffer**（`(64,64)` 每段 copy 一次），不能切片复用。
+3. **L0C→UB 的 `T.dual_copy` 两个轴都要零原点**：
+   `Ascend L0C->UB compact source requires zero-origin trailing matrix dimensions`（列切块）、
+   改成行切块后同一句变成 `on axis 0` ⇒ **不能把 fixpipe 的输出切块**，只能共用一块暂存。
+4. **两道内存门**：(a) Z3 循环调度的 per-scope 预算会先报
+   `scope "shared" capacity 104960 is insufficient for minimum buffer usage 122880`，
+   `T.annotate_unlimit_memory("shared")` 可越过（UB 物理 253 952 装得下时用）；
+   (b) 越过之后 launch 期还有 CANN 的 `dyn_ubuf` 上限：
+   `ACL error 107000 / EE1017 Checking whether the size of the dynamic shared memory exceeds the
+   limit failed`，实测 239 104 B 被拒、206 336 B 可用 ⇒ 必须真的减缓冲（本例把 dK/dV 的
+   fp32 尾暂存并成一块 49 152 B）。
+
+复现缺口（溯源：本任务工作区，允许失效）：完整可复现体 = `_BN 96→128` 后唯一可编译的重排原型
+（`p9_round2_bn128.py`，含 L0C 共累加器 / pT 复用 `a_k` / dQ 拆两段 K=64 / 单块 fp32 尾暂存四处置），
+位于本任务 `perf_opt/`；它同时是 `CONST-950-mla-bwd-bn-l0-budget`（queue VP-2026-0193）的代码证据，
+两条目共用同一 repro 待补。

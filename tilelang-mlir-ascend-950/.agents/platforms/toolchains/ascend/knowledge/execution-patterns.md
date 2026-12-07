@@ -285,3 +285,58 @@ tile ⇒ 只有 3 个边界可以重叠，而且 `grid` 随 tile 数变化、波
 
 复现：`repro/PL-950-persistent-gemm-tile-loop.py`（112 tile = 4 波、k=1024 的 256×256 GEMM 最小形态，
 两形态逐位相同，实测 58.7 → 54.0 µs，ratio 0.919，断言 `< 1.0`）。
+
+**perf9 边界补记（2026-12-07，mla_dense_bwd-MLADenseBwdOp-20261207T025656Z）**：本模式的判据
+"tiles > cores" 在 **tile/核 数很大（≥ ~400）** 时不够——那时持久化的轮转 stride 会打散 L2 的
+重复装载窗口，AIC MTE2 达成带宽掉 9%（字节完全不变），见 `CONST-950-persistent-l2-window-loss`
+（同机 8k 786.3 tile/核 实测 +0.92%）。启用前除 `tiles > cores` 外，再测一对指标：
+`GM_to_L1_datas` 不变而 `aic_mte2_active_bw` 掉 >5% ⇒ 不开。
+
+---
+id: CONST-950-persistent-l2-window-loss
+kind: constant
+status: verified
+origin_task: mla_dense_bwd-MLADenseBwdOp-20261207T025656Z (Stage 4 perf9, P0-b)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-12-07
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: repro-missing
+dtype: [bfloat16]
+---
+
+# 持久化轮转取号在 tile/核 数很大时丢 L2 复用窗口（MTE2 达成带宽 −9%，字节不变）
+
+`grid = #Cube 核数` + `pid = bid + w*cores` 的持久化在 tile/核 数很大时会**反向**，而且回退
+**不出现在搬运字节上**。mla_dense_bwd 的 `_bwd_main`（5 GEMM、每迭代 81 920 B 的 q/qT/do/doT
+重复装载、L2 放大 43×），8k（B=2,S=8192,H=128，22 016 tile / 28 核 = **786.3 tile/核**）实测：
+
+| 指标 | grid=tiles | 28 块持久化 | Δ |
+|---|---:|---:|---:|
+| `Task Duration`（T_op，6 launch 之和） | 75 916.8 µs | 76 611.7 µs | **+0.92%** |
+| `GM_to_L1_datas` / `aic_mte2_instructions` | — | — | **−0.005% / −0.38%** |
+| `aic_mte2_time` / 核 | 40 760.0 µs | 44 812.2 µs | **+9.94%** |
+| `aic_mte2_active_bw` / 核 | 103.8 GB/s | 94.4 GB/s | −9.1% |
+| `aic_cube_time` / 核 | 38 359 µs | 38 359 µs | 0.00% |
+| L2 读 close-hit 占比 | 97.73% | 93.07% | **−4.66 pp** |
+| L2 读 far-hit / victim 占比 | 0.00% / 1.38% | **1.11%** / 4.47% | +1.11 / +3.09 pp |
+| `read_main_memory_datas`（HBM 读） | — | — | +0.43% |
+| `aic_icache_miss_rate` | 0.0 | 0.0 | 0 |
+
+机制：`grid=tiles` 由硬件按 pid 顺序把相邻 28 个 tile 同时派发（同一 head、n0 相邻），28 个块的
+q/do 行窗口互相重叠，L2 行被反复命中；持久化后每核固定走 `bid + 28w` 同余类，而每个 tile 的迭代
+数随 n0 变化（`n_it = 128 − n0/64`），若干 tile 后 28 核的 m0 相位彼此漂移，同时在飞的 q/do 窗口
+散到整个 S_q ⇒ 行在别的核复用前被替换。漂移按 tile 累积 ⇒ **与每块 tile 数同向、与 S_kv 无关**；
+每 tile 固定开销占比大的几何（4k，32 迭代/tile）摊薄收益仍能盖过它（−4.49%）。
+
+判据（先测再开）：`GM_to_L1` 字节不变而 `aic_mte2_active_bw` 掉 >5% ⇒ 不要在该几何开持久化；
+tiles/核 ≥ ~400 时先把这一对指标测出来。工具提示：本 build 的 `--aic-metrics=PipeTimeline`
+只落 `dump/DeviceProf*.bin`（不落 CSV），时间结构用逐块 `PipeUtilization` 行反解。
+
+口径注：`aic_mte2_time` 采 `p0b_account.py` 逐块求和的 per-core 口径（40 760.0 → 44 812.2 µs，
++4.05 ms = MTE2 由第二名管道升为第一名）；本条首次回写时的 40 868 → 44 918 未能在任务工件中复现，
+两组比值同为 +9.9%，一律以可追溯口径为准。
+
+复现缺口（溯源：本任务工作区，允许失效）：完整可复现体 = 持久化臂 kernel（`p9_round1_persistall.py`，
+band 全开的 28 块轮转形态）+ 逐块账脚本（`p0b_account.py`，读两臂 `collect.py` 采集目录出上表），
+两者都在本任务 `perf_opt/` 下；尚未裁成知识域最小 repro，故 front-matter 标 `repro-missing`。

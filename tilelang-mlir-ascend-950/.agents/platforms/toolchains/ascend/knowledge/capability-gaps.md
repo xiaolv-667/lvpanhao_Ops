@@ -271,3 +271,42 @@ fp32 暂存本身也装不下 256×256（256 KiB > UB 248 KiB）。
   与同目录 `logs/probe/probe_{sync_grid,cross_core}.log`。
 - 边界：不覆盖 CANN 侧 `AscendC::SyncAll<>`（`asc/include/basic_api/kernel_operator_block_sync_intf.h` 存在、且
   `__NPU_ARCH__ == 3510` 有重载），它**不由 TileLang 暴露**；本条只断言当前 TileLang ascend 链路没有可用的 grid barrier。
+
+## CG-950-tvm-simplifier-itersumexpr —— 某些 build-time 常量组合让 TVM CanonicalSimplifier 崩在 `arith.IterSumExpr`（2026-12-04，Stage 4 M2 探针发现）
+
+- 层：TileLang 0.1.15 的 `tvm::arith::CanonicalSimplifier`（编译期，`tilelang.compile` 阶段）。
+- 现象：同一份 `@T.prim_func` 只改一个 build-time 常量（placement 核数 `g_place`）就编译失败：
+  `tvm.error.InternalError: Check failed: (can_dispatch(n)) is false: NodeFunctor calls un-registered
+  function on type arith.IterSumExpr`，栈在 `arith::RewriteSimplifier::Impl::VisitExpr_(FloorDivNode*)`
+  ← `VisitExpr_(EQNode*)`。相邻取值可正常编译，因此不是 UB/launch-bound 之类的资源上限。
+- 证据（本任务）：`MoEPermuteAlignFwdOp` 的 align+place 融合 kernel（`numel=32768, E=384, B=64`）在
+  `g_place ∈ {6, 10, 14, 18, 21}` 编译失败，而 `{8, 12, 16, 20, 28, 56}` 全部编译并跑通
+  （`examples/moe_permute_align_probe_m2/opt_log.md` §5 的 `g_place` 扫描表；被改动的常量只有
+  `tpc=ceil(numel/g_place)`、`epc=ceil(E/g_place)`、`blkpc=ceil(nb/g_place)` 三个）。
+- 证据（2026-12-04 落地复核，同一融合 kernel，逐值全扫 `g_place=2..21`）：
+  `(numel=4096, E=384)` 与 `(numel=32768, E=1100)` 两个 shape 给出一致结论 ——
+  **只有 `g_place ∈ {2,3}` 或 `g_place % 4 == 0` 能编译**，`{5,6,7,9,10,11,13,14,15,17,18,19,21}` 全部崩在
+  `arith.IterSumExpr`。触发条件是 `g_place % 4 != 0` 时的「merge 主链 + 尾部链」形态（`g_place<=3` 时主链为空、
+  只剩尾链，可编译）。落地用 `g_place = min(plan,16)` 再向下取整到 4 的倍数（`<=3` 保持原值）绕开。
+  （证据：`examples/moe_permute_align_probe_m2/logs/landing/` 落地章节的扫描表。）
+- 绕法（已用）：把 `g_place` 固定在能编译的取值（本任务取 16），失败取值写进扫描表并跳过；
+  不要用「让常量整除」之类猜测性修补去逼近崩溃点。
+- 边界：未定位到触发集合的数学条件（只到「`g_place % 4`」这一层经验规律），也未验证其它算子/shape 是否同源；
+  工具链变更后需重验。另有一条相邻但不同的上限：`T.SimtVF(threads=blk)` 在 `blk=2752` 时
+  `bisheng` 报 `Ascend device compilation failed`，`blk=2048` 可编译（B=1、32768 路由时触发）。
+- 备注：这是编译器崩溃而非能力缺失，尚未在第二个任务独立复现（不计 recurring）。
+
+## CG-950-pipetimeline-no-csv —— `--aic-metrics=PipeTimeline` 只落二进制 dump，不落可解析 CSV（2026-12-07，mla_dense_bwd Stage 4 perf9 发现）
+
+- 层：CANN 9.2.1 `msopprof`（profiler 适配器）+ TileLang ascend 采集链路（不是 TileLang 编译器）。
+- 现象：`msopprof --aic-metrics=PipeTimeline --kernel-name=_bwd_main_kernel ...` 正常返回 rc=0，
+  但输出目录里只有 `dump/{DeviceProf1..6.bin, duration.bin, aicore_binary.o, pc_start_addr.txt}` 与
+  `OpBasicInfo.csv`，**没有 `PipeTimeline*.csv`**（同一命令若加 `PipeUtilization,L2Cache,Memory`
+  则每个指标都落 CSV）。故「按指令级时间线看 burst/gap」这条诊断路径在本工具链上**无法用 CSV 复现**。
+- 证据（本任务）：8k 主 pass，base 侧 dump 50.8 MB、28 块持久化侧 0.1 MB；溯源（工作区，允许失效）目录 `examples/mla_dense_bwd_perf9/perf_opt/profiles/diag/p0b_{base,persist}8k_tl/`（`find -name '*.csv'` 只有 OpBasicInfo.csv）；命令与 stdout 在同目录 `logs/diag/p0b_*_tl.log`。
+- 绕法（已用）：时间结构改由**逐块 `PipeUtilization` 行**反解（每 block 一行，8k 为 22 016 行 /
+  持久化 28 行），做 `pipe_time = a + b·n_it` 回归或用全局字节/指令/命中类占比做差分；本任务据此
+  把 8k 的 MTE2 回退定性为 L2 复用窗口丢失（见 execution-patterns.md 的
+  `CONST-950-persistent-l2-window-loss`）。
+- 边界：未尝试用 `msprof` 的 `--export` 把 bin 转 CSV（本轮预算外）；未验证其它 `--replay-mode`
+  或 `TimelineDetail` 是否会落 CSV。工具链变更后需重验。

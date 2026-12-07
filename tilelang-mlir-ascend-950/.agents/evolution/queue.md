@@ -48,6 +48,8 @@ decided_by: evolver / human / -   # 裁决者
 
 > **E-3 更新（2026-12-01 蒸馏，`dk` NaN / 能力缺口轮）**：33 条老化条目**距 90 天过期仅余 5 天（2026-12-06）**，本轮仍未命中其中任一条；本轮新增 3 条（Tier 1 ×1〔VP-2026-0189〕、Tier 2 ×2〔VP-2026-0190/0191〕），累计 **pending 177 条 / 其中 R 类 99 条**。**审批简报已逾期两轮**，建议 conductor 在下一次调度前先出批量简报；本轮优先推荐的审批组是「**能力缺口族**」：VP-2026-0180（发现当轮登记）+ VP-2026-0187（负面结论枚举路线集）+ VP-2026-0190（A/B 基线 sha）+ VP-2026-0191（profiler 不可用验收口径）——四条合起来覆盖「记什么 → 怎么写 → 相对谁测 → 测不到怎么办」，与本轮 3 条 CG 条目（msopprof / pass key / UB 分配计划）直接配套。
 
+> **E-3 expiry 置顶提醒（2026-12-07 蒸馏）**：`created_by` 为 **2026-09-10** 的 13 条 pending（VP-2026-0043 / 0045 / 0046 / 0047 / 0048 / 0049 / 0050 / 0051 / 0052 / 0053 / 0054 / 0055 / 0056）已存活 88 天，**距 90 天过期仅余 2 天（2026-12-09）**；高价值未决优先：VP-2026-0047（design_calc_check 表格形态，已四次实证）、VP-2026-0055/0056（integrate_kernel.py 两缺陷，多任务再现实证）、VP-2026-0053（参数分支 L0 门禁分层）、VP-2026-0054（ab_test 内建 chmod 700）、VP-2026-0043（矩式方差失败定量，repro-missing）。另有 2026-09-15…09-28 创建的 81 条（到期 2026-12-14…12-27）。**审批简报节奏（E-3 每 2 次蒸馏）自上次 apply 后再次滞后**——建议 conductor 在下一次调度前先出批量简报，本轮新增 4 条（Tier 1 ×2 / Tier 2 ×2）可作为新组与「测量/记录纪律族」同批勾选；机械复核当前 pending+verified+conflict 合计 **144 条**。
+
 ### Tier 1（P 类，2 次独立证据后合入）
 
 ## VP-2026-0043
@@ -3409,6 +3411,109 @@ decided_by: evolver / human / -   # 裁决者
 - created_by: task mla_dense_bwd-20261201（`dk` NaN 修复 + SIMD 块尾回滚两轮）2026-12-01
 - decided_by: -
 - decided_note: 证据来自同一算子族的两个任务（dense / varlen），按「不同任务」口径只计 1 次确认；目标文件为知识域（数据/陷阱类），达 2/2 后直接合入。
+
+## VP-2026-0193
+- type: D
+- title: MLA dense bwd 五 GEMM 形态的 L0 三级预算与 `_BN` 上界——BN=96 是 L0A 极值（BN=104 即 66 560 > 65 536），BN=128 三级全溢出，唯一可编译重排实测 +11.13%
+- evidence:
+  - task mla_dense_bwd-MLADenseBwdOp-20261207T025656Z（Stage 4 perf9, P0-a）`perf_opt/opt_log.md` §3.1（工作区，允许失效）：BN=96 部署体 = L0A `36 864+12 288+12 288=61 440` / L0B `24 576+36 864=61 440` / L0C `24 576+24 576+49 152+73 728+49 152=221 184`；BN=128 照抄 = 81 920 / 73 728 / 278 528（容量 65 536 / 65 536 / 262 144）；顺带定出 BN=104 时 L0A `39 936+2×13 312=66 560` 溢出 ⇒ 96 是该形态最大值
+  - 同任务 §3.2 + §3.4（8k 交错 A/B，单 rep）：唯一可编译重排（st/dP 共 `(128,64)` fp32 累加器、pT 复用 `a_k`、dQ 拆两段 K=64、dK/dV fp32 尾暂存并成一块）实测 75 452.2 → 83 851.3 µs（**+11.13%**），`aic_cube_share` 0.5583→0.4833，非 cube 忙时 38.6→70.1 µs/块，L0 33/33 PASS
+- repro: repro-missing（知识域最小 repro 待同族任务回填；任务内完整可复现体 = 同任务 `perf_opt/p9_round2_bn128.py`，与 `TRAP-950-l0-region-zero-origin` 共用）
+- toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa（tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579，2026-12-07）
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/platforms/toolchains/ascend/knowledge/gemm-tiles.md
+- delta: |
+    add 条目 CONST-950-mla-bwd-bn-l0-budget（kind: constant，repro-missing），正文三块：
+    ① **三级预算表**（本算子五条 GEMM 形态，bf16、`_BM=64`）：L0A `a_k 36 864 + a_p 12 288 + a_t 12 288 = 61 440`（93.75%）/ L0B `b_lo 24 576 + b_hi 36 864 = 61 440`（93.75%）/ L0C 五累加器 `st 24 576 + dpt 24 576 + dq 49 152 + dk 73 728 + dv 49 152 = 221 184`（84.4%），对 950PR 容量 65 536 / 65 536 / 262 144；
+    ② **上界判据**：`_BN` 由 L0A 的单边约束决定——BN=104 时 a_k 39 936 + 2×13 312 = 66 560 > 65 536 ⇒ 96 是「五条形态原样保留」的最大值；BN=128 使三级同时溢出（L0C 缺 16 384 B 恰是 st/dpt 各缺 8 192 B）；
+    ③ **重排后的实测**：唯一可编译形态的正收益被三处强制复用抵消 ⇒ +11.13%（8k 75 452.2→83 851.3 µs），`cube_share` 0.5583→0.4833；结论限定于本工具链 + 本算子形态，「Nk 上调在本形态不可行」不外推到其它 GEMM 族。
+- status: pending
+- confirmations: 1/2
+- created_by: task mla_dense_bwd-MLADenseBwdOp-20261207T025656Z 2026-12-07
+- decided_by: -
+- decided_note: repro-missing ⇒ 按 ED-A 降级 Tier 1 入队（结论本身可算：三级容量 vs 实测溢出值自洽，且 `TRAP-950-l0-region-zero-origin` 已记录同任务的四条约束实证）。合入时与 `gemm-tiles.md` 的 `PL-950-gemm-tiles` L0C 约束行互链。
+
+## VP-2026-0194
+- type: P
+- title: 改 GEMM tile 参数（Nk/BN）前先做 L0A/L0B/L0C 三级预算审计——「装进去」方案若需共用累加器/别名 A 操作数/拆 K，先按流水串行化估 `cube_share` 损失再决定投入
+- evidence:
+  - task mla_dense_bwd-MLADenseBwdOp-20261207T025656Z（Stage 4 perf9）`perf_opt/opt_log.md` §3.1/§3.2/§3.4（工作区，允许失效）：三级预算先算清 ⇒ 一轮就把 BN=128 的可行形态收敛成一处重排（不必试错编译），随后 8k 单 rep A/B 即以 +11.13%（噪声带 0.46–0.54% 的 20 倍）裁决，省掉 4k/kimi/3k 三个 case 的采集
+  - 同任务 §3.4 逐管道账（机制归因）：cube 时间按工作量线性 ×1.333、MTE1/MTE2/fixpipe 的**单位工作量**代价全下降，唯一变差项是重叠（`aic_cube_share` 0.5583→0.4833、非 cube 忙时 +81%）⇒ 强制复用的代价形态是「依赖链打断」，可在实现前按复用点数量估上界
+- repro: repro-missing（方法类；知识域最小 repro 待同族任务回填）
+- toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa（tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579，2026-12-07）
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/skills/tilelang-op-optimize/references/iteration-diagnosis.md
+- delta: |
+    动作: add（新小节「### tile 参数变更前的 L0 三级预算审计」，置于「### 代码结构观察」小节之后）
+    内容要点（事实陈述形态）：候选优化点落在增大 `_BN`/`_BM`/K 分块时，先做三步纸面审计再写代码——① 逐级算
+    （L0A / L0B / L0C 分开，按分配元素数 × dtype 字节，含 padding 与多版本）并对照平台容量；② 任一级溢出时，
+    把「装进去」的方案显式列成复用清单（共用累加器 / 别名 A 操作数 / 拆 K 段 / 减暂存块），每项对应一条依赖链
+    或 WAR 关系；③ 复用点 ≥2 时收益上界须扣掉「重叠度损失」——同族实证（mla_dense_bwd perf9，8k）是单位工作量
+    代价全降而 `cube_share` 0.5583→0.4833、非 cube 忙时 +81%，净 +11.13%；预估上界落在 A/B 噪声带内时该分支
+    不值得实现，判据先写进 opt_log 再决定是否投入。
+    动机: 本轮把「BN 上界由哪一级决定」「重排要付哪些复用」在实现前算成了算术题，因此只花 1 个结构分支 + 1 个
+    诊断采集就关闭了整个 Nk 轴；此前同族多轮在「试一个 tiling 再测」上消耗实验预算。
+- status: pending
+- confirmations: 1/2
+- created_by: task mla_dense_bwd-MLADenseBwdOp-20261207T025656Z 2026-12-07
+- decided_by: -
+- decided_note: 与 VP-2026-0193（D，同任务的三级预算数据）配套：D 条目给数字，本条给判据顺序。第二次独立证据出现前不合入。
+
+## VP-2026-0195
+- type: R
+- title: optimize Phase 3 步骤 1 补顺序约束——final 记录写入即锁定候选（append-only + 每 workload 恰一条 final），final 采集必须是本阶段最后的设备工作
+- evidence:
+  - task mla_dense_bwd-MLADenseBwdOp-20261207T025656Z（Stage 4 perf9）`perf_opt/opt_log.md` §5「顺序约束」+ §7 第 5 条（工作区，允许失效）：8k 交错 A/B 否决 P0-a 后即写 5 条 final 记录，随后确认 P1/P2（上限 +1.3% / ≥0.5%）从「可做」变为「结构上不可采纳」——再加 final 行会触发 gate 4 的「恰一条 final」与「final 来自单一候选」两条对账
+  - 同任务 `perf_opt/perf_records.jsonl` 12 行（baseline 5 + candidate 2 + final 5，final_candidate_id 全为 `p9-final-merged`）：final 与 baseline 同为一个文件的同一次采集，说明「本轮无采纳」不影响 final 锁的成立
+  - 现行规则缺口：`tilelang-op-optimize/SKILL.md` Phase 2 步骤 7 只规定「验证后追加一行 / append-only / 数值禁手抄」，未规定 final 写入的**时点**与其不可逆后果
+- repro: 复现条件——任一 `max_experiments` 内仍有余量的 optimize 任务，在写完 `phase=final` 后再派生新候选并在 8k 级 workload 测出正收益，观察 gate 4 对账结果
+- toolchain_stamp: gate_lint.py 现行 S4-PERF-RECORDS-RECON 规则；发生环境 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa（tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579，2026-12-07）
+- hardware_id: ascend-950pr-9579
+- toolchain_id: ascend
+- target_doc: .agents/skills/tilelang-op-optimize/SKILL.md
+- delta: |
+    动作: update（Phase 3「产物收束」步骤 1 追加顺序约束）
+    定位锚: "1. 选各 kernel 已合并 current best 作为 `perf_opt/{op}.py`，对所有 tune workload 在最终文件上重新采集 `phase=final` 记录，并对 smoke 做最终精度回归。"
+    old 文本: |
+      1. 选各 kernel 已合并 current best 作为 `perf_opt/{op}.py`，对所有 tune workload 在最终文件上重新采集 `phase=final` 记录，并对 smoke 做最终精度回归。
+    new 文本: |
+      1. 选各 kernel 已合并 current best 作为 `perf_opt/{op}.py`，对所有 tune workload 在最终文件上重新采集 `phase=final` 记录，并对 smoke 做最终精度回归。**本步是本阶段最后的设备工作**：`perf_records.jsonl` 为 append-only，gate 4 要求每个 tune workload 恰有一条 final 记录且全部 final 来自同一候选 ⇒ final 一经写入即锁定候选，此后新增分支即便实测正收益也无法采纳（再加 final 行会触发「恰一条 final / final 来自多个候选」对账）。因此仍有余量的任务把 final 排到所有候选分支（含收益小、尚待试的项）都有结论之后；不要用「先写 final、再拿剩余时钟试小收益候选」的顺序（2026-12-07 mla_dense_bwd perf9 实证：P1/P2 上限 +1.3% / ≥0.5%，被 final 锁排除在可采纳范围外）。
+    动机: 该约束是工具链数据结构与 gate 规则共同产生的硬性顺序，而现行流程只写了「验证后追加一行」，optimizer
+    按自然顺序（最大 workload 结论一出即写 final）执行时不可逆地关闭后续候选——代价是一整轮剩余预算的探索失效。
+- status: pending
+- confirmations: -/-
+- created_by: task mla_dense_bwd-MLADenseBwdOp-20261207T025656Z 2026-12-07
+- decided_by: -
+- decided_note: Tier 2 人工门。与 VP-2026-0036（perf_records 写入纪律：null/手抄两类失真，已 merged）、VP-2026-0114（final 记录路径与 Final 表格式，已 merged）同族不同面——两条管「行内内容与形态」，本条管「写入时点」。
+
+## VP-2026-0196
+- type: R
+- title: optimize 预检补「验收扫描协议与成本预算」字段——采纳前置扫描（如 216 cell 尾扫 ≈103 min）的规模须与候选收益上界量级匹配，默认先决定是否启动
+- evidence:
+  - task mla_dense_bwd-MLADenseBwdOp-20261207T025656Z（Stage 4 perf9）`perf_opt/opt_log.md` §5 + §7 第 4 条（工作区，允许失效）：P1（块尾 SIMD + 清零判别）上限按 owner 记 +1.3%（8k），而本机 8k 交错 A/B spread 0.46–0.54% ⇒ 效应量 ≈2.4× spread，必须走 ab_test 多 run；采纳前置门槛是 216 cell 尾扫（perf6 同扫实测 6 213 s ≈ 103 min）——收益上界与验收成本量级不匹配，本轮按「不启动 + tuning_status 如实记 no_gain/未执行」处置
+  - 同任务 §5：P2（块首 k/v/kT 预取）判据 ≥0.5%，落在噪声带内，且 §2 已证明 8k 瓶颈是 q/do 的 L2 复用窗口（块首只占 1.83% MTE2 字节）⇒ 同类「先估上界再决定是否花扫描成本」的判断可前置到预检
+  - 相邻规则与张力：queue VP-2026-0189（pending 1/2）要求尾几何逐点扫描、不抽样——«S_kv 1024 干净而 1000/1008/1032 坏»；本条不得覆盖该安全要求
+- repro: 复现条件——用户/owner 指定全量尾扫为采纳前置门槛，且候选收益上界 < 2× A/B 噪声的任务
+- toolchain_stamp: 流程规则（调度层）；证据环境 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa（tilelang 0.1.15 / CANN 9.2.1 / Ascend950PR_9579，2026-12-07）
+- toolchain_id: ascend
+- target_doc: .opencode/agents/conductor-scenarios/optimize.md
+- delta: |
+    动作: update（§3 预检必需字段追加一条）
+    定位锚: "- 回归入口（见 §4）。"
+    old 文本: |
+      - 回归入口（见 §4）。
+    new 文本: |
+      - 回归入口（见 §4）。
+      - **验收扫描协议与成本预算**（用户/owner 指定全量尾扫或逐几何扫描为采纳前置门槛时必收）：记录扫描规模（几何数 × dtype）与预估成本（人时 / 设备时），并在预检阶段与候选收益上界对表。判据：收益上界 < 2× 交错 A/B 噪声（同机 8k spread 0.46–0.54%）且扫描成本 > 本轮剩余预算 1/3 时，默认选项是「候选不启动 + `tuning_status` 如实记 `no_gain`/未执行」，而非先实现再扫描；若用户仍要保留该候选，则在「全扫」与「缩小扫描范围（附被排除几何的风险说明）」之间由用户显式选择——缩小范围只在性能已由 ab_test 多 run 裁决之后才适用，且尾几何逐点不抽样的安全要求不变（queue VP-2026-0189）。
+    动机: 现行预检只收「回归入口」，不含验收扫描的规模与成本，导致「实现 + 全扫」默认成为唯一路径；本轮 216
+    cell 尾扫 103 min 对上 +1.3% 上界即属该错配，且 optimizer 事后无处记录「为什么不启动」以外的选择权。
+- status: pending
+- confirmations: -/-
+- created_by: task mla_dense_bwd-MLADenseBwdOp-20261207T025656Z 2026-12-07
+- decided_by: -
+- decided_note: Tier 2 人工门。**conflict 预检**：与 queue VP-2026-0189（尾几何逐点扫描、不抽样，pending 1/2）存在张力——本条把「缩小扫描范围」限定为 ab_test 裁决后的可选项、并把默认设为不启动，未删除全扫要求；审批时请同时裁决是否接受「缩小范围」这一选项（不接受则本条只保留「默认不启动 + 成本对表」部分）。
 
 ## Decided（merged / rejected / expired / conflict 归档）
 

@@ -202,3 +202,45 @@ provenance: 溯源见 origin_task；逐任务 opt_log / perf_records 在各自 `
 SIMD 配方移植到同族算子、需要先估收益上界时。反例价值：`mla_dense_bwd_perf3` 曾用一条失败 API
 路线（`vpack`）否证整个方向并把 −16% 推迟一轮（见 capability-gaps.md 的 CG-950-simd-narrow-pack-bf16
 撤销记录）；`rope_perf5` 的 b2-2k 已贴实测 HBM 边界，设备码逐字节相同、无可移植增益。
+
+---
+id: CASE-mla-dense-bwd-perf9-direction-closure
+kind: case
+status: verified
+origin_task: mla_dense_bwd-MLADenseBwdOp-20261207T025656Z (Stage 4 perf9)
+toolchain: TileLang ascend 0.1.15 + CANN 9.2.1, 2026-12-07
+toolchain_stamp: 7a52f2f1274df07d8f4c9c01353ce9d290f88c16e85047de0c425b6a009de4aa
+toolchain_id: ascend
+hardware_id: ascend-950pr-9579
+repro: none
+family: attention
+mode: mixed
+dtype: [bfloat16, float16]
+provenance: 溯源见 origin_task；逐轮实验在 `examples/mla_dense_bwd_perf9/perf_opt/opt_log.md`（工作区，允许失效），性能行在 perf_records.jsonl，profile 在 profiles/
+---
+
+# mla_dense_bwd perf9：两条结构方向各以机制闭合后被否决（反例档案）
+
+对象是 MLA dense 反向的 `_bwd_main`（5 条 GEMM、每迭代 81 920 B 的 q/qT/do/doT 重复装载、L2 放大 43×，
+8k T_op 75.9 ms）。本轮试了两个结构方向，都被实测否决，但**都把机制闭到可复算**——这比「试了没赚」
+可迁移，也是本档案的主要用途。
+
+| 方向 | 实测 | 判据 / 结论 |
+|---|---|---|
+| 持久化轴（grid → 28 块轮转取号） | 8k 786.3 tile/核 **+0.92%**；字节 −0.005%、DMA 指令 −0.38%，但 L2 close-hit 97.73→93.07%、MTE2 达成带宽 103.8→94.4 GB/s | 回退与 tile/核 同向（73 轻 / 196 −4.49% / 786 回退）、与 S_kv 无关 ⇒ q/do 复用窗口被轮转 stride 打散（`CONST-950-persistent-l2-window-loss`） |
+| Nk 96→128（L0 重排） | 三级容量全溢出（L0A 81 920 / L0B 73 728 / L0C 278 528 B vs 65 536 / 65 536 / 262 144）；唯一可编译重排 **+11.13%**，`cube_share` 0.5583→0.4833、非 cube 忙时 38.6→70.1 µs/块 | 想赚必须保留五条原始 GEMM 形态，而它要求 L0C 再多 32 768 B ⇒ 容量墙（`TRAP-950-l0-region-zero-origin`、queue VP-2026-0193） |
+
+可复用判据：
+
+- **先闭机制再关方向**：否决结构方向时给出「字节/指令不变而某达成率下降」这类可复算归因；只记「A/B 回退
+  X%」会让下一轮重开同一方向（perf5→perf6→perf9 三代才把持久化的符号翻转条件测全）。
+- **同一轴的结论随几何翻转**：每 tile 固定开销摊薄（4k 32 迭代/tile，−4.49%）与复用窗口损失（8k 64 迭代/tile）
+  符号相反，不能跨几何外推。
+- **结构重排的代价要逐管道核账**：单位工作量代价（MTE1/MTE2/fixpipe 每块）全下降而总时变差 ⇒ 变差的是重叠；
+  本例三处强制复用（st/dP 共累加器 ⇒ fixpipe→MAD 依赖、dV 走 `a_k` ⇒ dK→dV WAR、dQ 拆两段 ⇒ 两次载入）
+  把 AIC 流水串行化，吃掉 25% 迭代数本该带来的全部收益。
+- **诊断类改动也要留账**：持久化臂只作机制诊断（band 全开、不采纳）时仍同日采集——「不采纳」与「不看机制」是两件事。
+
+流程侧教训（触发两条 Tier 2 提案）：final 记录 append-only + 「每 workload 恰一条 final」使其成为不可逆的
+候选锁——先写 final 再试小收益候选，后者结构上不可采纳（VP-2026-0195）；小收益候选的验收成本（216 cell
+尾扫 ≈103 min）须与收益上界（+1.3%）量级匹配后再决定是否启动（VP-2026-0196）。

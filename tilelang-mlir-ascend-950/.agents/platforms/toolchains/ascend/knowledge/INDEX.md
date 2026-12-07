@@ -137,14 +137,25 @@
 
 ## 2026-12-01 · MLA bwd `dk` NaN 轮 + profiler/pass 能力缺口
 
-- [能力缺口](capability-gaps.md)：**CG-950-msopprof-dbi-sigsegv**（msopprof DBI 插桩在大 packed 反向 case 上
-  `exit -11`：单 case 3/3、`LAUNCH_COUNT=4` 同样崩、`ds-v3-mixed` 600 s 超时；判别实验两版内核同崩 ⇒ 只能交 events
-  口径，相对 msprof 差 +2–7%、噪声 ±1–1.5%，sub-1% 判定失效）/ **CG-950-plan-update-pass-absent**（0.1.15 wheel 的
-  `PassConfigKey` 59 成员无 `TL_ENABLE_PLAN_AND_UPDATE_BUFFER_ALLOCATION`、`ascend/pipeline.py` 无该 pass；dev root
-  有且默认开启 ⇒ 仓库 5 处 `.py` 的「已关闭 planner」前提要按运行解释器重判）/ **CG-950-ub-alloc-shift-tail-residue**
-  （无关改动使 UB 分配计划平移 +24,576 B，末 key block 读到 `0x7fffffff` 残留；源码守卫实测无效，与 legacy
-  CG-2026-0008 同类合并）
+- [能力缺口](capability-gaps.md)：**CG-950-msopprof-dbi-sigsegv**（DBI 插桩在 packed 反向 case 上 `exit -11`
+  ⇒ 只能交 events 口径，sub-1% 判定失效）/ **CG-950-plan-update-pass-absent**（0.1.15 wheel 的 `PassConfigKey`
+  无该成员、`ascend/pipeline.py` 无该 pass，dev root 有且默认开启 ⇒ 仓内 5 处「已关闭 planner」前提按运行解释器重判）/
+  **CG-950-ub-alloc-shift-tail-residue**（无关改动使 UB 分配计划平移，末 key block 读到 `0x7fffffff` 残留）
 - [陷阱](traps-950pr-execution.md)：**TRAP-950-passconfig-key-absent**（两套 tilelang 的 pass 集合不同：wheel 上取该
   key 硬 AttributeError、dev root 上默认开启——「写了 `…: False`」不等于「planner 已关」）
 - [陷阱](traps-950pr-store-copy.md)：**TRAP-950-partial-gm2ub-load** 第二证（1D 部分长度拷贝的尾 lane 不写 0、
   `T.fill`+copy 也无效；`0 × 未定义 = NaN` 只污染沿补齐轴收缩的 `dk`，消费侧 `if_then_else` 修法）
+
+## 2026-12-07 · MLA dense bwd perf9（持久化 L2 窗口 / Nk=128 L0 墙 / PipeTimeline 缺口）
+
+- [常数](execution-patterns.md)：**CONST-950-persistent-l2-window-loss**（786.3 tile/核 时 28 块轮转持久化使
+  L2 close-hit 97.73%→93.07%、far-hit 0→1.11%，MTE2 达成带宽 103.8→94.4 GB/s，而字节 −0.005%、指令 −0.38%；
+  机制 = 同余类取号 × `n_it` 随 n0 变化 ⇒ 核间相位漂移打散 q/do 复用窗口；判据 = 字节不变而
+  `aic_mte2_active_bw` 掉 >5% 即不开持久化）
+- [陷阱](traps-950pr-execution.md)：**TRAP-950-l0-region-zero-origin**（L0 buffer 单 layout、`T.gemm` 的 L0
+  region 与 L0C→UB `dual_copy` 均须零原点、Z3 per-scope 与 CANN `dyn_ubuf` 两道内存门——`_BN` 96→128 的重排
+  代价只在撞上后才可见）
+- [能力缺口](capability-gaps.md)：**CG-950-pipetimeline-no-csv**（`--aic-metrics=PipeTimeline` 只落
+  `dump/DeviceProf*.bin` 不落 CSV；时间结构改由逐块 `PipeUtilization` 行回归反解）
+- [案例索引](cases.md)：CASE-mla-dense-bwd-perf9-direction-closure（两条结构方向各以机制闭合后否决：持久化轴
+  perf6 三档 + 本轮 8k 机制；Nk=128 的 L0 三级全溢出 + 唯一可编译形态 +11.13%；可复用判据 = 先闭机制再关方向）
