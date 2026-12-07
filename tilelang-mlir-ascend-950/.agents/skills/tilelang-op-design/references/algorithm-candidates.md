@@ -20,7 +20,7 @@ known_impl: [examples/TileOPs/tileops/kernels/norm/ada_layer_norm/ada_layer_norm
 kb_links: [PL-1.5-quickref（fp32 求和序匹配）, TRAP-vrsqrt-plain-precision（rsqrt 近似指令 2.9e-3，vsqrt+vdiv 绕法）, PL-1.10-loads-first-decoupling（staging 解耦）, CASE-norm-adalayern-stage4]
 ---
 
-R1：`x/sqrt(var+ε)` → `x·rsqrt(...)`；单遍式 `var = E[x²]−(E[x])²`（须评估 fp32 累加与 catastrophic cancellation——ada_layer_norm 2026-09-10 实测定量证据入 queue VP-2026-0043，repro-missing 待补后合入）。R2：Welford 增量 mean/var；分块 running 统计。R3：两遍扫描 vs 单遍；统计量缓冲。R4：规约轴 lane 映射（见 §1.6.3）；fp32 累加路径。**row-reduction 迁移基准形态（两任务实测：logsumexp 2026-08 grid 形态 / ada_layer_norm 2026-09-10 persistent 形态）**：全 N 驻留 UB（流量 4MN 最小）+ 按 M 行块分核（persistent `num_kernels = min(ceil(M/bm), aicore×2)`，纯 Vector 核数翻倍实查）+ 尾块 `T.min` + src/dst 双显式 slice + 垃圾行丢弃；N 超驻留上限（fp16 约 N>11520，20 B/elem UB 律见 TRAP-UB-multibuffer-inflation）才需 N-tile 流式（+25% 流量，ada 设计期估算）。
+R1：`x/sqrt(var+ε)` → `x·rsqrt(...)`；单遍式 `var = E[x²]−(E[x])²`（catastrophic cancellation 定量边界〔ada_layer_norm 2026-09-10 verify_equiv 实测，torch CPU；**证据 1/2，经用户豁免合入 2026-12-07**，tier: 1-exempt〕：mean≈3000/σ≈0.5（pad 校正小 N 大均值位形）时矩式 fp64err 1.4e3 vs 两遍式 6.3e-4（差 6 个量级）、容差违反率 25%；fp16 粗栅格（6e4 行）违反率 83%——两遍式为默认候选。配套：GPU 源的 256-pad 方差校正在 NPU 精确 N 式下可整体舍弃且数值更优（恒等式机器验证 0 违反，pad 列贡献 m² 显式减去））。R2：Welford 增量 mean/var；分块 running 统计。R3：两遍扫描 vs 单遍；统计量缓冲。R4：规约轴 lane 映射（见 §1.6.3）；fp32 累加路径。**row-reduction 迁移基准形态（两任务实测：logsumexp 2026-08 grid 形态 / ada_layer_norm 2026-09-10 persistent 形态）**：全 N 驻留 UB（流量 4MN 最小）+ 按 M 行块分核（persistent `num_kernels = min(ceil(M/bm), aicore×2)`，纯 Vector 核数翻倍实查）+ 尾块 `T.min` + src/dst 双显式 slice + 垃圾行丢弃；N 超驻留上限（fp16 约 N>11520，20 B/elem UB 律见 TRAP-UB-multibuffer-inflation）才需 N-tile 流式（+25% 流量，ada 设计期估算）。
 
 ---
 id: ALG-rmsnorm

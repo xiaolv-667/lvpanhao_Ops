@@ -52,6 +52,32 @@ core-split path. Source: task
 `lerp_tensor-_make_lerp_tensor_kernel-20260907T010433Z`; toolchain
 tilelang-mlir-dev dev root build (2026-09-07) / Ascend910B2C / CANN 8.5.0.
 
+## Staged intermediate-dump localization
+
+For a precision failure whose root cause is a specific instruction rather than
+tiling or synchronization, dump the statistic-chain intermediates (S1 / mean /
+d / S2 / var / rstd) to GM through `out_idx` multi-output and compare each
+level against the fp64 exact value -- one run localizes the error to a single
+instruction segment (ada_layer_norm evidence: mean/d exact to 1.1e-7 while
+rstd off by 1.57e-3, so the error is exclusive to `vrsqrt`).
+
+Fingerprint criterion (predict the root-cause class before probing): the
+violation-rate-vs-tolerance dtype distribution -- bf16 all pass / fp16 ~6% /
+fp32 ~87% implies a constant relative error of ~1e-3, i.e. an approximate
+instruction (not data-dependent, not a synchronization bug). This complements
+the element-wise fp64 comparison used by the triage order above: classify by
+distribution first, then drill into the element level to find the deviating
+side.
+
+Practice evidence (merged 2026-12-07 with user exemption, evidence 1/2,
+`tier: 1-exempt (user-approved 2026-12-07)`; originally queued as
+VP-2026-0052, re-targeted from the non-existent
+`references/precision-patterns.md` to this skill -- same precedent as
+VP-2026-0006): task
+`ada_layer_norm-_ada_layer_norm_kernel-20260910T132324Z`; toolchain
+tilelang 0.1.2+a83118285a / Ascend910B2C / CANN 8.5.0 / torch 2.9.0+cpu
+(2026-09-10).
+
 ## NPUIR-specific checks
 
 - verify default vector API style uses v-prefix ops
