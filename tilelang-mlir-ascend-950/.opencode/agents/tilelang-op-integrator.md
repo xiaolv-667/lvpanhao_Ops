@@ -93,7 +93,7 @@ Stage 1/3 产出的独立交付件（`examples/{op_slug}/{func}/DESIGN.md` 设�
 | fp16/bf16 精度超差 | kernel 内通过所选工具链的类型转换 API 上抛 fp32、计算并回写 |
 | wrapper dtype_str 与 torch.dtype 不匹配 | 胶水层转换（仅 wrapper 文件） |
 | config 参数（block/tile）不适配 NPU | wrapper `default_config` 调整（仅 wrapper 文件） |
-| import / 路径错误 | 检查聚合 `__init__.py` 与相对导入 |
+| import / 路径错误 | 检查聚合 `__init__.py` 与相对导入。**extracted-import 契约缺口**（ImportError 指向常量/helper 名而非 kernel 名时）：wrapper 从 GPU extracted 模块导入的全部名字构成集成包 re-export 契约；NPU 重设计丢弃对应机制（padding/cp.async 类）致产物不顶层定义这些名字时，最小修复 = 集成副本逐字 re-export GPU extracted 的同名定义（语义零漂移，wrapper 政策函数与 pytest 政策测试继续校验 GPU 语义——集成期不顺手 NPU 化）；安全判别：名字只影响被 NPU 工厂接受但忽略的 flag 或无消费者的 config 选择器路径。修复后幂等重跑会覆盖补丁（同 VP-2026-0012/0055 caveat） |
 
 **失败分类表**：
 

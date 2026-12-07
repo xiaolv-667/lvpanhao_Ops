@@ -92,7 +92,7 @@ Phase 2 对每个 kernel 的 tune workload 按 Phase 1 排序逐个执行多轮�
 3. **先看表再分析**（B2 结构化回流）：从 `perf_opt/perf_records.jsonl` 汇总「候选 vs current best」对比表（平台时延、利用率、访存指标（可得时）、L0 结果）作为本轮分析上下文——把「读散文日志复盘」变成「看表决策」，也直接提升 `[DESIGN_LIMIT]` 设计层归因的证据质量。
 4. 从同一个 base 派生多个实验分支：`perf_opt/{op}_round{iter}_{opt_id}.py`。
 5. 每个实验分支只改一个主要优化点。
-6. 每个实验分支跑 L0 精度回归。
+6. 每个实验分支跑 L0 精度回归，按分支类型分层：**参数分支**（同 kernel 仅改 config，如 bm/num_kernels 扫描）可用 bench 内嵌 golden check（精确 (shape, dtype, config) 比对，如 bench.py `--check`）等价替代完整 L0 套件——内嵌 L0 表不覆盖被扫的 config 值；**结构分支**（kernel 代码改动）必须全量 `--level all`（ada_layer_norm 2026-09-10 实证形态：round 1 参数扫描 18 行全 --check、round 2 结构改动全量 + 分支 `--level all`）。
 7. 对精度通过的分支，按平台协议采集目标 kernel 性能；**验证完成后向 `perf_records.jsonl` 追加一行**（含 `parent_id` = 派生来源候选；append-only，禁止改写/删除既有行）。**blocked-compile / invalid 分支不写入 perf_records.jsonl**——`duration_us` 恒为实测数值、不得为 null（signal-registry §5 契约，gate 4 `S4-PERF-RECORDS-SCHEMA` 强校验）；其结构性不可行证据（报错文本、L1/UB 溢出公式）记入 opt_log 当轮实验分支表的 invalid/blocked 行，证据不丢失。**行内数值一律从平台采集输出直接复制（或管道）生成，禁止手抄**（2026-09-09 第二轮实证：final causal 首行 3779.0 转录笔误，靠 append-only 更正行 + opt_log 注记收尾）。
 8. 若结构性分支正确性通过且方向有效，先围绕该结构暴露的关键参数做一轮 coarse autotune 或等价手动粗搜；再检查 autotune top-k 与 winner 邻域，必要时做手动/脚本精搜，最后把精搜 winner 作为该结构分支的候选版本复测。
 9. 在同一 `kernel_id + workload_id` 内比较 valid 分支；按平台时延选择该 workload 的 winner；打平时用负载均衡、资源占用和代码复杂度决胜。**<5% 差异与平区决胜（T-2）**：小 kernel（平台时延 <20µs）或逼近带宽/搬运地板的 workload，候选差异 <5% 量级时须先经交错 A/B/A/B 多 run 协议裁决——调用 `python3 .agents/tools/ab_test.py --a-cmd "<baseline bench cmd>" --b-cmd "<candidate bench cmd>" --workdir perf_opt/ab_<round>`，按其 JSON 输出裁决采纳/tie/inconclusive；未过协议的 <5% 增益不得记为 winner。

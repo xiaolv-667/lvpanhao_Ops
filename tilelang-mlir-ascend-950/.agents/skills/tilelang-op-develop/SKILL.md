@@ -45,7 +45,7 @@ description: "根据冻结的 DESIGN.md 生成算子实现（{op}.py：kernel + 
 ### Phase 4：执行测试
 1. 按任务平台规则运行 L0。
 2. L0 通过后扩展 L1/L2/Boundary 并按任务平台规则跑全量。
-3. 收集结果：max_diff、失败用例 shape、层级。
+3. 收集结果：max_diff、失败用例 shape、层级；失败须按 **compile/runtime-error vs precision-fail 分类**上报（分类计数 + 各类代表案例），不得混排同列——直接影响四出口判定与 conductor 路由精度（ada_layer_norm 实证 2026-09-10：首跑 12 失败 = 1 编译期 UB 溢出 + 11 精度 FAIL，未分类时 precision_fix 路由会把编译错误误判为精度错）。
 
 ### Phase 5：四出口判定与返回
 

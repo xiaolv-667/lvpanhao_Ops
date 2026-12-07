@@ -213,7 +213,7 @@ references 与 templates 按**任务类型与调研深度条件加载**，禁止
 5. **等价性机器验证（D-1，Phase 2 末尾强制——"散文论证"变"可执行论证"）**：§1.6.1 含采纳优化项时（显式「无优化空间」结论除外），生成并执行 `examples/{project}/{op}/verify_equiv.py`：
    - **内容**：每个采纳项的候选式 vs 基线式数值对照——随机张量 + 角点值（±inf/NaN/subnormal/边界 shape）上以 **fp64 参照**比对（torch CPU 实现，两式均以 fp64 计算后按目标 dtype 舍入对照）；SymPy 符号化简可选（仅限可符号化公式）；
    - **执行**：designer 亲自运行脚本，将结果表内嵌 DESIGN.md §1.6.1（每采纳项一行：最大 ulp 差 / 违反率 / `EQUIV_PASS` 或 `EQUIV_FAIL` 结论）——`EQUIV_FAIL` 项禁止采纳（放弃或修正后重跑）；gate 1 `S1-EQUIV-EXEC` 机械校验脚本存在 + 结果表存在 + 无 FAIL 项；
-   - **对照对象**：容差内等价的采纳项，对照基准 = 原式（基线）在同 dtype 舍入路径下的输出；golden opmath 域问题（如 fp16 torch CPU 经 fp32 opmath）在角点用例中显式覆盖（lerp_tensor 实证：此类分歧设计期可机器拦截，Stage 3 才暴露损失 2485s）；
+   - **对照对象与判定双判据**：容差内等价的采纳项，对照基准 = 原式（基线）在同 dtype 舍入路径下的输出；golden opmath 域问题（如 fp16 torch CPU 经 fp32 opmath）在角点用例中显式覆盖（lerp_tensor 实证：此类分歧设计期可机器拦截，Stage 3 才暴露损失 2485s）。**基线式自身数值退化时（GPU pad 校正的 catastrophic cancellation、大中间量乘法结合序）单判据「候选 vs 基线」会产生假性 FAIL**——补充判据 (b)：候选对 fp64 精确数学的误差 ≤ 基线误差（候选不得更差）；判定 = (a) 候选 vs 基线容差内，或 (b) 成立；(b) 路径通过须在结果表标注角点与双侧 fp64err（ada_layer_norm 实证 2026-09-10：randn-N2 fp32 基线 fp64err 1.58e-4 vs 候选 1.9e-7，补判据后 45 案例全过且不掩盖真实回归）；
    - 脚本随算子目录留存，Stage 2 检视（维度 8）重跑复核。
 
 ### Phase 3：信息收集
@@ -234,7 +234,7 @@ references 与 templates 按**任务类型与调研深度条件加载**，禁止
 1. 概述（迁移任务：描述**迁移决策后的 NPU 侧算法**，与源算法有差异时注明；**必含 §1.6 算法调研与优化分析——1.6.0 算法调研（调研四问，产出见 Phase R）+ 1.6.1 数学等价优化 + 1.6.2 向量化替代分析 + 1.6.3 向量化轴与数据布局决策**，产出见 Phase 2；§1.4 算法描述与 §1.6.0 选定算法一致）
 2. 编程模式选型
 3. API 映射设计
-4. 数据规格与内存规划
+4. 数据规格与内存规划（UB 膨胀预算按结构类平台值标定：persistent serial auto-multi-buffer 下 transit ≈20 B/elem、fp32 ≈26 B/elem、nl≥4 或静态 extents +2（pattern-library TRAP-UB-multibuffer-inflation 第三证）——不以「resident × 系数」估算；无同构先例的结构显式标 estimate 并写明 Stage 3 compile-probe 验证步骤：`ub overflow` 报文 requires bits 即该配置精确实测 UB 需求，读数反推系数后修正工厂 guard 与默认 bm 表）
 5. Tiling 策略（**必含：非整除时 padding+crop 策略，或 Kernel 内动态 block 方案；分核策略三要素——逻辑核数计算、物理核数依据、规模判定与分核方案（对齐物理核整数倍 / 核内串行），见 Phase 1 第 5 项**）
 6. 循环与调度结构
 7. 同步策略
