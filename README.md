@@ -1,5 +1,9 @@
 # lvpanhao_Ops — Ascend 950PR 算子迁移工作区
 
+> ⚠️ **本仓库已迁移**：团队协作主仓已迁至
+> [xiaolv-667/advanced_compiler_agent](https://github.com/xiaolv-667/advanced_compiler_agent)。
+> **新工作请 clone 主仓**；本仓仅作历史留档（待归档，勿再提交）。
+
 把「能重跑的环境」做成仓库：**代码 + 脚本 + 环境清单**入库，环境本体、模型和编译产物按需重建。
 新机器 `git clone` 之后跑一条 `restore.sh` 就能回到可用状态，不用再花半天配环境。
 
