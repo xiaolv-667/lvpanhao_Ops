@@ -1,0 +1,1504 @@
+{
+  "source_commit": "14f2b15b0e8db6b2074fbef1831e98cb5b466173",
+  "ops": [
+    "GQADenseFwdOp",
+    "IndexedExpertMLPFwdOp",
+    "MLAVarlenFwdOp",
+    "FusedMoESharedExpertFwdOp",
+    "MoEPostPermuteFwdOp",
+    "FP8QuantPerTokenGroupFwdOp",
+    "DeltaNetFwdOp",
+    "TopKMaskFwdOp",
+    "GLAFwdOp",
+    "SSDRecurrentFwdOp",
+    "TopKTopPMaskFwdOp"
+  ],
+  "files": [
+    {
+      "op": "all",
+      "source": "examples/TileOPs/reports/DELIVERY_11OPS_20261209.md",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/DELIVERY_11OPS_20261209.md",
+      "kind": "report",
+      "original_sha256": "6227582ce91f916914d382bf82e2ca1e44d316bb7f0252bc724db061307d5ebc",
+      "delivery_sha256": "581f64b31fa43e07e467a20256d0444786e5126bc9d8df234f0b3e99566a2938",
+      "bytes": 33039
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/top_k_top_p_mask_opt_r3/perf_opt/CLOSING.md",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/top_k_top_p_r3_closing.md",
+      "kind": "closing",
+      "original_sha256": "bbd9b469d5ba4f6291bb699ff659a17d975531a240d5bc818039ad39bedb31ec",
+      "delivery_sha256": "bbd9b469d5ba4f6291bb699ff659a17d975531a240d5bc818039ad39bedb31ec",
+      "bytes": 7790
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/top_k_mask_opt_r6/perf_opt/CLOSING.md",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/top_k_mask_r6_closing.md",
+      "kind": "closing",
+      "original_sha256": "def7d910a08ca075d215db3b28c1a990aaf6f304d7af33af7104451686eb9278",
+      "delivery_sha256": "def7d910a08ca075d215db3b28c1a990aaf6f304d7af33af7104451686eb9278",
+      "bytes": 6617
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/gla_fwd_opt_r6/perf_opt/PERSONAL_INTEGRATION.md",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/gla_r6_personal_integration.md",
+      "kind": "closing",
+      "original_sha256": "cf736b6de8fe04285c3740497e18dbc4af4c1b35788fcb0161306711e6403c04",
+      "delivery_sha256": "cf736b6de8fe04285c3740497e18dbc4af4c1b35788fcb0161306711e6403c04",
+      "bytes": 8306
+    },
+    {
+      "op": "FP8QuantPerTokenGroupFwdOp",
+      "source": "examples/fp8_opt_r2/perf_opt/CONTRACT_REVIEW.md",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/fp8_r2_contract_review.md",
+      "kind": "closing",
+      "original_sha256": "601fb7eb1f1be4b9444d2ff1222b8e690e3fb65b4e9db23397c11d5b00a465a1",
+      "delivery_sha256": "a07ffbe7f1afb3881638814638cdb5a0fe7539d4bcf9d06970d9474e77511272",
+      "bytes": 10111
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/top_k_top_p_mask_opt_r3/perf_opt/profiles/op_ab_review/op_review_card3/summary.json",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/top_k_top_p_r3_op_review.json",
+      "kind": "ab",
+      "original_sha256": "d7dff704d351e6b88a283f984621bda3d33b4634608059520daf2edfc21ad6a6",
+      "delivery_sha256": "63972e1257c40fefc7d2656e66adb4a7d7061e922576bea62350a3d872dae143",
+      "bytes": 21410
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/top_k_top_p_mask_opt_r3/perf_opt/profiles/burst/w3_personal_1fe4f64d/summary.json",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/top_k_top_p_r3_w3.json",
+      "kind": "ab",
+      "original_sha256": "cd23e3156096a0d9193f4a82686098786e4068b93d1a9402dbf39070c7cbfe6b",
+      "delivery_sha256": "9a6b96c3e4fc0ee6edfa916884894c22e596558f3ca89cb517009fe546613c0b",
+      "bytes": 25609
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/gla_fwd_opt_r6/perf_opt/profiles/personal_r6_ab.json",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/gla_r6_personal_ab.json",
+      "kind": "ab",
+      "original_sha256": "65cf969ce97e7ef806690455c55ea5374a4829b3e55d7435f6877088370e57c3",
+      "delivery_sha256": "3eddfcd1ce14464135a25ef6698704e075e6090f0186bba267d4da4bf5386c8d",
+      "bytes": 19509
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/top_k_mask_opt_r6/perf_opt/profiles/burst/r6_ns2_personal_436e3190/summary.json",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/top_k_mask_r6_ns2.json",
+      "kind": "ab",
+      "original_sha256": "4ec916416a727e8f4a581bd57ee7c4f2819594f48a4cb8edbad6e6add1d2f3b8",
+      "delivery_sha256": "47b2c310913a74888979e0cf1fe691275cf53fde8c26bf04ac89a8d8cbe6a1f7",
+      "bytes": 18391
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/gqa_opt_r5/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_gqa_opt_r5.jsonl",
+      "kind": "records",
+      "original_sha256": "67adf22146f5e51e22b15f27c81032b87fc59e726d20f4706233cdab2108e235",
+      "delivery_sha256": "b509f0815defc865a3f23470d09597b485fb0a2ee33ae4b1b6f56bd1a353ae60",
+      "bytes": 73411
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/iem_opt_r2/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_iem_opt_r2.jsonl",
+      "kind": "records",
+      "original_sha256": "be8b7efb4ba1ee5191f20440012163139aa4e80fec8968f85d1e60e681fdeeba",
+      "delivery_sha256": "d2fb8c1688fceb9a3aa15b5ac959e3ae6af4058566af9b77efb5602de3e6e93a",
+      "bytes": 174586
+    },
+    {
+      "op": "MLAVarlenFwdOp",
+      "source": "examples/mla_varlen_opt_r12/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_mla_varlen_opt_r12.jsonl",
+      "kind": "records",
+      "original_sha256": "bb13015ceb0162f10563561f6169c6daa1826a7cf79444616301214740b280e0",
+      "delivery_sha256": "a89206c686e81ea62e2ac9f1a08c0e2d0cba6d7b695ee0becf30be680ac8a2d4",
+      "bytes": 13093
+    },
+    {
+      "op": "MLAVarlenFwdOp",
+      "source": "examples/mla_varlen_opt_r15/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_mla_varlen_opt_r15.jsonl",
+      "kind": "records",
+      "original_sha256": "495a764e6b29f45607a74e678a9702a661847c35311baac947f5b7011210a4fd",
+      "delivery_sha256": "2333f2c123af8f6f29e530ef4597f1c839c9a1e65153d1d4a63642f7d018114f",
+      "bytes": 24897
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/fused_moe_opt_r2/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_fused_moe_opt_r2.jsonl",
+      "kind": "records",
+      "original_sha256": "4a61a9e8a5021be45d83dfff097fc4299ad2e06ba0a23d1c9eddc4ee73f604e3",
+      "delivery_sha256": "b0646f388ad578608863e17cdb160b5f6109b7f52a349501c15b4a00021116ee",
+      "bytes": 14442
+    },
+    {
+      "op": "MoEPostPermuteFwdOp",
+      "source": "examples/moe_post_permute_opt_r5/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_moe_post_permute_opt_r5.jsonl",
+      "kind": "records",
+      "original_sha256": "8fdb5e5689070f77b02341ab5668ecf5c13f3492c157601c3145026494229b1d",
+      "delivery_sha256": "981c06a57af6ba1e710ea488084277d85a6ea3a1d59a37aba923ae60cdba9e30",
+      "bytes": 6920
+    },
+    {
+      "op": "FP8QuantPerTokenGroupFwdOp",
+      "source": "examples/fp8_opt_r2/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_fp8_opt_r2.jsonl",
+      "kind": "records",
+      "original_sha256": "f45e9f2ffbf48987473d88ba53d3fe89b2cce130f9a29cb25f410f57b13ea547",
+      "delivery_sha256": "a4451993ff4601fa02fa4a2140785a6e81757d5a98a91bb24c6a07336a503db6",
+      "bytes": 151417
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/deltanet_fwd_opt_r8/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_deltanet_fwd_opt_r8.jsonl",
+      "kind": "records",
+      "original_sha256": "5a0d3e733b6c79e9a2d36104e548d9264dda987f330b29152a1ad268a16057cb",
+      "delivery_sha256": "681a83b192f72d4c460a12b8b4165e756c331571a03cf514adb009f1e388d826",
+      "bytes": 68551
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/top_k_mask_opt_r5/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_top_k_mask_opt_r5.jsonl",
+      "kind": "records",
+      "original_sha256": "b2858cac848267f693330a500bbb29eccb91397a47a3bb46daf75741fe7d4122",
+      "delivery_sha256": "da21032455da1fb51f092dfbabcc956ebf194662c90cf7d158885c8d0f4cc36e",
+      "bytes": 77221
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/top_k_mask_opt_r6/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_top_k_mask_opt_r6.jsonl",
+      "kind": "records",
+      "original_sha256": "39979e4cfaff3a9e246f2f74004851531da8d29406ae6833237cdba7cdaccfde",
+      "delivery_sha256": "256abfa970d35a49083b92fcb1d2c962d7b08696eab71fca41feb62c5010cbff",
+      "bytes": 55412
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/gla_fwd_opt_r6/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_gla_fwd_opt_r6.jsonl",
+      "kind": "records",
+      "original_sha256": "d259215688d169a86972f44d667216224fef373418a80287efe388446d64f988",
+      "delivery_sha256": "0f6b1c9a7ec711855c5c585bb5f63815645fb4e36ac78a30908c2bab6664b200",
+      "bytes": 55827
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/ssd_recurrent_opt_r2/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_ssd_recurrent_opt_r2.jsonl",
+      "kind": "records",
+      "original_sha256": "ccb8fa7b46c54f991c4d4674a858880725f76d9942cf1d9e6918656a172f450a",
+      "delivery_sha256": "3234fbc51323d5694646d6faa5cb80ade4e4eaea698785cabbec856a609337c0",
+      "bytes": 50138
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/top_k_top_p_mask_opt_r3/perf_opt/perf_records.jsonl",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/evidence/perf_records_top_k_top_p_mask_opt_r3.jsonl",
+      "kind": "records",
+      "original_sha256": "0171aedafdd9a59d4dc1c7a319167d902f86a1860a3696212e245220611a4dd7",
+      "delivery_sha256": "9f515443303d4efe81f69ca3c2e35c2495696d65ce3ad654e52049d7aa4f0675",
+      "bytes": 49089
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/benchmarks/ops/bench_gqa_dense.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/benchmarks/ops/bench_gqa_dense.py",
+      "kind": "test",
+      "original_sha256": "3c74dcc8c01c3fb603ba6b1e03c0277bb86f389e784f3e1e656e429820accd9e",
+      "delivery_sha256": "3c74dcc8c01c3fb603ba6b1e03c0277bb86f389e784f3e1e656e429820accd9e",
+      "bytes": 4750
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tests/ops/test_gqa_dense.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tests/ops/test_gqa_dense.py",
+      "kind": "test",
+      "original_sha256": "dbbe357a71e74b14d680216f7ba44b1daa718759ccc965596bbd10fd46cb0c25",
+      "delivery_sha256": "dbbe357a71e74b14d680216f7ba44b1daa718759ccc965596bbd10fd46cb0c25",
+      "bytes": 16520
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/gqa_dense/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/gqa_dense/__init__.py",
+      "kind": "source",
+      "original_sha256": "e6166f8d86e9f201798080c8a5ba7ed50e009cb91ac4ca7d88dd6acc342e13c7",
+      "delivery_sha256": "e6166f8d86e9f201798080c8a5ba7ed50e009cb91ac4ca7d88dd6acc342e13c7",
+      "bytes": 278
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/gqa_dense/_gpu_kernels.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/gqa_dense/_gpu_kernels.py",
+      "kind": "source",
+      "original_sha256": "3792d8b5614c85e644971134146e480f61ad429d51cddd27394bf2e49e576c4e",
+      "delivery_sha256": "be214b379ed699d15a6ff86026c670f309749dab42b8a8c23718b6bd6f7a357a",
+      "bytes": 33623
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/gqa_dense/gqa_dense.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/gqa_dense/gqa_dense.py",
+      "kind": "source",
+      "original_sha256": "a937d74db0fa185f2381aaf4305c00782394f321552361bf74983402cbd4271b",
+      "delivery_sha256": "a937d74db0fa185f2381aaf4305c00782394f321552361bf74983402cbd4271b",
+      "bytes": 20243
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "2e489ff23eadfcbf18874037c92f09afc0e4b22db40ee3f816cd25a965806b0e",
+      "delivery_sha256": "2e489ff23eadfcbf18874037c92f09afc0e4b22db40ee3f816cd25a965806b0e",
+      "bytes": 540
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/_gqa_dense_rope_qk_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/_gqa_dense_rope_qk_kernel.py",
+      "kind": "source",
+      "original_sha256": "2b233af77de552a8ea363b8fe26d577f5695652d68ce8c936cd6bcc2911c4ff0",
+      "delivery_sha256": "e680bc065bccc3eab0c6345e12da0e8da89bdb6ffb708c59eb00c222e4f21278",
+      "bytes": 37485
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/_gqa_dense_ws_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/_gqa_dense_ws_kernel.py",
+      "kind": "source",
+      "original_sha256": "c084825893154c9beb25ea16ace0eaedbb6e95494345d6134484edbe0bca9f6a",
+      "delivery_sha256": "df3bd07d9a9cca177a0c95d6e9f594399678b29948dc97d112346f023d88502f",
+      "bytes": 37631
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/_gqa_sw_fwd_wgmma_pipelined_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/_gqa_sw_fwd_wgmma_pipelined_kernel.py",
+      "kind": "source",
+      "original_sha256": "b6d5fddb0185ebe796fc7a55061f64dd88d880ef8fe0cf9287e0d522cf92a7cd",
+      "delivery_sha256": "a0960d632555fa10d7f1430aa2340d4cdd2cc9ebe95f84555295759b1b0f33bb",
+      "bytes": 57358
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/perf_opt/_gqa_dense_rope_qk_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/perf_opt/_gqa_dense_rope_qk_kernel.py",
+      "kind": "source",
+      "original_sha256": "2b233af77de552a8ea363b8fe26d577f5695652d68ce8c936cd6bcc2911c4ff0",
+      "delivery_sha256": "e680bc065bccc3eab0c6345e12da0e8da89bdb6ffb708c59eb00c222e4f21278",
+      "bytes": 37485
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/perf_opt/_gqa_dense_ws_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/perf_opt/_gqa_dense_ws_kernel.py",
+      "kind": "source",
+      "original_sha256": "45cb68ce524f62e25886a2b48aea3985597944bce28386c813819f319ccdc8dd",
+      "delivery_sha256": "18078a7276ac97405a8a9c5a7101ee145509bc5ef549958f5ca2515a794893fb",
+      "bytes": 61766
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/perf_opt/_gqa_sw_fwd_wgmma_pipelined_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/gqa_dense/gqa_dense_kernel/perf_opt/_gqa_sw_fwd_wgmma_pipelined_kernel.py",
+      "kind": "source",
+      "original_sha256": "04e650960f3f19d28d7f2edc11da8bd0f40620632087acdc3306c9283d94a4d6",
+      "delivery_sha256": "68f89a2b4859527e4cde9f1199d39809e79d52fb546c4f083dfa9518bed925ad",
+      "bytes": 57564
+    },
+    {
+      "op": "GQADenseFwdOp",
+      "source": "examples/TileOPs/tileops/ops/attention/gqa_dense.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/ops/attention/gqa_dense.py",
+      "kind": "source",
+      "original_sha256": "bf5e0ea2af2175eae103ee9df51a1e7dd1bb9011458d69dae0f49c1a8b8c9320",
+      "delivery_sha256": "bf5e0ea2af2175eae103ee9df51a1e7dd1bb9011458d69dae0f49c1a8b8c9320",
+      "bytes": 19512
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/indexed_expert_mlp/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/indexed_expert_mlp/__init__.py",
+      "kind": "source",
+      "original_sha256": "177dfbd2fe3f6fbbaf6652bb74cf2fd8c9c906e7ca2fbdf7b7a0472b3cf966d5",
+      "delivery_sha256": "177dfbd2fe3f6fbbaf6652bb74cf2fd8c9c906e7ca2fbdf7b7a0472b3cf966d5",
+      "bytes": 209
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/indexed_expert_mlp/_indexed_expert_mlp_fwd_kernels.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/indexed_expert_mlp/_indexed_expert_mlp_fwd_kernels.py",
+      "kind": "source",
+      "original_sha256": "9bcf677082d1798ad31dbc3b922e202670054c77bce0835903c448787de91432",
+      "delivery_sha256": "ce776318be137d27f83c83539534d32d6ccc47df049a3ed4139f731ad9938813",
+      "bytes": 10452
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp.py",
+      "kind": "source",
+      "original_sha256": "df9a6e3427693b4d0bced802f00be5970eeca4f51c9d57cf09c7a9f597c429ed",
+      "delivery_sha256": "df9a6e3427693b4d0bced802f00be5970eeca4f51c9d57cf09c7a9f597c429ed",
+      "bytes": 23517
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "5420956616ae3bd66e2b39c73e3e1a8b064fa4678629d9f0789c013f38ff022a",
+      "delivery_sha256": "5420956616ae3bd66e2b39c73e3e1a8b064fa4678629d9f0789c013f38ff022a",
+      "bytes": 456
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/_indexed_expert_gemm.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/_indexed_expert_gemm.py",
+      "kind": "source",
+      "original_sha256": "13b1cfe4729a561d43cd31fa6df800326be316d93c8b4f76b2ee9b22a856f0c4",
+      "delivery_sha256": "7a8e14e0b88dd5dbcb5834f83ce487a8dd1817763a27a9fbe1346b0e8d8cca86",
+      "bytes": 45007
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/_route_stats.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/_route_stats.py",
+      "kind": "source",
+      "original_sha256": "e0f01f855857d6dd55b0cf368c62768592546d7839089756ce8713e37c99cf2e",
+      "delivery_sha256": "08f8f2b496e873a1e4a59f82f926100c3752702e3c7ce041556e624a0165081b",
+      "bytes": 23422
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/_weighted_reduce.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/_weighted_reduce.py",
+      "kind": "source",
+      "original_sha256": "9bc9da22130a77d5dcdd63917d09ecde0f4cddae374a4b12bad0eba4332fe891",
+      "delivery_sha256": "736683b64c973510d1e3edc0faed4f7dfb98da9195a175223ec3abd63730c23f",
+      "bytes": 24930
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/perf_opt/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/perf_opt/__init__.py",
+      "kind": "source",
+      "original_sha256": "a3aef23c4f1c62d8ca95e455148fd3494c8fc4d0e00dc829a9d030757f83028a",
+      "delivery_sha256": "a3aef23c4f1c62d8ca95e455148fd3494c8fc4d0e00dc829a9d030757f83028a",
+      "bytes": 74
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/perf_opt/_indexed_expert_gemm.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/perf_opt/_indexed_expert_gemm.py",
+      "kind": "source",
+      "original_sha256": "7ea9e16e3649b1c439a4fba446371e1f8b7c7d75dd6bfc6a9275a996f7e55391",
+      "delivery_sha256": "7ea9e16e3649b1c439a4fba446371e1f8b7c7d75dd6bfc6a9275a996f7e55391",
+      "bytes": 19480
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/perf_opt/_route_stats.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/perf_opt/_route_stats.py",
+      "kind": "source",
+      "original_sha256": "2b914ad8631a72752607681ae061187d7f73b1ef3dce872c7e023dd9dc9622a9",
+      "delivery_sha256": "2b914ad8631a72752607681ae061187d7f73b1ef3dce872c7e023dd9dc9622a9",
+      "bytes": 5360
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/perf_opt/_weighted_reduce.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/indexed_expert_mlp/indexed_expert_mlp_kernel/perf_opt/_weighted_reduce.py",
+      "kind": "source",
+      "original_sha256": "a98efabed0cb74b8e78acf4ba5a2f23b2e4843a7565d8acdb1939871ee98eec2",
+      "delivery_sha256": "a98efabed0cb74b8e78acf4ba5a2f23b2e4843a7565d8acdb1939871ee98eec2",
+      "bytes": 7379
+    },
+    {
+      "op": "IndexedExpertMLPFwdOp",
+      "source": "examples/TileOPs/tileops/ops/moe/indexed_expert_mlp.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/ops/moe/indexed_expert_mlp.py",
+      "kind": "source",
+      "original_sha256": "f19abecb01b471986587b1df4da4cd8cb2d896d4b242bb9088d78f02dc75b232",
+      "delivery_sha256": "f19abecb01b471986587b1df4da4cd8cb2d896d4b242bb9088d78f02dc75b232",
+      "bytes": 11476
+    },
+    {
+      "op": "MLAVarlenFwdOp",
+      "source": "examples/TileOPs/tests/ops/test_mla_varlen.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tests/ops/test_mla_varlen.py",
+      "kind": "test",
+      "original_sha256": "886d6af44f780a6d16899e5af7deeeeb1fb785bbe9615188896471c486436070",
+      "delivery_sha256": "886d6af44f780a6d16899e5af7deeeeb1fb785bbe9615188896471c486436070",
+      "bytes": 7130
+    },
+    {
+      "op": "MLAVarlenFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/mla_varlen/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/mla_varlen/__init__.py",
+      "kind": "source",
+      "original_sha256": "a8b1fd86a00449bd005c133f55a03db80acc227ac99d10e5e646c554e3d29bed",
+      "delivery_sha256": "a8b1fd86a00449bd005c133f55a03db80acc227ac99d10e5e646c554e3d29bed",
+      "bytes": 169
+    },
+    {
+      "op": "MLAVarlenFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/mla_varlen/_gpu_kernels.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/mla_varlen/_gpu_kernels.py",
+      "kind": "source",
+      "original_sha256": "8927e4bcb4f9d36151d857ab420906bedf36acb0a54ec47841790abf77a8caf1",
+      "delivery_sha256": "5c05f0a9b3e5615a811dfd2b53ebe2033a7d367de490c29519815c16c0c9a411",
+      "bytes": 23576
+    },
+    {
+      "op": "MLAVarlenFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/mla_varlen/mla_varlen.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/mla_varlen/mla_varlen.py",
+      "kind": "source",
+      "original_sha256": "4f59c03838ecfd3f7f1cc7d700a618677843a9fb5a042d6003421deefc483ec4",
+      "delivery_sha256": "4f59c03838ecfd3f7f1cc7d700a618677843a9fb5a042d6003421deefc483ec4",
+      "bytes": 10155
+    },
+    {
+      "op": "MLAVarlenFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/mla_varlen/mla_varlen_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/mla_varlen/mla_varlen_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "4e94ac4bd30e8a8673c661c8b292645ccff2dc6071d5da255f6082eeb91ea1ee",
+      "delivery_sha256": "4e94ac4bd30e8a8673c661c8b292645ccff2dc6071d5da255f6082eeb91ea1ee",
+      "bytes": 794
+    },
+    {
+      "op": "MLAVarlenFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/mla_varlen/mla_varlen_kernel/_mla_varlen_fwd_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/mla_varlen/mla_varlen_kernel/_mla_varlen_fwd_kernel.py",
+      "kind": "source",
+      "original_sha256": "14b114f543356dbb953cb6fd888ef66b9528371236718b03b2e2e2036ef94ba2",
+      "delivery_sha256": "14b114f543356dbb953cb6fd888ef66b9528371236718b03b2e2e2036ef94ba2",
+      "bytes": 27699
+    },
+    {
+      "op": "MLAVarlenFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/mla_varlen/mla_varlen_kernel/perf_opt/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/mla_varlen/mla_varlen_kernel/perf_opt/__init__.py",
+      "kind": "source",
+      "original_sha256": "93a7984b86320cd8d0bb0388addd503aab6c3a1c620f1bfd97a944fe502eb288",
+      "delivery_sha256": "93a7984b86320cd8d0bb0388addd503aab6c3a1c620f1bfd97a944fe502eb288",
+      "bytes": 74
+    },
+    {
+      "op": "MLAVarlenFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/attention/mla_varlen/mla_varlen_kernel/perf_opt/_mla_varlen_fwd_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/attention/mla_varlen/mla_varlen_kernel/perf_opt/_mla_varlen_fwd_kernel.py",
+      "kind": "source",
+      "original_sha256": "0cf788c302a34fb3d1f313c8b6fad4e96275650c103be2e4bf802f80f056b7ee",
+      "delivery_sha256": "0cf788c302a34fb3d1f313c8b6fad4e96275650c103be2e4bf802f80f056b7ee",
+      "bytes": 82891
+    },
+    {
+      "op": "MLAVarlenFwdOp",
+      "source": "examples/TileOPs/tileops/ops/attention/mla_varlen.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/ops/attention/mla_varlen.py",
+      "kind": "source",
+      "original_sha256": "1ac732303061792ec335043526def3d3c301bc9c6e9df61f7416a262bffe58dd",
+      "delivery_sha256": "1ac732303061792ec335043526def3d3c301bc9c6e9df61f7416a262bffe58dd",
+      "bytes": 10975
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/benchmarks/ops/bench_fused_moe_shared_expert.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/benchmarks/ops/bench_fused_moe_shared_expert.py",
+      "kind": "test",
+      "original_sha256": "326b77bf8213bfa3577cd6a21f99010e10ad55f057511ac5a2bbe7770f95a5e4",
+      "delivery_sha256": "326b77bf8213bfa3577cd6a21f99010e10ad55f057511ac5a2bbe7770f95a5e4",
+      "bytes": 1962
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/benchmarks/ops/bench_moe_grouped_gemm.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/benchmarks/ops/bench_moe_grouped_gemm.py",
+      "kind": "test",
+      "original_sha256": "e08c3c825f02e58ff7bfc88b94f00cf46c3a04385d4d87b155fdde5a9bb2db7b",
+      "delivery_sha256": "e08c3c825f02e58ff7bfc88b94f00cf46c3a04385d4d87b155fdde5a9bb2db7b",
+      "bytes": 3937
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/benchmarks/ops/bench_shared_expert_mlp.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/benchmarks/ops/bench_shared_expert_mlp.py",
+      "kind": "test",
+      "original_sha256": "2731d18d9f19db07681c5ab6493adff216d31af78f27d096e7ed317835ffc2b0",
+      "delivery_sha256": "2731d18d9f19db07681c5ab6493adff216d31af78f27d096e7ed317835ffc2b0",
+      "bytes": 3248
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tests/ops/test_moe_grouped_gemm.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tests/ops/test_moe_grouped_gemm.py",
+      "kind": "test",
+      "original_sha256": "9e516ed32fd291b90fbb1c760f20137479d9bf5d5ecd3ed64087d4a71ca0b06b",
+      "delivery_sha256": "9e516ed32fd291b90fbb1c760f20137479d9bf5d5ecd3ed64087d4a71ca0b06b",
+      "bytes": 21157
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tests/ops/test_shared_expert_mlp.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tests/ops/test_shared_expert_mlp.py",
+      "kind": "test",
+      "original_sha256": "e870810671f77c9560c571741fc8850d22bd99c9012e09325b3b6c8f1cb7b302",
+      "delivery_sha256": "e870810671f77c9560c571741fc8850d22bd99c9012e09325b3b6c8f1cb7b302",
+      "bytes": 5222
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_grouped_gemm/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_grouped_gemm/__init__.py",
+      "kind": "source",
+      "original_sha256": "33fc6fa832e784926a8b937fc4f3cd34a09ffa48c7b7ef1ff042f6c79f7554b5",
+      "delivery_sha256": "33fc6fa832e784926a8b937fc4f3cd34a09ffa48c7b7ef1ff042f6c79f7554b5",
+      "bytes": 244
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_grouped_gemm/_moe_grouped_gemm_fwd_kernels.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_grouped_gemm/_moe_grouped_gemm_fwd_kernels.py",
+      "kind": "source",
+      "original_sha256": "e4b72047cff19b79e7f113d2bd0b025ec2d70a46355c27fc25f30f03ea0b3a8b",
+      "delivery_sha256": "2b2b06650ea45c5faacbeefb4547c3c4fc429ab9616709e8b93453a2241be8ca",
+      "bytes": 17728
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_grouped_gemm/moe_grouped_gemm.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_grouped_gemm/moe_grouped_gemm.py",
+      "kind": "source",
+      "original_sha256": "c049d7ff3bb8fec10528a1e68336e1d02833cba4b47f5fb8792a3a03d3b79b89",
+      "delivery_sha256": "c049d7ff3bb8fec10528a1e68336e1d02833cba4b47f5fb8792a3a03d3b79b89",
+      "bytes": 17984
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_grouped_gemm/moe_grouped_gemm_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_grouped_gemm/moe_grouped_gemm_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "2cbc2184bf037e56f49aab1addb65a6e77b74a8536fea71bee0a288e86d49e69",
+      "delivery_sha256": "2cbc2184bf037e56f49aab1addb65a6e77b74a8536fea71bee0a288e86d49e69",
+      "bytes": 348
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_grouped_gemm/moe_grouped_gemm_kernel/_moe_grouped_gemm_mma_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_grouped_gemm/moe_grouped_gemm_kernel/_moe_grouped_gemm_mma_kernel.py",
+      "kind": "source",
+      "original_sha256": "4de95241a97bf12184cd81787606e60a2aa15cdca04cb255ff89ab8a8362e5aa",
+      "delivery_sha256": "951a5a1c8809a5a0c73c32231f8b311eba73787f2ad541feecd01db7dd22bcea",
+      "bytes": 57309
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_grouped_gemm/moe_grouped_gemm_kernel/perf_opt/_moe_grouped_gemm_mma_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_grouped_gemm/moe_grouped_gemm_kernel/perf_opt/_moe_grouped_gemm_mma_kernel.py",
+      "kind": "source",
+      "original_sha256": "51d8e4e8e3f54af8213b9df5fc542ab3d408d6befd933eb0883efdc9b8b21494",
+      "delivery_sha256": "fd5fd8e8574f9a38df3e4cc81973d620e51caccb033c93630951d4f945b2a503",
+      "bytes": 59482
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/shared_expert_mlp/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/shared_expert_mlp/__init__.py",
+      "kind": "source",
+      "original_sha256": "0e5e65045b6f8a88ae5c76f271b869ef553c65f5d7441b503ae227edcb7cab41",
+      "delivery_sha256": "0e5e65045b6f8a88ae5c76f271b869ef553c65f5d7441b503ae227edcb7cab41",
+      "bytes": 127
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/shared_expert_mlp/_shared_expert_mlp_fwd_kernels.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/shared_expert_mlp/_shared_expert_mlp_fwd_kernels.py",
+      "kind": "source",
+      "original_sha256": "ffd766b502f2af66502b1fd3236f70d6033668c2d975e9606d557549265248f9",
+      "delivery_sha256": "2022762b7bbe389b2f13dc387c866c08e90123a3bd502b88c75506f61b29e9a2",
+      "bytes": 9813
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/shared_expert_mlp/shared_expert_mlp.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/shared_expert_mlp/shared_expert_mlp.py",
+      "kind": "source",
+      "original_sha256": "2d4b1860b0280461f2b02556c73181822dc552e0764f9e58b353aa3aa77c1a29",
+      "delivery_sha256": "2d4b1860b0280461f2b02556c73181822dc552e0764f9e58b353aa3aa77c1a29",
+      "bytes": 10295
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/shared_expert_mlp/shared_expert_mlp_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/shared_expert_mlp/shared_expert_mlp_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "a3346b8164d88af8c52644656fefbaada38dd4d7a75c722236294d2d06208bcc",
+      "delivery_sha256": "a3346b8164d88af8c52644656fefbaada38dd4d7a75c722236294d2d06208bcc",
+      "bytes": 408
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/shared_expert_mlp/shared_expert_mlp_kernel/_gemm_basic_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/shared_expert_mlp/shared_expert_mlp_kernel/_gemm_basic_kernel.py",
+      "kind": "source",
+      "original_sha256": "2681aa9e906f7ca601a3e630208d5777d5ac758c9d5a9e2cbe08b7c43718ff92",
+      "delivery_sha256": "d374c2cdd4f942fef28449eb049d211796c2a5cf79011ab4f4e19f3e9a326d03",
+      "bytes": 38296
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/shared_expert_mlp/shared_expert_mlp_kernel/_silu_mul_fused_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/shared_expert_mlp/shared_expert_mlp_kernel/_silu_mul_fused_kernel.py",
+      "kind": "source",
+      "original_sha256": "9f87ecda0b109be5450524a61ddbe008ab6454794ae3e41614baa2818e75d4f2",
+      "delivery_sha256": "81cd359a17b6660bf8522d2e3e44787ea01a562743aaa0c121af990c4b01568c",
+      "bytes": 50387
+    },
+    {
+      "op": "FusedMoESharedExpertFwdOp",
+      "source": "examples/TileOPs/tileops/ops/moe/fused_moe_shared_expert.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/ops/moe/fused_moe_shared_expert.py",
+      "kind": "source",
+      "original_sha256": "48abd0713224fb9342848a01a91c0f395604def5e8abe3167207808ee8fe0003",
+      "delivery_sha256": "48abd0713224fb9342848a01a91c0f395604def5e8abe3167207808ee8fe0003",
+      "bytes": 3703
+    },
+    {
+      "op": "MoEPostPermuteFwdOp",
+      "source": "examples/TileOPs/benchmarks/ops/bench_moe_post_permute.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/benchmarks/ops/bench_moe_post_permute.py",
+      "kind": "test",
+      "original_sha256": "0d8ed94d65358325f9b07872e645ae4c0af50402a3d329a49cb586c16cdebef0",
+      "delivery_sha256": "0d8ed94d65358325f9b07872e645ae4c0af50402a3d329a49cb586c16cdebef0",
+      "bytes": 542
+    },
+    {
+      "op": "MoEPostPermuteFwdOp",
+      "source": "examples/TileOPs/tests/ops/test_moe_post_permute.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tests/ops/test_moe_post_permute.py",
+      "kind": "test",
+      "original_sha256": "41565ba1361f9a55b681336874205f9b958ea3c0fdf83f42aafc290642caaac2",
+      "delivery_sha256": "41565ba1361f9a55b681336874205f9b958ea3c0fdf83f42aafc290642caaac2",
+      "bytes": 1024
+    },
+    {
+      "op": "MoEPostPermuteFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_post_permute/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_post_permute/__init__.py",
+      "kind": "source",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "delivery_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "op": "MoEPostPermuteFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_post_permute/moe_post_permute.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_post_permute/moe_post_permute.py",
+      "kind": "source",
+      "original_sha256": "61d8a3da6651a3e4f7b58ec72794f4eea0df8486e16a526e4a990fccc5d5df3f",
+      "delivery_sha256": "61d8a3da6651a3e4f7b58ec72794f4eea0df8486e16a526e4a990fccc5d5df3f",
+      "bytes": 1422
+    },
+    {
+      "op": "MoEPostPermuteFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_post_permute/moe_post_permute_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_post_permute/moe_post_permute_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "8d267ce778dbe1050720bdfc859cfd3a1c9a53f4d8836abe93006d3bcbe42a93",
+      "delivery_sha256": "8d267ce778dbe1050720bdfc859cfd3a1c9a53f4d8836abe93006d3bcbe42a93",
+      "bytes": 151
+    },
+    {
+      "op": "MoEPostPermuteFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_post_permute/moe_post_permute_kernel/moe_post_permute_fwd.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_post_permute/moe_post_permute_kernel/moe_post_permute_fwd.py",
+      "kind": "source",
+      "original_sha256": "ba9ee10c7f2ef09328dc2ac583d412ddde6e68726f8f96f9d1b2f8456da2a676",
+      "delivery_sha256": "ba9ee10c7f2ef09328dc2ac583d412ddde6e68726f8f96f9d1b2f8456da2a676",
+      "bytes": 15325
+    },
+    {
+      "op": "MoEPostPermuteFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_post_permute/moe_post_permute_kernel/perf_opt/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_post_permute/moe_post_permute_kernel/perf_opt/__init__.py",
+      "kind": "source",
+      "original_sha256": "8d267ce778dbe1050720bdfc859cfd3a1c9a53f4d8836abe93006d3bcbe42a93",
+      "delivery_sha256": "8d267ce778dbe1050720bdfc859cfd3a1c9a53f4d8836abe93006d3bcbe42a93",
+      "bytes": 151
+    },
+    {
+      "op": "MoEPostPermuteFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/moe/moe_post_permute/moe_post_permute_kernel/perf_opt/moe_post_permute_fwd.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/moe/moe_post_permute/moe_post_permute_kernel/perf_opt/moe_post_permute_fwd.py",
+      "kind": "source",
+      "original_sha256": "e6e2728968a1afc2765e4395ddb09101be1b849ef60220839a0b366c9bba2679",
+      "delivery_sha256": "e6e2728968a1afc2765e4395ddb09101be1b849ef60220839a0b366c9bba2679",
+      "bytes": 18050
+    },
+    {
+      "op": "MoEPostPermuteFwdOp",
+      "source": "examples/TileOPs/tileops/ops/moe/moe_post_permute.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/ops/moe/moe_post_permute.py",
+      "kind": "source",
+      "original_sha256": "6e7909a1ad823744ecb156b4b32238e3d8d90c503e348f83c1458238bd6cdadc",
+      "delivery_sha256": "6e7909a1ad823744ecb156b4b32238e3d8d90c503e348f83c1458238bd6cdadc",
+      "bytes": 4771
+    },
+    {
+      "op": "FP8QuantPerTokenGroupFwdOp",
+      "source": "examples/TileOPs/benchmarks/ops/bench_fp8_quant.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/benchmarks/ops/bench_fp8_quant.py",
+      "kind": "test",
+      "original_sha256": "d251e6350bcfda57074122a1539c0f2d495d2b0a4eaf9d24ef905bff69c6429d",
+      "delivery_sha256": "d251e6350bcfda57074122a1539c0f2d495d2b0a4eaf9d24ef905bff69c6429d",
+      "bytes": 1947
+    },
+    {
+      "op": "FP8QuantPerTokenGroupFwdOp",
+      "source": "examples/TileOPs/tests/ops/test_fp8_quant.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tests/ops/test_fp8_quant.py",
+      "kind": "test",
+      "original_sha256": "0d9c5de50c15f7eaaeb4a949be2e7637f2942a1abbba8d9a183380badbb38c6c",
+      "delivery_sha256": "0d9c5de50c15f7eaaeb4a949be2e7637f2942a1abbba8d9a183380badbb38c6c",
+      "bytes": 4831
+    },
+    {
+      "op": "FP8QuantPerTokenGroupFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/quantization/fp8_quant/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/quantization/fp8_quant/__init__.py",
+      "kind": "source",
+      "original_sha256": "748e15bb0481dfe18bcb9a6522c1f57032ee1b9e70831276e72ca60404060a65",
+      "delivery_sha256": "748e15bb0481dfe18bcb9a6522c1f57032ee1b9e70831276e72ca60404060a65",
+      "bytes": 106
+    },
+    {
+      "op": "FP8QuantPerTokenGroupFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/quantization/fp8_quant/_fp8_quant_kernels.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/quantization/fp8_quant/_fp8_quant_kernels.py",
+      "kind": "source",
+      "original_sha256": "0e4d316997d915be85e739ae76affdc7b219e88b69ff1357b2bbeb15adb905de",
+      "delivery_sha256": "780d2337f23307db579a9a90dfd338c9eb4c908a1d3fec2138265bf1be1497c3",
+      "bytes": 2969
+    },
+    {
+      "op": "FP8QuantPerTokenGroupFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/quantization/fp8_quant/fp8_quant.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/quantization/fp8_quant/fp8_quant.py",
+      "kind": "source",
+      "original_sha256": "9ffdd53d598456fbbd49ed984f141dc1715faec9db74ed8953db837d280f1d89",
+      "delivery_sha256": "9ffdd53d598456fbbd49ed984f141dc1715faec9db74ed8953db837d280f1d89",
+      "bytes": 10063
+    },
+    {
+      "op": "FP8QuantPerTokenGroupFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/quantization/fp8_quant/fp8_quant_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/quantization/fp8_quant/fp8_quant_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "6ff10fe7a22157b301cf314c4879181b4471a0380096a58b77e2f2aca944cf59",
+      "delivery_sha256": "6ff10fe7a22157b301cf314c4879181b4471a0380096a58b77e2f2aca944cf59",
+      "bytes": 308
+    },
+    {
+      "op": "FP8QuantPerTokenGroupFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/quantization/fp8_quant/fp8_quant_kernel/_fp8_quant_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/quantization/fp8_quant/fp8_quant_kernel/_fp8_quant_kernel.py",
+      "kind": "source",
+      "original_sha256": "2ded30752ae0c46fcbcdacdd9ebbca5648ff32bcd5b66806e9a6f01b53c3cca3",
+      "delivery_sha256": "25eae551d26d42d5768937031733494f1a01188f8f41cdea1c871b676853ff26",
+      "bytes": 36100
+    },
+    {
+      "op": "FP8QuantPerTokenGroupFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/quantization/fp8_quant/fp8_quant_kernel/perf_opt/_fp8_quant_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/quantization/fp8_quant/fp8_quant_kernel/perf_opt/_fp8_quant_kernel.py",
+      "kind": "source",
+      "original_sha256": "c63f42b7fbb0c7007c6d756b6339db91ddbdafc7f2a8bc8d4a24d5cffe9c30e3",
+      "delivery_sha256": "01ec0c6050766547ecbf9f3acd15c193a7cd1d6fc4f020e7aa5c51bfd0bbdb09",
+      "bytes": 38421
+    },
+    {
+      "op": "FP8QuantPerTokenGroupFwdOp",
+      "source": "examples/TileOPs/tileops/ops/quantization/fp8_quant.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/ops/quantization/fp8_quant.py",
+      "kind": "source",
+      "original_sha256": "b26e64f0d75179d74c61ed349a1ad22e6ea76aa3880600c2ec2dd8971f944723",
+      "delivery_sha256": "b26e64f0d75179d74c61ed349a1ad22e6ea76aa3880600c2ec2dd8971f944723",
+      "bytes": 7941
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/benchmarks/ops/bench_deltanet_fwd.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/benchmarks/ops/bench_deltanet_fwd.py",
+      "kind": "test",
+      "original_sha256": "7eb0006bc4da255ea235a1099a0d353de7c88991db61982b05045c61d46468c3",
+      "delivery_sha256": "7eb0006bc4da255ea235a1099a0d353de7c88991db61982b05045c61d46468c3",
+      "bytes": 4581
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tests/ops/test_deltanet_fwd.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tests/ops/test_deltanet_fwd.py",
+      "kind": "test",
+      "original_sha256": "99ba55184dcfa2cbfb9aff707ec6b3de6b6f2634a6a2f25cd026e9419de42e4b",
+      "delivery_sha256": "99ba55184dcfa2cbfb9aff707ec6b3de6b6f2634a6a2f25cd026e9419de42e4b",
+      "bytes": 9143
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/__init__.py",
+      "kind": "source",
+      "original_sha256": "4160c5baa67c2ca29a9bbae0cf98543225ddebf8a70e8d1737b3b2c9aacfeae2",
+      "delivery_sha256": "4160c5baa67c2ca29a9bbae0cf98543225ddebf8a70e8d1737b3b2c9aacfeae2",
+      "bytes": 304
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/_gpu_kernels.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/_gpu_kernels.py",
+      "kind": "source",
+      "original_sha256": "534f2a8fc91d55fef788a6a88bf48cae13b192b804a25a525a64b2691bb3b229",
+      "delivery_sha256": "107be70b4fb18c65575d554f129606cea00c0b79009f6b06be4fa079467a8743",
+      "bytes": 147136
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd.py",
+      "kind": "source",
+      "original_sha256": "9889dc3171391658dc0d6fd29f93c8284f82729819b1f66390163ace49a952a2",
+      "delivery_sha256": "9889dc3171391658dc0d6fd29f93c8284f82729819b1f66390163ace49a952a2",
+      "bytes": 57399
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "ee0932011fa9bb91a6f39bc4233ed9da51c92e4e2c3fbb5e2537a2d26c145ec9",
+      "delivery_sha256": "ee0932011fa9bb91a6f39bc4233ed9da51c92e4e2c3fbb5e2537a2d26c145ec9",
+      "bytes": 1255
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_build_fused_chunk_gdr_fwd_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_build_fused_chunk_gdr_fwd_kernel.py",
+      "kind": "source",
+      "original_sha256": "e027b783f77aa09c9b23c26bbeff970fb4e93eddfda60a31ea011a6d86b6fbe4",
+      "delivery_sha256": "9bd81d572f7d4bee809aefcf8e17b01e352428c01a669bf3b75039b33621d1ae",
+      "bytes": 62169
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_build_partition_states_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_build_partition_states_kernel.py",
+      "kind": "source",
+      "original_sha256": "5316ae5bac1d255cbcff1b660cbb4c8782f7994116ed34d052934f824acf87c3",
+      "delivery_sha256": "b52a79af52b2a3516ccf7955d4cf67291039cad0004d7bb646943688110d9017",
+      "bytes": 31441
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_build_prefill_fwd_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_build_prefill_fwd_kernel.py",
+      "kind": "source",
+      "original_sha256": "ec13e92a163cddd3dad320884b565b5167bd1d88cf90a2d06784e5e13de457e6",
+      "delivery_sha256": "98d1b01e28d62d2344d19ae8451f4d6bc2a35a295e47ce0425edf1ef2e2a4d3f",
+      "bytes": 57018
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_build_prepare_h_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_build_prepare_h_kernel.py",
+      "kind": "source",
+      "original_sha256": "bc28a831800d7b354f1086a1a2b70db6a6e7c1d7327e4fa4edc86950b2c237cf",
+      "delivery_sha256": "b2220205e0e661a9f88e23f14a32ce0f24de1548ae034da8af08e4d68f62ba56",
+      "bytes": 58416
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_partition_scan_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_partition_scan_kernel.py",
+      "kind": "source",
+      "original_sha256": "56ea430b817618f47305adf253fa5fede61af21727896e7cbdcf7282d2f79732",
+      "delivery_sha256": "61a18df27f7a6e3b8461c6212720c86da2df4f213dd17e2a3edb93d7eddb36e5",
+      "bytes": 41237
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_prefill_blocksolve_A_bthd_tl.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/_prefill_blocksolve_A_bthd_tl.py",
+      "kind": "source",
+      "original_sha256": "3a3c74bc2ef04926bb65dbdfc9fbad7a992dfa961dc8d7fc20e54c538650064d",
+      "delivery_sha256": "a826b337b51d549bdae3cae6018d56049ab12d3bb89d4a9caacc7eca1dface12",
+      "bytes": 51542
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/chunk_output_program.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/chunk_output_program.py",
+      "kind": "source",
+      "original_sha256": "0ca886dedd0006091a3af9f544dfe4867c993f4ea94e65aaed9dfedf53309347",
+      "delivery_sha256": "4149643faef8bf39f8fad985060f52031f66476c803e954bc16b4e20c94af943",
+      "bytes": 70033
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/chunk_prepare_program.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/chunk_prepare_program.py",
+      "kind": "source",
+      "original_sha256": "4a28ab6b9e06ec8000c1996e299c690bd4278a4a3a8cff6cb07e2f034c683789",
+      "delivery_sha256": "025bfe722a275f41adfab4ef8ca0b4c38e1e9e85ed1bde872b4fe18d6db4e52a",
+      "bytes": 61742
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/chunk_scan_program.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/chunk_scan_program.py",
+      "kind": "source",
+      "original_sha256": "f4ac70cfdab9423acb98d424edd866ff81e187343e90450489779bbb3807387e",
+      "delivery_sha256": "ea42fa43efd8f749160b28283767fc939ce6c068ad1b4d1ec6e79d20bd78efe3",
+      "bytes": 70991
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/chunk_state_program.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/chunk_state_program.py",
+      "kind": "source",
+      "original_sha256": "6b0d8af75cfc766df6e92c3a4337702607f8f53c60eb2f5c24f344eefb2b5d1d",
+      "delivery_sha256": "897ff7eb0870778b10ea5c18f0bb8fd2786855d84e019ba827b63e77dd4856c7",
+      "bytes": 71587
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/delta_decode_tl.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/delta_decode_tl.py",
+      "kind": "source",
+      "original_sha256": "7333783b97a165c03f3b72c23fb70112ab7e3f45f5f73ec9e962905e9dc8d10e",
+      "delivery_sha256": "bf5b88fd311e068d1b33d20210b814984e373ce1d7d24f5a9d8fcf9eae4576bf",
+      "bytes": 25587
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/__init__.py",
+      "kind": "source",
+      "original_sha256": "617fa79a5eeab3ef6eb946d39c308742ddca4915768660dbf5add29ef29d46ed",
+      "delivery_sha256": "617fa79a5eeab3ef6eb946d39c308742ddca4915768660dbf5add29ef29d46ed",
+      "bytes": 2577
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_build_fused_chunk_gdr_fwd_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_build_fused_chunk_gdr_fwd_kernel.py",
+      "kind": "source",
+      "original_sha256": "0431738e4c51aebd34b5758df91fb911d8775248637eb013050d6f2e7ddcf40e",
+      "delivery_sha256": "e7b002f5eccc74b8b18d000768b3781c2a529ae8681777dac751cebcab91e90f",
+      "bytes": 81063
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_build_partition_states_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_build_partition_states_kernel.py",
+      "kind": "source",
+      "original_sha256": "cbce29177c769634f43d7da546830d0c1cd980a5201b7bf0a21cc8616134ef01",
+      "delivery_sha256": "a2c3a0f64f037aa82ed917c0eab1e320901b4787f666c6c4d4677279ea80facd",
+      "bytes": 43579
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_build_prefill_fwd_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_build_prefill_fwd_kernel.py",
+      "kind": "source",
+      "original_sha256": "34a682c85448ec12ddc0d4eb2d9281905a241132a811f9382b801d93ac7c3201",
+      "delivery_sha256": "c7376146aa7a835998f3166c89a368a91156ef1c82b0b3d539e446cebab5d239",
+      "bytes": 82096
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_build_prepare_h_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_build_prepare_h_kernel.py",
+      "kind": "source",
+      "original_sha256": "41f67bc5619813c7593fc17e1c62a80ec5ee1467cac427cea9df355bd327d53b",
+      "delivery_sha256": "7c7124cbaa39aa25b69e6a21df6107084e6f8ca0c872d589d5e50ef6ac8fafa1",
+      "bytes": 74563
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_partition_scan_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_partition_scan_kernel.py",
+      "kind": "source",
+      "original_sha256": "56ea430b817618f47305adf253fa5fede61af21727896e7cbdcf7282d2f79732",
+      "delivery_sha256": "61a18df27f7a6e3b8461c6212720c86da2df4f213dd17e2a3edb93d7eddb36e5",
+      "bytes": 41237
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_prefill_blocksolve_A_bthd_tl.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/_prefill_blocksolve_A_bthd_tl.py",
+      "kind": "source",
+      "original_sha256": "ce94a2820b636269e2a808520fec123ed4d6db2d5103f6b6d346638cc95c0fc9",
+      "delivery_sha256": "27d0c44d200857715f3ed673948a379443c419d550b5a2a9a7ef28430fd12695",
+      "bytes": 57707
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/chunk_output_program.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/chunk_output_program.py",
+      "kind": "source",
+      "original_sha256": "0ca886dedd0006091a3af9f544dfe4867c993f4ea94e65aaed9dfedf53309347",
+      "delivery_sha256": "4149643faef8bf39f8fad985060f52031f66476c803e954bc16b4e20c94af943",
+      "bytes": 70033
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/chunk_prepare_program.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/chunk_prepare_program.py",
+      "kind": "source",
+      "original_sha256": "4a28ab6b9e06ec8000c1996e299c690bd4278a4a3a8cff6cb07e2f034c683789",
+      "delivery_sha256": "025bfe722a275f41adfab4ef8ca0b4c38e1e9e85ed1bde872b4fe18d6db4e52a",
+      "bytes": 61742
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/chunk_scan_program.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/chunk_scan_program.py",
+      "kind": "source",
+      "original_sha256": "f4ac70cfdab9423acb98d424edd866ff81e187343e90450489779bbb3807387e",
+      "delivery_sha256": "ea42fa43efd8f749160b28283767fc939ce6c068ad1b4d1ec6e79d20bd78efe3",
+      "bytes": 70991
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/chunk_state_program.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/chunk_state_program.py",
+      "kind": "source",
+      "original_sha256": "6b0d8af75cfc766df6e92c3a4337702607f8f53c60eb2f5c24f344eefb2b5d1d",
+      "delivery_sha256": "897ff7eb0870778b10ea5c18f0bb8fd2786855d84e019ba827b63e77dd4856c7",
+      "bytes": 71587
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/delta_decode_tl.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/deltanet_fwd/deltanet_fwd_kernel/perf_opt/delta_decode_tl.py",
+      "kind": "source",
+      "original_sha256": "7333783b97a165c03f3b72c23fb70112ab7e3f45f5f73ec9e962905e9dc8d10e",
+      "delivery_sha256": "bf5b88fd311e068d1b33d20210b814984e373ce1d7d24f5a9d8fcf9eae4576bf",
+      "bytes": 25587
+    },
+    {
+      "op": "DeltaNetFwdOp",
+      "source": "examples/TileOPs/tileops/ops/linear_attention/deltanet_fwd.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/ops/linear_attention/deltanet_fwd.py",
+      "kind": "source",
+      "original_sha256": "b9f612cde97f65a8074ecdb515056b868dce3ce3e887bed2b4e470c87a05f64b",
+      "delivery_sha256": "b9f612cde97f65a8074ecdb515056b868dce3ce3e887bed2b4e470c87a05f64b",
+      "bytes": 16161
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/TileOPs/benchmarks/ops/bench_top_k_mask.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/benchmarks/ops/bench_top_k_mask.py",
+      "kind": "test",
+      "original_sha256": "8616f5ebe834520c6123a53df941a4c1b713b1220cd3d70e3c0c99b1364255f3",
+      "delivery_sha256": "8616f5ebe834520c6123a53df941a4c1b713b1220cd3d70e3c0c99b1364255f3",
+      "bytes": 3306
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/TileOPs/tests/ops/test_top_k_mask.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tests/ops/test_top_k_mask.py",
+      "kind": "test",
+      "original_sha256": "5aded62513ab75bc10f91c92374f6130e226146e0a40ce1bf4bcce23883fe419",
+      "delivery_sha256": "5aded62513ab75bc10f91c92374f6130e226146e0a40ce1bf4bcce23883fe419",
+      "bytes": 11703
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_mask/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_mask/__init__.py",
+      "kind": "source",
+      "original_sha256": "10da3a48cb8c5a63ad98b0837f6e2c60f401866709ac5c0747f19de8a7906dbc",
+      "delivery_sha256": "10da3a48cb8c5a63ad98b0837f6e2c60f401866709ac5c0747f19de8a7906dbc",
+      "bytes": 187
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_mask/_top_k_mask_fwd_kernels.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_mask/_top_k_mask_fwd_kernels.py",
+      "kind": "source",
+      "original_sha256": "818fa17e15b7afe5b991cdfd437c4b27dd72470044289c02117c7c3fb446f58a",
+      "delivery_sha256": "ac0da9e1091db35c67b00b2ad86f6c4264aac4728fd206be11d3d6abb14c9650",
+      "bytes": 25505
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_mask/top_k_mask.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_mask/top_k_mask.py",
+      "kind": "source",
+      "original_sha256": "6aa38fb44c902093a93d50707c6521ab09bc934ab7ce1c0c33bea791ad01ddba",
+      "delivery_sha256": "6aa38fb44c902093a93d50707c6521ab09bc934ab7ce1c0c33bea791ad01ddba",
+      "bytes": 11157
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_mask/top_k_mask_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_mask/top_k_mask_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "aa21eae8c4d3d4edb7e17c0db2a1148471af10974b7010e0d6c2491619aa6e3b",
+      "delivery_sha256": "aa21eae8c4d3d4edb7e17c0db2a1148471af10974b7010e0d6c2491619aa6e3b",
+      "bytes": 312
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_mask/top_k_mask_kernel/_top_k_mask_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_mask/top_k_mask_kernel/_top_k_mask_kernel.py",
+      "kind": "source",
+      "original_sha256": "a3f1973d0370cd2d094a8d1086162a08b793db953d619c5f7fd8ad4c19e55a1b",
+      "delivery_sha256": "b854de4fcc6e521ee3a66d8795edaaca7209d5ef7892450ecb682915a3f49ea8",
+      "bytes": 59539
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_mask/top_k_mask_kernel/perf_opt/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_mask/top_k_mask_kernel/perf_opt/__init__.py",
+      "kind": "source",
+      "original_sha256": "2f3b34f9a73ce6cec1a668ee8ac7fa7406b8977b719fc1b5e36b7e3067d9b701",
+      "delivery_sha256": "2f3b34f9a73ce6cec1a668ee8ac7fa7406b8977b719fc1b5e36b7e3067d9b701",
+      "bytes": 978
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_mask/top_k_mask_kernel/perf_opt/_top_k_mask_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_mask/top_k_mask_kernel/perf_opt/_top_k_mask_kernel.py",
+      "kind": "source",
+      "original_sha256": "dfb7978b76df342c067d45d076c481879055f81a9b8899904c5d5bb6cb77a34e",
+      "delivery_sha256": "dfb7978b76df342c067d45d076c481879055f81a9b8899904c5d5bb6cb77a34e",
+      "bytes": 97889
+    },
+    {
+      "op": "TopKMaskFwdOp",
+      "source": "examples/TileOPs/tileops/ops/sampling/top_k_mask.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/ops/sampling/top_k_mask.py",
+      "kind": "source",
+      "original_sha256": "85b2ef5279345876e276ceecdc612549f7c4a701427113c223ef58c3dc3d7097",
+      "delivery_sha256": "85b2ef5279345876e276ceecdc612549f7c4a701427113c223ef58c3dc3d7097",
+      "bytes": 7813
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/benchmarks/ops/bench_gla.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/benchmarks/ops/bench_gla.py",
+      "kind": "test",
+      "original_sha256": "220b6376887c3065e5361de32e6dc174b3a6dee0816022308b589c672fe02952",
+      "delivery_sha256": "220b6376887c3065e5361de32e6dc174b3a6dee0816022308b589c672fe02952",
+      "bytes": 3341
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/tests/ops/test_gla.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tests/ops/test_gla.py",
+      "kind": "test",
+      "original_sha256": "2de4feef40e4a26f9c18f8d424453b6c4de71d301a5c4c48767860184ca103d5",
+      "delivery_sha256": "2de4feef40e4a26f9c18f8d424453b6c4de71d301a5c4c48767860184ca103d5",
+      "bytes": 8529
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/gla_fwd/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/gla_fwd/__init__.py",
+      "kind": "source",
+      "original_sha256": "7e9e096f1d895d4a6c54b5b29361d95ca1ef0585d420d4da0b51149a411e6a3b",
+      "delivery_sha256": "7e9e096f1d895d4a6c54b5b29361d95ca1ef0585d420d4da0b51149a411e6a3b",
+      "bytes": 151
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/gla_fwd/_gpu_kernels.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/gla_fwd/_gpu_kernels.py",
+      "kind": "source",
+      "original_sha256": "2c312f7794d7fc13df7e3dab6cc3a5eef8154a71884e180eaaa3212712b9e94f",
+      "delivery_sha256": "ec2752e74b8a44878bd60222e9092c5faa16afd1eff20abfcd63531f125eb6d4",
+      "bytes": 23832
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/gla_fwd/gla_fwd.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/gla_fwd/gla_fwd.py",
+      "kind": "source",
+      "original_sha256": "7e5cf06cdb0c00625d9519fc9b485adb66b369084fa1fd1f7b1dce2baaf785db",
+      "delivery_sha256": "7e5cf06cdb0c00625d9519fc9b485adb66b369084fa1fd1f7b1dce2baaf785db",
+      "bytes": 21445
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "1eaf9c0248929a05dbb00e2a1265fabb16c098f7e8a3b991087a8c2b9793a941",
+      "delivery_sha256": "1eaf9c0248929a05dbb00e2a1265fabb16c098f7e8a3b991087a8c2b9793a941",
+      "bytes": 710
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/_gla_fwd_h0_scan_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/_gla_fwd_h0_scan_kernel.py",
+      "kind": "source",
+      "original_sha256": "4cf5d5ca589c404763c0cfdb033c30ee7c3c335348ba9a729003d5d16ffe62aa",
+      "delivery_sha256": "cc86dfd19cdcd023c9b810075ee3406636f84950802edba1c060b94a42572486",
+      "bytes": 43450
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/_gla_fwd_h_summary_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/_gla_fwd_h_summary_kernel.py",
+      "kind": "source",
+      "original_sha256": "22d1ea689d558f0d309d403b54f94648608169b041a74f7dea9b8c847b9be74c",
+      "delivery_sha256": "f11f27b9927643359efc3cb171a4bb05a80afb72c0014479f6261f5e60594219",
+      "bytes": 48340
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/_gla_fwd_partitioned_replay_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/_gla_fwd_partitioned_replay_kernel.py",
+      "kind": "source",
+      "original_sha256": "345d43601112894f73e0d275a229584cc727da066d10b55555b15b061affdaa7",
+      "delivery_sha256": "0628a00cb8902befce0960b4a57c794fa4ccefec634bc72e8e6550a4fb4d50e8",
+      "bytes": 76506
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/gla_fwd_a_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/gla_fwd_a_kernel.py",
+      "kind": "source",
+      "original_sha256": "19051572dfd7e10fff199964c6197c9b718f2eb22c796389fcc00d2947fbd14b",
+      "delivery_sha256": "6184d5882f7b4c4732e25a45ecbca5260ea7c420a32a6fdde9d4301342a6e8b7",
+      "bytes": 45080
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/gla_precompute_g_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/linear_attention/gla_fwd/gla_fwd_kernel/gla_precompute_g_kernel.py",
+      "kind": "source",
+      "original_sha256": "8ec13cd930b5a64e539281f466170857bf7e3ba1ba66fe6ed8e92ea67f6174b0",
+      "delivery_sha256": "da2aaed92bce8ab197be8deda80331a9277649e1c585cfb00595c49e31550b5f",
+      "bytes": 23893
+    },
+    {
+      "op": "GLAFwdOp",
+      "source": "examples/TileOPs/tileops/ops/linear_attention/gla_fwd.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/ops/linear_attention/gla_fwd.py",
+      "kind": "source",
+      "original_sha256": "731ca043d6690aac3f2337057a4137f289c476180413cf6881f09150fa99804c",
+      "delivery_sha256": "731ca043d6690aac3f2337057a4137f289c476180413cf6881f09150fa99804c",
+      "bytes": 14405
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/TileOPs/benchmarks/ops/bench_ssd_recurrent.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/benchmarks/ops/bench_ssd_recurrent.py",
+      "kind": "test",
+      "original_sha256": "52055e42f780df0362683c2757f0864556da3624f070d31c6cc246e4a7986bf8",
+      "delivery_sha256": "52055e42f780df0362683c2757f0864556da3624f070d31c6cc246e4a7986bf8",
+      "bytes": 4226
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/TileOPs/tests/ops/test_ssd_recurrent.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tests/ops/test_ssd_recurrent.py",
+      "kind": "test",
+      "original_sha256": "4ae7994dc60d9d3b987d341e02493dafdf70e13996de74218660dc636d422b07",
+      "delivery_sha256": "4ae7994dc60d9d3b987d341e02493dafdf70e13996de74218660dc636d422b07",
+      "bytes": 3629
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/mamba/ssd_recurrent/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/mamba/ssd_recurrent/__init__.py",
+      "kind": "source",
+      "original_sha256": "f516e4377aa03c2cbc81ed62064edac1d9089ed0cfcb917d3034e2945ce811c0",
+      "delivery_sha256": "f516e4377aa03c2cbc81ed62064edac1d9089ed0cfcb917d3034e2945ce811c0",
+      "bytes": 121
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/mamba/ssd_recurrent/_ssd_recurrent_ascend_reference.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/mamba/ssd_recurrent/_ssd_recurrent_ascend_reference.py",
+      "kind": "source",
+      "original_sha256": "dc830e29a0c85f06d6d2761494c9bce914afa946602ce0cf925c230bd4c96740",
+      "delivery_sha256": "91f7ac573025385e85e9bd825ce77b72d67d22a22fab042bfe37d4266d490abc",
+      "bytes": 7789
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/mamba/ssd_recurrent/_ssd_recurrent_fwd_kernels.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/mamba/ssd_recurrent/_ssd_recurrent_fwd_kernels.py",
+      "kind": "source",
+      "original_sha256": "5372ae7eb3edac8c5d90dbbd59ce9ffe0f37f4d8de7adc482a754d439351bf64",
+      "delivery_sha256": "71ac252612afca1dcb670d703e896605641a420d8b5f0c6df671df2f8fe30a98",
+      "bytes": 7423
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/mamba/ssd_recurrent/ssd_recurrent.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/mamba/ssd_recurrent/ssd_recurrent.py",
+      "kind": "source",
+      "original_sha256": "ef73e317942b402d835a55841f88a8111357bfb523660746a8ffff14a8b3f102",
+      "delivery_sha256": "ef73e317942b402d835a55841f88a8111357bfb523660746a8ffff14a8b3f102",
+      "bytes": 9908
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/mamba/ssd_recurrent/ssd_recurrent_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/mamba/ssd_recurrent/ssd_recurrent_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "3684bafe0ce65b79ef74e305f06ca680c3d42f76576e6173f750615dee19d5fe",
+      "delivery_sha256": "3684bafe0ce65b79ef74e305f06ca680c3d42f76576e6173f750615dee19d5fe",
+      "bytes": 315
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/mamba/ssd_recurrent/ssd_recurrent_kernel/_ssd_decode_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/mamba/ssd_recurrent/ssd_recurrent_kernel/_ssd_decode_kernel.py",
+      "kind": "source",
+      "original_sha256": "9b8375eb24c418324512b9112b4453b8672217f996451acde3022e99021f62ad",
+      "delivery_sha256": "9b8375eb24c418324512b9112b4453b8672217f996451acde3022e99021f62ad",
+      "bytes": 23593
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/mamba/ssd_recurrent/ssd_recurrent_kernel/perf_opt/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/mamba/ssd_recurrent/ssd_recurrent_kernel/perf_opt/__init__.py",
+      "kind": "source",
+      "original_sha256": "f2e4d279e183a56453748859e4f1d1840ce28017b11ae7937a702aa80fdb9b66",
+      "delivery_sha256": "f2e4d279e183a56453748859e4f1d1840ce28017b11ae7937a702aa80fdb9b66",
+      "bytes": 1707
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/mamba/ssd_recurrent/ssd_recurrent_kernel/perf_opt/_ssd_decode_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/mamba/ssd_recurrent/ssd_recurrent_kernel/perf_opt/_ssd_decode_kernel.py",
+      "kind": "source",
+      "original_sha256": "6dbf93647c45b7bcb6c5aac42266c0835886770e272602c13e2d2441789cba0e",
+      "delivery_sha256": "6dbf93647c45b7bcb6c5aac42266c0835886770e272602c13e2d2441789cba0e",
+      "bytes": 41777
+    },
+    {
+      "op": "SSDRecurrentFwdOp",
+      "source": "examples/TileOPs/tileops/ops/mamba/ssd_recurrent.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/ops/mamba/ssd_recurrent.py",
+      "kind": "source",
+      "original_sha256": "db7ef29d28e81d21e7f0df0f31a6a3cee4222565ea3ee7cfaa19db344f4efc6f",
+      "delivery_sha256": "db7ef29d28e81d21e7f0df0f31a6a3cee4222565ea3ee7cfaa19db344f4efc6f",
+      "bytes": 10267
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/TileOPs/benchmarks/ops/bench_top_k_top_p_mask.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/benchmarks/ops/bench_top_k_top_p_mask.py",
+      "kind": "test",
+      "original_sha256": "59164f4103a01405ef95ef3a8da50b1726c298f2bd0c788a84a1e41fca57e7e3",
+      "delivery_sha256": "59164f4103a01405ef95ef3a8da50b1726c298f2bd0c788a84a1e41fca57e7e3",
+      "bytes": 3383
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/TileOPs/tests/ops/test_top_k_top_p_mask.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tests/ops/test_top_k_top_p_mask.py",
+      "kind": "test",
+      "original_sha256": "36ec691c2e9873541824aab89640eb98b45e44bc78b566dac2066a845982770e",
+      "delivery_sha256": "36ec691c2e9873541824aab89640eb98b45e44bc78b566dac2066a845982770e",
+      "bytes": 15629
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_top_p_mask/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_top_p_mask/__init__.py",
+      "kind": "source",
+      "original_sha256": "330a7793b9332654b543d677430c21ad94086ed8cae80ffee9daed54ac93673f",
+      "delivery_sha256": "330a7793b9332654b543d677430c21ad94086ed8cae80ffee9daed54ac93673f",
+      "bytes": 218
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_top_p_mask/_top_k_top_p_mask_fwd_kernels.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_top_p_mask/_top_k_top_p_mask_fwd_kernels.py",
+      "kind": "source",
+      "original_sha256": "db1f3780dafe87d39d02db714593beea378f2f2d6fe13f7ade8be795771ba5ce",
+      "delivery_sha256": "02878980b5497eff639180597fb468b72f7cc013a4b56325be871c10e63c8011",
+      "bytes": 38330
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask.py",
+      "kind": "source",
+      "original_sha256": "fca750b5f239362645e8a7f3e02d6f35158ef467eb6910203fb5ad50c534ae6f",
+      "delivery_sha256": "fca750b5f239362645e8a7f3e02d6f35158ef467eb6910203fb5ad50c534ae6f",
+      "bytes": 12451
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask_kernel/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask_kernel/__init__.py",
+      "kind": "source",
+      "original_sha256": "a28114d754cde4183575f4068346ac26f88b75858259f81f1bcaa9cde6e5da97",
+      "delivery_sha256": "a28114d754cde4183575f4068346ac26f88b75858259f81f1bcaa9cde6e5da97",
+      "bytes": 336
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask_kernel/_top_k_top_p_mask_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask_kernel/_top_k_top_p_mask_kernel.py",
+      "kind": "source",
+      "original_sha256": "24a40104c33c13205ec15fa2d1f56002de87153a2125a476ac28e5a4f03cc7c9",
+      "delivery_sha256": "b43cbfd3677de329294cf4ed2aee26593c1054bdc9f6e0556deff789fb01026b",
+      "bytes": 95966
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask_kernel/perf_opt/__init__.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask_kernel/perf_opt/__init__.py",
+      "kind": "source",
+      "original_sha256": "be3081ecf9a1c4bb53882e1d7fa793369c2d057dead39243a006db9bf758c4eb",
+      "delivery_sha256": "be3081ecf9a1c4bb53882e1d7fa793369c2d057dead39243a006db9bf758c4eb",
+      "bytes": 913
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/TileOPs/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask_kernel/perf_opt/_top_k_top_p_mask_kernel.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask_kernel/perf_opt/_top_k_top_p_mask_kernel.py",
+      "kind": "source",
+      "original_sha256": "f143d14991924526bc593edf40319fcd80340dad49678f573fed7bfc58d54df2",
+      "delivery_sha256": "313c19a3308d9fcdeac0e3cda997018129fcef22c980a270e2d85793dc7c4358",
+      "bytes": 106380
+    },
+    {
+      "op": "TopKTopPMaskFwdOp",
+      "source": "examples/TileOPs/tileops/ops/sampling/top_k_top_p_mask.py",
+      "delivery_path": "tilelang-mlir-ascend-950/examples/TileOPs/reports/delivery-11ops-20261209-whangsicheng/source/tileops/ops/sampling/top_k_top_p_mask.py",
+      "kind": "source",
+      "original_sha256": "54b62023a96df8b7e7ba17de369eed531a6533442b296f53e568bac3614e9e02",
+      "delivery_sha256": "54b62023a96df8b7e7ba17de369eed531a6533442b296f53e568bac3614e9e02",
+      "bytes": 9244
+    }
+  ],
+  "missing_or_retained_source": []
+}

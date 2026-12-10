@@ -1,0 +1,762 @@
+{
+  "phase": "final",
+  "candidate_id": "r6_personal_main",
+  "ts": "2026-12-09T14:33:19Z",
+  "impl": null,
+  "override": [],
+  "ab_impl": "examples/gla_fwd_opt_r6/perf_opt/baseline_r5_artifact.py",
+  "rounds": 3,
+  "results": [
+    {
+      "workload_id": "gla-fwd-smoke-bfloat16",
+      "label": "gla-fwd-smoke",
+      "dtype": "bfloat16",
+      "kind": "smoke",
+      "kernel_id": "GLAFwdOp",
+      "shape": {
+        "B": 2,
+        "S": 1024,
+        "H": 4,
+        "K": 64,
+        "V": 64
+      },
+      "params": {},
+      "phase": "final",
+      "candidate_id": "r6_personal_main",
+      "flops": 168820736,
+      "bytes": 5373952,
+      "t_mem_us": 3.359,
+      "t_cmp_us": 0.447,
+      "legs": {
+        "cand": {
+          "status": "ok",
+          "duration_us": 59.75,
+          "median_us": 59.75,
+          "samples_us": [
+            58.5,
+            59.75,
+            1359.25
+          ],
+          "events_us": 83.908,
+          "events_samples": [
+            117.92,
+            83.908,
+            85.061
+          ],
+          "n_kernels": 4,
+          "per_kernel_us": {
+            "1_g": 435.53,
+            "2_summary": 485.38,
+            "3_scan": 372.34,
+            "4_replay": 66.3
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_cand_gla-fwd-smoke-bfloat16_2",
+          "sol_b": 5.62,
+          "mfu_pct": 0.747,
+          "mbu_pct": 5.62,
+          "gbps": 89.94,
+          "dominant": "mem"
+        },
+        "r5": {
+          "status": "ok",
+          "duration_us": 75.5,
+          "median_us": 75.5,
+          "samples_us": [
+            74.0,
+            75.5,
+            1744.0
+          ],
+          "events_us": 96.72,
+          "events_samples": [
+            105.672,
+            96.72,
+            97.196
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 388.21,
+            "2_summary": 480.38,
+            "3_scan": 367.29,
+            "4_a": 72.12,
+            "5_replay": 436.31
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_r5_gla-fwd-smoke-bfloat16_2",
+          "sol_b": 4.45,
+          "mfu_pct": 0.592,
+          "mbu_pct": 4.45,
+          "gbps": 71.18,
+          "dominant": "mem"
+        }
+      }
+    },
+    {
+      "workload_id": "prefill-2k-bfloat16",
+      "label": "prefill-2k",
+      "dtype": "bfloat16",
+      "kind": "tune",
+      "kernel_id": "GLAFwdOp",
+      "shape": {
+        "B": 2,
+        "S": 2048,
+        "H": 4,
+        "K": 64,
+        "V": 64
+      },
+      "params": {},
+      "phase": "final",
+      "candidate_id": "r6_personal_main",
+      "flops": 337641472,
+      "bytes": 10616832,
+      "t_mem_us": 6.636,
+      "t_cmp_us": 0.893,
+      "legs": {
+        "cand": {
+          "status": "ok",
+          "duration_us": 76.75,
+          "median_us": 76.75,
+          "samples_us": [
+            75.5,
+            77.5,
+            76.75
+          ],
+          "events_us": 2428.832,
+          "events_samples": [
+            2531.933,
+            2428.832,
+            2601.482
+          ],
+          "n_kernels": 4,
+          "per_kernel_us": {
+            "1_g": 8.7,
+            "2_summary": 32.51,
+            "3_scan": 2.65,
+            "4_replay": 32.65
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_cand_prefill-2k-bfloat16_2",
+          "sol_b": 8.65,
+          "mfu_pct": 1.164,
+          "mbu_pct": 8.65,
+          "gbps": 138.33,
+          "dominant": "mem"
+        },
+        "r5": {
+          "status": "ok",
+          "duration_us": 97.0,
+          "median_us": 97.0,
+          "samples_us": [
+            97.0,
+            97.0,
+            4458.75
+          ],
+          "events_us": 3665.001,
+          "events_samples": [
+            4111.817,
+            3665.001,
+            3788.326
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 908.45,
+            "2_summary": 1214.27,
+            "3_scan": 1057.68,
+            "4_a": 82.08,
+            "5_replay": 1196.29
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_r5_prefill-2k-bfloat16_2",
+          "sol_b": 6.84,
+          "mfu_pct": 0.921,
+          "mbu_pct": 6.84,
+          "gbps": 109.45,
+          "dominant": "mem"
+        }
+      }
+    },
+    {
+      "workload_id": "prefill-4k-bfloat16",
+      "label": "prefill-4k",
+      "dtype": "bfloat16",
+      "kind": "tune",
+      "kernel_id": "GLAFwdOp",
+      "shape": {
+        "B": 2,
+        "S": 4096,
+        "H": 4,
+        "K": 64,
+        "V": 64
+      },
+      "params": {
+        "has_initial_state": true
+      },
+      "phase": "final",
+      "candidate_id": "r6_personal_main",
+      "flops": 675282944,
+      "bytes": 21233664,
+      "t_mem_us": 13.271,
+      "t_cmp_us": 1.786,
+      "legs": {
+        "cand": {
+          "status": "ok",
+          "duration_us": 148.5,
+          "median_us": 148.5,
+          "samples_us": [
+            3387.0,
+            148.0,
+            148.5
+          ],
+          "events_us": 1897.489,
+          "events_samples": [
+            1960.731,
+            1920.107,
+            1897.489
+          ],
+          "n_kernels": 4,
+          "per_kernel_us": {
+            "1_g": 16.27,
+            "2_summary": 63.43,
+            "3_scan": 4.65,
+            "4_replay": 63.91
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_cand_prefill-4k-bfloat16_2",
+          "sol_b": 8.94,
+          "mfu_pct": 1.203,
+          "mbu_pct": 8.94,
+          "gbps": 142.99,
+          "dominant": "mem"
+        },
+        "r5": {
+          "status": "ok",
+          "duration_us": 173.5,
+          "median_us": 173.5,
+          "samples_us": [
+            604.5,
+            173.5,
+            172.75
+          ],
+          "events_us": 2439.404,
+          "events_samples": [
+            2439.404,
+            2531.952,
+            2466.785
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 15.53,
+            "2_summary": 63.05,
+            "3_scan": 4.47,
+            "4_a": 47.86,
+            "5_replay": 42.12
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_r5_prefill-4k-bfloat16_2",
+          "sol_b": 7.65,
+          "mfu_pct": 1.03,
+          "mbu_pct": 7.65,
+          "gbps": 122.38,
+          "dominant": "mem"
+        }
+      }
+    },
+    {
+      "workload_id": "prefill-8k-bfloat16",
+      "label": "prefill-8k",
+      "dtype": "bfloat16",
+      "kind": "tune",
+      "kernel_id": "GLAFwdOp",
+      "shape": {
+        "B": 2,
+        "S": 8192,
+        "H": 4,
+        "K": 64,
+        "V": 64
+      },
+      "params": {},
+      "phase": "final",
+      "candidate_id": "r6_personal_main",
+      "flops": 1350565888,
+      "bytes": 42074112,
+      "t_mem_us": 26.296,
+      "t_cmp_us": 3.573,
+      "legs": {
+        "cand": {
+          "status": "ok",
+          "duration_us": 250.0,
+          "median_us": 250.0,
+          "samples_us": [
+            2405.25,
+            250.0,
+            248.75
+          ],
+          "events_us": 233.885,
+          "events_samples": [
+            249.53,
+            233.98,
+            233.885
+          ],
+          "n_kernels": 4,
+          "per_kernel_us": {
+            "1_g": 23.23,
+            "2_summary": 97.36,
+            "3_scan": 8.47,
+            "4_replay": 119.75
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_cand_prefill-8k-bfloat16_2",
+          "sol_b": 10.52,
+          "mfu_pct": 1.429,
+          "mbu_pct": 10.52,
+          "gbps": 168.3,
+          "dominant": "mem"
+        },
+        "r5": {
+          "status": "ok",
+          "duration_us": 293.0,
+          "median_us": 293.0,
+          "samples_us": [
+            299.25,
+            292.5,
+            293.0
+          ],
+          "events_us": 274.653,
+          "events_samples": [
+            278.965,
+            276.444,
+            274.653
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 22.38,
+            "2_summary": 96.28,
+            "3_scan": 9.14,
+            "4_a": 87.99,
+            "5_replay": 77.03
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_r5_prefill-8k-bfloat16_2",
+          "sol_b": 8.97,
+          "mfu_pct": 1.219,
+          "mbu_pct": 8.97,
+          "gbps": 143.6,
+          "dominant": "mem"
+        }
+      }
+    },
+    {
+      "workload_id": "prefill-16k-bfloat16",
+      "label": "prefill-16k",
+      "dtype": "bfloat16",
+      "kind": "tune",
+      "kernel_id": "GLAFwdOp",
+      "shape": {
+        "B": 2,
+        "S": 16384,
+        "H": 4,
+        "K": 64,
+        "V": 64
+      },
+      "params": {
+        "has_initial_state": true
+      },
+      "phase": "final",
+      "candidate_id": "r6_personal_main",
+      "flops": 2701131776,
+      "bytes": 84148224,
+      "t_mem_us": 52.593,
+      "t_cmp_us": 7.146,
+      "legs": {
+        "cand": {
+          "status": "ok",
+          "duration_us": 457.75,
+          "median_us": 457.75,
+          "samples_us": [
+            457.25,
+            457.75,
+            1852.25
+          ],
+          "events_us": 426.903,
+          "events_samples": [
+            442.832,
+            427.722,
+            426.903
+          ],
+          "n_kernels": 4,
+          "per_kernel_us": {
+            "1_g": 121.64,
+            "2_summary": 605.03,
+            "3_scan": 362.67,
+            "4_replay": 763.26
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_cand_prefill-16k-bfloat16_2",
+          "sol_b": 11.49,
+          "mfu_pct": 1.561,
+          "mbu_pct": 11.49,
+          "gbps": 183.83,
+          "dominant": "mem"
+        },
+        "r5": {
+          "status": "ok",
+          "duration_us": 536.0,
+          "median_us": 536.0,
+          "samples_us": [
+            533.25,
+            2450.5,
+            536.0
+          ],
+          "events_us": 499.128,
+          "events_samples": [
+            503.507,
+            499.387,
+            499.128
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 43.31,
+            "2_summary": 173.29,
+            "3_scan": 14.61,
+            "4_a": 164.0,
+            "5_replay": 140.89
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_r5_prefill-16k-bfloat16_2",
+          "sol_b": 9.81,
+          "mfu_pct": 1.333,
+          "mbu_pct": 9.81,
+          "gbps": 156.99,
+          "dominant": "mem"
+        }
+      }
+    },
+    {
+      "workload_id": "prefill-8k-scaled-bfloat16",
+      "label": "prefill-8k-scaled",
+      "dtype": "bfloat16",
+      "kind": "tune",
+      "kernel_id": "GLAFwdOp",
+      "shape": {
+        "B": 2,
+        "S": 8192,
+        "H": 4,
+        "K": 64,
+        "V": 64
+      },
+      "params": {
+        "scale": 0.125
+      },
+      "phase": "final",
+      "candidate_id": "r6_personal_main",
+      "flops": 1350565888,
+      "bytes": 42074112,
+      "t_mem_us": 26.296,
+      "t_cmp_us": 3.573,
+      "legs": {
+        "cand": {
+          "status": "ok",
+          "duration_us": 249.0,
+          "median_us": 249.0,
+          "samples_us": [
+            245.25,
+            249.0,
+            249.75
+          ],
+          "events_us": 236.169,
+          "events_samples": [
+            254.636,
+            236.533,
+            236.169
+          ],
+          "n_kernels": 4,
+          "per_kernel_us": {
+            "1_g": 23.75,
+            "2_summary": 97.81,
+            "3_scan": 9.02,
+            "4_replay": 119.25
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_cand_prefill-8k-scaled-bfloat16_2",
+          "sol_b": 10.56,
+          "mfu_pct": 1.435,
+          "mbu_pct": 10.56,
+          "gbps": 168.97,
+          "dominant": "mem"
+        },
+        "r5": {
+          "status": "ok",
+          "duration_us": 295.75,
+          "median_us": 295.75,
+          "samples_us": [
+            295.75,
+            281.5,
+            297.0
+          ],
+          "events_us": 274.007,
+          "events_samples": [
+            1236.443,
+            274.223,
+            274.007
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 23.36,
+            "2_summary": 97.74,
+            "3_scan": 9.1,
+            "4_a": 88.85,
+            "5_replay": 78.31
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_r5_prefill-8k-scaled-bfloat16_2",
+          "sol_b": 8.89,
+          "mfu_pct": 1.208,
+          "mbu_pct": 8.89,
+          "gbps": 142.26,
+          "dominant": "mem"
+        }
+      }
+    },
+    {
+      "workload_id": "prefill-4k-wide-128-bfloat16",
+      "label": "prefill-4k-wide-128",
+      "dtype": "bfloat16",
+      "kind": "tune",
+      "kernel_id": "GLAFwdOp",
+      "shape": {
+        "B": 1,
+        "S": 4096,
+        "H": 16,
+        "K": 128,
+        "V": 128
+      },
+      "params": {
+        "has_initial_state": true
+      },
+      "phase": "final",
+      "candidate_id": "r6_personal_main",
+      "flops": 5385486336,
+      "bytes": 85983232,
+      "t_mem_us": 53.74,
+      "t_cmp_us": 14.247,
+      "legs": {
+        "cand": {
+          "status": "ok",
+          "duration_us": 620.0,
+          "median_us": 620.0,
+          "samples_us": [
+            632.75,
+            619.25,
+            620.0
+          ],
+          "events_us": 607.148,
+          "events_samples": [
+            623.947,
+            607.552,
+            607.148
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 40.42,
+            "2_summary": 180.71,
+            "3_scan": 12.91,
+            "4_a": 123.21,
+            "5_replay": 262.46
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_cand_prefill-4k-wide-128-bfloat16_2",
+          "sol_b": 8.67,
+          "mfu_pct": 2.298,
+          "mbu_pct": 8.67,
+          "gbps": 138.68,
+          "dominant": "mem"
+        },
+        "r5": {
+          "status": "ok",
+          "duration_us": 632.25,
+          "median_us": 632.25,
+          "samples_us": [
+            621.5,
+            632.25,
+            2672.25
+          ],
+          "events_us": 607.438,
+          "events_samples": [
+            613.127,
+            607.438,
+            607.592
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 356.2,
+            "2_summary": 633.91,
+            "3_scan": 283.56,
+            "4_a": 589.23,
+            "5_replay": 809.5
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_r5_prefill-4k-wide-128-bfloat16_2",
+          "sol_b": 8.5,
+          "mfu_pct": 2.253,
+          "mbu_pct": 8.5,
+          "gbps": 136.0,
+          "dominant": "mem"
+        }
+      }
+    },
+    {
+      "workload_id": "prefill-2k-fp16-float16",
+      "label": "prefill-2k-fp16",
+      "dtype": "float16",
+      "kind": "tune",
+      "kernel_id": "GLAFwdOp",
+      "shape": {
+        "B": 2,
+        "S": 2048,
+        "H": 4,
+        "K": 64,
+        "V": 64
+      },
+      "params": {},
+      "phase": "final",
+      "candidate_id": "r6_personal_main",
+      "flops": 337641472,
+      "bytes": 10616832,
+      "t_mem_us": 6.636,
+      "t_cmp_us": 0.893,
+      "legs": {
+        "cand": {
+          "status": "ok",
+          "duration_us": 111.25,
+          "median_us": 111.25,
+          "samples_us": [
+            109.25,
+            111.25,
+            753.0
+          ],
+          "events_us": 104.455,
+          "events_samples": [
+            126.905,
+            107.016,
+            104.455
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 110.08,
+            "2_summary": 232.55,
+            "3_scan": 95.52,
+            "4_a": 128.4,
+            "5_replay": 186.54
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_cand_prefill-2k-fp16-float16_2",
+          "sol_b": 5.96,
+          "mfu_pct": 0.803,
+          "mbu_pct": 5.96,
+          "gbps": 95.43,
+          "dominant": "mem"
+        },
+        "r5": {
+          "status": "ok",
+          "duration_us": 111.75,
+          "median_us": 111.75,
+          "samples_us": [
+            111.75,
+            694.25,
+            111.5
+          ],
+          "events_us": 104.366,
+          "events_samples": [
+            111.04,
+            104.954,
+            104.366
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 8.77,
+            "2_summary": 36.05,
+            "3_scan": 2.51,
+            "4_a": 40.7,
+            "5_replay": 23.43
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_r5_prefill-2k-fp16-float16_2",
+          "sol_b": 5.94,
+          "mfu_pct": 0.799,
+          "mbu_pct": 5.94,
+          "gbps": 95.01,
+          "dominant": "mem"
+        }
+      }
+    },
+    {
+      "workload_id": "prefill-16k-fp16-float16",
+      "label": "prefill-16k-fp16",
+      "dtype": "float16",
+      "kind": "tune",
+      "kernel_id": "GLAFwdOp",
+      "shape": {
+        "B": 2,
+        "S": 16384,
+        "H": 4,
+        "K": 64,
+        "V": 64
+      },
+      "params": {
+        "has_initial_state": true
+      },
+      "phase": "final",
+      "candidate_id": "r6_personal_main",
+      "flops": 2701131776,
+      "bytes": 84148224,
+      "t_mem_us": 52.593,
+      "t_cmp_us": 7.146,
+      "legs": {
+        "cand": {
+          "status": "ok",
+          "duration_us": 615.0,
+          "median_us": 615.0,
+          "samples_us": [
+            618.25,
+            615.0,
+            612.75
+          ],
+          "events_us": 610.768,
+          "events_samples": [
+            1874.029,
+            610.768,
+            631.982
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 40.68,
+            "2_summary": 183.28,
+            "3_scan": 14.95,
+            "4_a": 232.35,
+            "5_replay": 141.62
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_cand_prefill-16k-fp16-float16_2",
+          "sol_b": 8.55,
+          "mfu_pct": 1.162,
+          "mbu_pct": 8.55,
+          "gbps": 136.83,
+          "dominant": "mem"
+        },
+        "r5": {
+          "status": "ok",
+          "duration_us": 620.0,
+          "median_us": 620.0,
+          "samples_us": [
+            617.5,
+            620.0,
+            5039.75
+          ],
+          "events_us": 608.419,
+          "events_samples": [
+            658.839,
+            649.722,
+            608.419
+          ],
+          "n_kernels": 5,
+          "per_kernel_us": {
+            "1_g": 824.0,
+            "2_summary": 1096.93,
+            "3_scan": 776.73,
+            "4_a": 1267.48,
+            "5_replay": 1074.47
+          },
+          "raw_trace": "examples/gla_fwd_opt_r6/perf_opt/profiles/_raw/final_r6_personal_main_r5_prefill-16k-fp16-float16_2",
+          "sol_b": 8.48,
+          "mfu_pct": 1.153,
+          "mbu_pct": 8.48,
+          "gbps": 135.72,
+          "dominant": "mem"
+        }
+      }
+    }
+  ]
+}

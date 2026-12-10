@@ -1,0 +1,926 @@
+{
+  "tag": "op_review_card3",
+  "protocol": "op-path B': 1 GiB flush, warmup 5, 100 back-to-back TopKTopPMaskFwdOp calls between two device events, 5 repeats, A/B order swapped, median",
+  "timestamp": "2026-12-08T22:31:01.494488+08:00",
+  "cwd": "examples/TileOPs",
+  "pythonpath": "<container-path>/TileOPs",
+  "python": {
+    "executable": "<container-path>/python3",
+    "version": "3.12.15"
+  },
+  "imports": {
+    "op_module": "examples/TileOPs/tileops/ops/sampling/top_k_top_p_mask.py",
+    "kernel_module": "examples/TileOPs/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask.py"
+  },
+  "hashes": {
+    "r2_factory": {
+      "path": "examples/top_k_top_p_mask_opt_r2/perf_opt/TopKTopPMaskFwdOp.py",
+      "sha256": "4be77e721324b068c76cb83369a12006fbf2f324c7875100e97e381d9feac268"
+    },
+    "r3_factory": {
+      "path": "examples/top_k_top_p_mask_opt_r3/perf_opt/TopKTopPMaskFwdOp_round3_maskvalue.py",
+      "sha256": "f143d14991924526bc593edf40319fcd80340dad49678f573fed7bfc58d54df2"
+    },
+    "active_dropin": {
+      "path": "examples/TileOPs/tileops/kernels/sampling/top_k_top_p_mask/top_k_top_p_mask_kernel/perf_opt/_top_k_top_p_mask_kernel.py",
+      "sha256": "f143d14991924526bc593edf40319fcd80340dad49678f573fed7bfc58d54df2"
+    }
+  },
+  "device": {
+    "card": "3",
+    "name": "Ascend950PR_9579"
+  },
+  "sentinel_before": {
+    "event_tflops": 368.35,
+    "bar_tflops": 350.0,
+    "pass": true
+  },
+  "sentinel_after": {
+    "event_tflops": 368.51,
+    "bar_tflops": 350.0,
+    "pass": true
+  },
+  "sum_tune": {
+    "kernel": {
+      "a_us": 528.5841774940491,
+      "b_us": 510.85841178894043,
+      "gain_pct": 3.3534423578746266
+    },
+    "full_op": {
+      "a_us": 1268.3258533477783,
+      "b_us": 1259.3312740325928,
+      "gain_pct": 0.7091694371319583
+    }
+  },
+  "workloads": [
+    {
+      "workload_id": "smoke-b4-v32000-mixed-float16",
+      "kind": "smoke",
+      "dtype": "float16",
+      "shape": [
+        [
+          4,
+          32000
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ]
+      ],
+      "k_list_head": [
+        1,
+        50,
+        32000,
+        32007
+      ],
+      "a": "r2_op",
+      "b": "r3_op",
+      "calls_per_burst": 100,
+      "repeats": 5,
+      "kernel": {
+        "a_samples_us": [
+          36.254260540008545,
+          36.09282970428467,
+          36.11748933792114,
+          36.09204053878784,
+          36.07036113739014
+        ],
+        "b_samples_us": [
+          36.13986015319824,
+          36.1266303062439,
+          36.102519035339355,
+          36.12221002578735,
+          36.15156888961792
+        ],
+        "a_median_us": 36.09282970428467,
+        "b_median_us": 36.1266303062439,
+        "gain_pct": -0.09364907721606533,
+        "b_wins": 2,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "full_op": {
+        "a_samples_us": [
+          152.7163791656494,
+          132.89751052856445,
+          131.7158317565918,
+          131.1688232421875,
+          128.85109901428223
+        ],
+        "b_samples_us": [
+          133.84051322937012,
+          130.7285213470459,
+          131.17777824401855,
+          130.5290985107422,
+          128.9075756072998
+        ],
+        "a_median_us": 131.7158317565918,
+        "b_median_us": 130.7285213470459,
+        "gain_pct": 0.7495761112228545,
+        "b_wins": 4,
+        "a_window_valid": false,
+        "b_window_valid": true
+      },
+      "config_a": {
+        "block_size": 8192,
+        "slots": 4
+      },
+      "config_b": {
+        "block_size": 8192,
+        "slots": 4
+      }
+    },
+    {
+      "workload_id": "smoke-b4-v32000-mixed-bfloat16",
+      "kind": "smoke",
+      "dtype": "bfloat16",
+      "shape": [
+        [
+          4,
+          32000
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ]
+      ],
+      "k_list_head": [
+        1,
+        50,
+        32000,
+        32007
+      ],
+      "a": "r2_op",
+      "b": "r3_op",
+      "calls_per_burst": 100,
+      "repeats": 5,
+      "kernel": {
+        "a_samples_us": [
+          36.15242958068848,
+          36.164469718933105,
+          36.16311073303223,
+          36.19524955749512,
+          36.202569007873535
+        ],
+        "b_samples_us": [
+          36.056480407714844,
+          36.08222961425781,
+          36.05377912521362,
+          36.108970642089844,
+          36.08988046646118
+        ],
+        "a_median_us": 36.164469718933105,
+        "b_median_us": 36.08222961425781,
+        "gain_pct": 0.22740580828214935,
+        "b_wins": 5,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "full_op": {
+        "a_samples_us": [
+          131.1080265045166,
+          129.58894729614258,
+          131.72218322753906,
+          128.9340305328369,
+          129.39022064208984
+        ],
+        "b_samples_us": [
+          131.83571815490723,
+          130.94579696655273,
+          131.97477340698242,
+          131.56326293945312,
+          129.93331909179688
+        ],
+        "a_median_us": 129.58894729614258,
+        "b_median_us": 131.56326293945312,
+        "gain_pct": -1.5235216308986217,
+        "b_wins": 0,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "config_a": {
+        "block_size": 8192,
+        "slots": 4
+      },
+      "config_b": {
+        "block_size": 8192,
+        "slots": 4
+      }
+    },
+    {
+      "workload_id": "smoke-b4-v32000-mixed-float32",
+      "kind": "smoke",
+      "dtype": "float32",
+      "shape": [
+        [
+          4,
+          32000
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ]
+      ],
+      "k_list_head": [
+        1,
+        50,
+        32000,
+        32007
+      ],
+      "a": "r2_op",
+      "b": "r3_op",
+      "calls_per_burst": 100,
+      "repeats": 5,
+      "kernel": {
+        "a_samples_us": [
+          76.55724048614502,
+          76.52937889099121,
+          76.57228946685791,
+          76.5420913696289,
+          76.58524990081787
+        ],
+        "b_samples_us": [
+          76.49965763092041,
+          76.52451038360596,
+          76.50588035583496,
+          76.4854097366333,
+          76.490797996521
+        ],
+        "a_median_us": 76.55724048614502,
+        "b_median_us": 76.49965763092041,
+        "gain_pct": 0.07521542686093872,
+        "b_wins": 5,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "full_op": {
+        "a_samples_us": [
+          170.37397384643555,
+          170.64735412597656,
+          169.98008728027344,
+          548.4986877441406,
+          172.19852447509766
+        ],
+        "b_samples_us": [
+          170.52812576293945,
+          171.9333267211914,
+          169.93385314941406,
+          171.29169464111328,
+          174.33513641357422
+        ],
+        "a_median_us": 170.64735412597656,
+        "b_median_us": 171.29169464111328,
+        "gain_pct": -0.3775859979997398,
+        "b_wins": 2,
+        "a_window_valid": false,
+        "b_window_valid": true
+      },
+      "config_a": {
+        "block_size": 4096,
+        "slots": 8
+      },
+      "config_b": {
+        "block_size": 4096,
+        "slots": 8
+      }
+    },
+    {
+      "workload_id": "llama-8b-b1-bfloat16",
+      "kind": "tune",
+      "dtype": "bfloat16",
+      "shape": [
+        [
+          50,
+          128256
+        ],
+        [
+          50
+        ],
+        [
+          50
+        ]
+      ],
+      "k_list_head": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "a": "r2_op",
+      "b": "r3_op",
+      "calls_per_burst": 100,
+      "repeats": 5,
+      "kernel": {
+        "a_samples_us": [
+          18.201370239257812,
+          18.132179975509644,
+          18.156909942626953,
+          18.163069486618042,
+          18.146530389785767
+        ],
+        "b_samples_us": [
+          17.584240436553955,
+          17.53700017929077,
+          17.604750394821167,
+          17.588449716567993,
+          17.44236946105957
+        ],
+        "a_median_us": 18.156909942626953,
+        "b_median_us": 17.584240436553955,
+        "gain_pct": 3.154003119928147,
+        "b_wins": 5,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "full_op": {
+        "a_samples_us": [
+          113.76799583435059,
+          111.97192192077637,
+          112.68553733825684,
+          343.275146484375,
+          462.69775390625
+        ],
+        "b_samples_us": [
+          112.51212120056152,
+          112.85188674926758,
+          118.76023292541504,
+          366.9419479370117,
+          141.57949447631836
+        ],
+        "a_median_us": 113.76799583435059,
+        "b_median_us": 118.76023292541504,
+        "gain_pct": -4.38808564258554,
+        "b_wins": 2,
+        "a_window_valid": false,
+        "b_window_valid": false
+      },
+      "config_a": {
+        "block_size": 8192,
+        "slots": 16
+      },
+      "config_b": {
+        "block_size": 8192,
+        "slots": 16
+      }
+    },
+    {
+      "workload_id": "llama-8b-b1-float32",
+      "kind": "tune",
+      "dtype": "float32",
+      "shape": [
+        [
+          50,
+          128256
+        ],
+        [
+          50
+        ],
+        [
+          50
+        ]
+      ],
+      "k_list_head": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "a": "r2_op",
+      "b": "r3_op",
+      "calls_per_burst": 100,
+      "repeats": 5,
+      "kernel": {
+        "a_samples_us": [
+          32.607789039611816,
+          32.74679899215698,
+          32.619779109954834,
+          32.64130115509033,
+          32.61303901672363
+        ],
+        "b_samples_us": [
+          32.728519439697266,
+          32.76227951049805,
+          32.69160032272339,
+          32.64790058135986,
+          32.72308111190796
+        ],
+        "a_median_us": 32.619779109954834,
+        "b_median_us": 32.72308111190796,
+        "gain_pct": -0.3166851670114453,
+        "b_wins": 0,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "full_op": {
+        "a_samples_us": [
+          123.91961097717285,
+          124.11681175231934,
+          124.54769134521484,
+          125.64396858215332,
+          122.20440864562988
+        ],
+        "b_samples_us": [
+          124.84917640686035,
+          124.39942359924316,
+          124.57699775695801,
+          127.07056045532227,
+          138.61072540283203
+        ],
+        "a_median_us": 124.11681175231934,
+        "b_median_us": 124.84917640686035,
+        "gain_pct": -0.5900608017570432,
+        "b_wins": 0,
+        "a_window_valid": true,
+        "b_window_valid": false
+      },
+      "config_a": {
+        "block_size": 4096,
+        "slots": 32
+      },
+      "config_b": {
+        "block_size": 4096,
+        "slots": 32
+      }
+    },
+    {
+      "workload_id": "llama-8b-b64-bfloat16",
+      "kind": "tune",
+      "dtype": "bfloat16",
+      "shape": [
+        [
+          50,
+          128256
+        ],
+        [
+          50
+        ],
+        [
+          50
+        ]
+      ],
+      "k_list_head": [
+        64,
+        64,
+        64,
+        64
+      ],
+      "a": "r2_op",
+      "b": "r3_op",
+      "calls_per_burst": 100,
+      "repeats": 5,
+      "kernel": {
+        "a_samples_us": [
+          67.4811601638794,
+          67.44074821472168,
+          67.37565040588379,
+          67.37878799438477,
+          67.32509136199951
+        ],
+        "b_samples_us": [
+          64.06795024871826,
+          64.09815788269043,
+          64.28948879241943,
+          64.01008129119873,
+          64.11219120025635
+        ],
+        "a_median_us": 67.37878799438477,
+        "b_median_us": 64.09815788269043,
+        "gain_pct": 4.868936069268177,
+        "b_wins": 5,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "full_op": {
+        "a_samples_us": [
+          161.0063362121582,
+          179.17694091796875,
+          161.00391387939453,
+          164.3492317199707,
+          158.17760467529297
+        ],
+        "b_samples_us": [
+          157.50280380249023,
+          171.5882682800293,
+          155.7429599761963,
+          166.2511444091797,
+          158.02733421325684
+        ],
+        "a_median_us": 161.0063362121582,
+        "b_median_us": 158.02733421325684,
+        "gain_pct": 1.8502389837477782,
+        "b_wins": 4,
+        "a_window_valid": false,
+        "b_window_valid": false
+      },
+      "config_a": {
+        "block_size": 8192,
+        "slots": 16
+      },
+      "config_b": {
+        "block_size": 8192,
+        "slots": 16
+      }
+    },
+    {
+      "workload_id": "llama-8b-b256-float16",
+      "kind": "tune",
+      "dtype": "float16",
+      "shape": [
+        [
+          50,
+          128256
+        ],
+        [
+          50
+        ],
+        [
+          50
+        ]
+      ],
+      "k_list_head": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "a": "r2_op",
+      "b": "r3_op",
+      "calls_per_burst": 100,
+      "repeats": 5,
+      "kernel": {
+        "a_samples_us": [
+          94.47094917297363,
+          94.50554847717285,
+          94.47024345397949,
+          94.43367958068848,
+          94.45810317993164
+        ],
+        "b_samples_us": [
+          91.29452705383301,
+          91.28478050231934,
+          91.26885414123535,
+          91.24605178833008,
+          91.10688209533691
+        ],
+        "a_median_us": 94.47024345397949,
+        "b_median_us": 91.26885414123535,
+        "gain_pct": 3.3887806315474083,
+        "b_wins": 5,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "full_op": {
+        "a_samples_us": [
+          194.03444290161133,
+          187.01610565185547,
+          183.21657180786133,
+          211.6853141784668,
+          184.60529327392578
+        ],
+        "b_samples_us": [
+          184.56579208374023,
+          184.55400466918945,
+          179.3927764892578,
+          553.6777496337891,
+          187.1183967590332
+        ],
+        "a_median_us": 187.01610565185547,
+        "b_median_us": 184.56579208374023,
+        "gain_pct": 1.3102152670619058,
+        "b_wins": 3,
+        "a_window_valid": false,
+        "b_window_valid": false
+      },
+      "config_a": {
+        "block_size": 8192,
+        "slots": 16
+      },
+      "config_b": {
+        "block_size": 8192,
+        "slots": 16
+      }
+    },
+    {
+      "workload_id": "llama-8b-b256-bfloat16",
+      "kind": "tune",
+      "dtype": "bfloat16",
+      "shape": [
+        [
+          50,
+          128256
+        ],
+        [
+          50
+        ],
+        [
+          50
+        ]
+      ],
+      "k_list_head": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "a": "r2_op",
+      "b": "r3_op",
+      "calls_per_burst": 100,
+      "repeats": 5,
+      "kernel": {
+        "a_samples_us": [
+          80.9046745300293,
+          80.97146034240723,
+          80.89619636535645,
+          80.88323593139648,
+          80.76399803161621
+        ],
+        "b_samples_us": [
+          77.67713069915771,
+          77.70291805267334,
+          77.94309139251709,
+          77.51922130584717,
+          77.53560066223145
+        ],
+        "a_median_us": 80.89619636535645,
+        "b_median_us": 77.67713069915771,
+        "gain_pct": 3.9792546631738617,
+        "b_wins": 5,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "full_op": {
+        "a_samples_us": [
+          176.47174835205078,
+          172.4826431274414,
+          177.89316177368164,
+          172.92797088623047,
+          175.23908615112305
+        ],
+        "b_samples_us": [
+          172.79230117797852,
+          172.57379531860352,
+          167.996826171875,
+          192.149658203125,
+          172.9826545715332
+        ],
+        "a_median_us": 175.23908615112305,
+        "b_median_us": 172.79230117797852,
+        "gain_pct": 1.3962552686644736,
+        "b_wins": 3,
+        "a_window_valid": true,
+        "b_window_valid": false
+      },
+      "config_a": {
+        "block_size": 8192,
+        "slots": 16
+      },
+      "config_b": {
+        "block_size": 8192,
+        "slots": 16
+      }
+    },
+    {
+      "workload_id": "qwen3-235b-b128-bfloat16",
+      "kind": "tune",
+      "dtype": "bfloat16",
+      "shape": [
+        [
+          20,
+          151936
+        ],
+        [
+          20
+        ],
+        [
+          20
+        ]
+      ],
+      "k_list_head": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "a": "r2_op",
+      "b": "r3_op",
+      "calls_per_burst": 100,
+      "repeats": 5,
+      "kernel": {
+        "a_samples_us": [
+          94.1927433013916,
+          94.15958404541016,
+          94.2515754699707,
+          94.12193298339844,
+          94.15520668029785
+        ],
+        "b_samples_us": [
+          90.35992622375488,
+          90.31194686889648,
+          90.53179740905762,
+          90.31340599060059,
+          90.27647018432617
+        ],
+        "a_median_us": 94.15958404541016,
+        "b_median_us": 90.31340599060059,
+        "gain_pct": 4.084744100987831,
+        "b_wins": 5,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "full_op": {
+        "a_samples_us": [
+          186.20304107666016,
+          266.5184211730957,
+          184.5659637451172,
+          184.67954635620117,
+          186.04974746704102
+        ],
+        "b_samples_us": [
+          193.19646835327148,
+          225.1488494873047,
+          181.52294158935547,
+          182.6171875,
+          180.61567306518555
+        ],
+        "a_median_us": 186.04974746704102,
+        "b_median_us": 182.6171875,
+        "gain_pct": 1.8449688934133588,
+        "b_wins": 4,
+        "a_window_valid": false,
+        "b_window_valid": false
+      },
+      "config_a": {
+        "block_size": 8192,
+        "slots": 19
+      },
+      "config_b": {
+        "block_size": 8192,
+        "slots": 19
+      }
+    },
+    {
+      "workload_id": "gpt2-b17-mixed-float16",
+      "kind": "tune",
+      "dtype": "float16",
+      "shape": [
+        [
+          17,
+          50257
+        ],
+        [
+          17
+        ],
+        [
+          17
+        ]
+      ],
+      "k_list_head": [
+        1,
+        2,
+        5,
+        10
+      ],
+      "a": "r2_op",
+      "b": "r3_op",
+      "calls_per_burst": 100,
+      "repeats": 5,
+      "kernel": {
+        "a_samples_us": [
+          60.270352363586426,
+          60.27163028717041,
+          60.2064323425293,
+          60.27059078216553,
+          60.25795936584473
+        ],
+        "b_samples_us": [
+          59.86950874328613,
+          59.86818790435791,
+          59.853830337524414,
+          59.86043930053711,
+          59.83780860900879
+        ],
+        "a_median_us": 60.270352363586426,
+        "b_median_us": 59.86043930053711,
+        "gain_pct": 0.6801238867436485,
+        "b_wins": 5,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "full_op": {
+        "a_samples_us": [
+          149.75682258605957,
+          149.40638542175293,
+          151.1825656890869,
+          149.83670234680176,
+          150.06343841552734
+        ],
+        "b_samples_us": [
+          150.1195526123047,
+          152.299165725708,
+          149.69121932983398,
+          150.975341796875,
+          149.78943824768066
+        ],
+        "a_median_us": 149.83670234680176,
+        "b_median_us": 150.1195526123047,
+        "gain_pct": -0.1887723508812039,
+        "b_wins": 2,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "config_a": {
+        "block_size": 8192,
+        "slots": 7
+      },
+      "config_b": {
+        "block_size": 8192,
+        "slots": 7
+      }
+    },
+    {
+      "workload_id": "deepseek-v3-b100-bfloat16",
+      "kind": "tune",
+      "dtype": "bfloat16",
+      "shape": [
+        [
+          40,
+          129280
+        ],
+        [
+          40
+        ],
+        [
+          40
+        ]
+      ],
+      "k_list_head": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "a": "r2_op",
+      "b": "r3_op",
+      "calls_per_burst": 100,
+      "repeats": 5,
+      "kernel": {
+        "a_samples_us": [
+          80.67126274108887,
+          80.71252822875977,
+          80.63232421875,
+          80.61115264892578,
+          80.5168342590332
+        ],
+        "b_samples_us": [
+          77.31194019317627,
+          77.4199104309082,
+          77.30937957763672,
+          77.33310222625732,
+          77.4379014968872
+        ],
+        "a_median_us": 80.63232421875,
+        "b_median_us": 77.33310222625732,
+        "gain_pct": 4.09168658408272,
+        "b_wins": 5,
+        "a_window_valid": true,
+        "b_window_valid": true
+      },
+      "full_op": {
+        "a_samples_us": [
+          171.2930679321289,
+          170.51908493041992,
+          171.16100311279297,
+          171.4899444580078,
+          172.6301383972168
+        ],
+        "b_samples_us": [
+          841.9608306884766,
+          167.34596252441406,
+          166.84015274047852,
+          167.5996971130371,
+          167.67105102539062
+        ],
+        "a_median_us": 171.2930679321289,
+        "b_median_us": 167.5996971130371,
+        "gain_pct": 2.156170628314751,
+        "b_wins": 4,
+        "a_window_valid": true,
+        "b_window_valid": false
+      },
+      "config_a": {
+        "block_size": 8192,
+        "slots": 16
+      },
+      "config_b": {
+        "block_size": 8192,
+        "slots": 16
+      }
+    }
+  ]
+}
